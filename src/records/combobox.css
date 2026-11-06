@@ -1,0 +1,213 @@
+/* Searchable filter control — direction C palette. */
+
+.rcb {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.rcb__label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #3d5344;
+}
+
+.rcb__control {
+  position: relative;
+}
+
+.rcb__trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: #fffcf4;
+  border: 1px solid #c9b998;
+  border-radius: 8px;
+  color: #7a7264;
+  font: inherit;
+  font-size: 0.92rem;
+  padding: 0.6rem 0.7rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.rcb__trigger.has-value {
+  color: #22302a;
+  border-color: #3d5344;
+}
+
+.rcb__trigger:hover {
+  border-color: #b5a380;
+}
+
+.rcb__trigger:focus {
+  outline: none;
+  border-color: #24382c;
+  box-shadow: 0 0 0 3px rgba(36, 56, 44, 0.16);
+}
+
+.rcb__trigger:focus-visible {
+  outline: 2px solid #a96a1c;
+  outline-offset: 2px;
+}
+
+.rcb__trigger.is-open {
+  border-color: #24382c;
+}
+
+.rcb__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rcb__chevron {
+  flex: none;
+  color: #6d6455;
+  display: inline-flex;
+}
+
+.rcb__chevron svg {
+  width: 10px;
+  height: 6px;
+}
+
+.rcb__clear {
+  position: absolute;
+  right: 1.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1.35rem;
+  height: 1.35rem;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #efe6d4;
+  color: #5b5344;
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.rcb__clear:hover {
+  background: #e3d6bd;
+  color: #22302a;
+}
+
+.rcb__clear:focus-visible {
+  outline: 2px solid #a96a1c;
+  outline-offset: 1px;
+}
+
+.rcb__popup {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  min-width: 250px;
+  background: #f7f0e1;
+  border: 1px solid #cbba9e;
+  border-radius: 10px;
+  box-shadow: 0 24px 50px -28px rgba(36, 56, 44, 0.7);
+  padding: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.rcb__search {
+  width: 100%;
+  border: 1px solid #c9b998;
+  border-radius: 7px;
+  background: #fffcf4;
+  color: #22302a;
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.45rem 0.55rem;
+  caret-color: #24382c;
+}
+
+.rcb__search:focus {
+  outline: 2px solid #a96a1c;
+  outline-offset: 1px;
+  border-color: #24382c;
+}
+
+.rcb__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 15rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.rcb__option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: #22302a;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  padding: 0.42rem 0.5rem;
+  cursor: pointer;
+}
+
+.rcb__option:hover,
+.rcb__option.is-active {
+  background: #efe6d4;
+}
+
+.rcb__option.is-selected {
+  background: #24382c;
+  color: #f7f0e1;
+}
+
+.rcb__option.is-selected:hover,
+.rcb__option.is-selected.is-active {
+  background: #1a2a20;
+}
+
+.rcb__option:focus-visible {
+  outline: 2px solid #a96a1c;
+  outline-offset: -2px;
+}
+
+.rcb__option-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rcb__option-hint {
+  font-size: 0.68rem;
+  opacity: 0.75;
+  flex: none;
+}
+
+.rcb__empty {
+  font-size: 0.82rem;
+  color: #5b5344;
+  padding: 0.5rem;
+}
+
+@media (max-width: 720px) {
+  .rcb__popup {
+    min-width: 0;
+  }
+}

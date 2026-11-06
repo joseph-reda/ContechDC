@@ -22,6 +22,17 @@ const DcTrPage = lazy(() => import("./pages/DcTrPage.jsx"));
 // NEW: Super Admin Panel (Replaces old admin pages)
 const SuperAdminPanel = lazy(() => import("./pages/SuperAdminPanel.jsx"));
 
+// Sign-in design directions and the unified records / reports screens
+const LoginDesignIndex = lazy(() => import("./pages/login-variants/LoginDesignIndex.jsx"));
+const LoginVariantA = lazy(() => import("./pages/login-variants/LoginVariantA.jsx"));
+const LoginVariantB = lazy(() => import("./pages/login-variants/LoginVariantB.jsx"));
+const LoginVariantC = lazy(() => import("./pages/login-variants/LoginVariantC.jsx"));
+const LoginVariantD = lazy(() => import("./pages/login-variants/LoginVariantD.jsx"));
+const EngineerDirectionB = lazy(() => import("./pages/login-variants/EngineerDirectionB.jsx"));
+const EngineerDirectionC = lazy(() => import("./pages/login-variants/EngineerDirectionC.jsx"));
+const RecordsWorkspace = lazy(() => import("./records/records-workspace.jsx"));
+const ReportsPage = lazy(() => import("./records/reports-page.jsx"));
+
 // OLD ADMIN PAGES (Kept for reference/backup - remove from imports if not needed)
 // import AdminDashboard from "./pages/AdminDashboard.jsx";
 // import ProjectsAdmin from "./pages/ProjectsAdmin.jsx";
@@ -95,7 +106,7 @@ export default function App() {
     return (
         <FeedbackProvider>
             {/* Navbar - Show only when user is logged in and not on login page */}
-            {user && !["/admin", "/login"].includes(location.pathname) && <Navbar user={user} onLogout={handleLogout} />}
+            {user && !["/admin", "/login"].includes(location.pathname) && !location.pathname.startsWith("/design") && <Navbar user={user} onLogout={handleLogout} />}
 
             <Suspense fallback={<AppLoading />}>
             <Routes>
@@ -106,6 +117,22 @@ export default function App() {
                     path="/login"
                     element={<LoginPage setUser={handleLogin} />}
                 />
+
+                {/* ============================
+                    SIGN-IN DESIGN DIRECTIONS — REVIEW ROUTES
+                    Public previews: /design, /design/a…d, and the records screens
+                ============================= */}
+                <Route path="/design" element={<LoginDesignIndex />} />
+                <Route path="/design/a" element={<LoginVariantA />} />
+                <Route path="/design/b" element={<LoginVariantB />} />
+                <Route path="/design/c" element={<LoginVariantC />} />
+                <Route path="/design/d" element={<LoginVariantD />} />
+                <Route path="/design/b/engineer" element={<EngineerDirectionB />} />
+                <Route path="/design/c/engineer" element={<EngineerDirectionC />} />
+                <Route path="/design/c/records" element={<RecordsWorkspace mode="mine" />} />
+                <Route path="/design/c/queue" element={<RecordsWorkspace mode="queue" />} />
+                <Route path="/design/c/archive" element={<RecordsWorkspace mode="archive" />} />
+                <Route path="/design/c/reports" element={<ReportsPage />} />
 
                 {/* ============================
                     SUPER ADMIN PANEL - NEW SYSTEM (Replaces all old admin routes)

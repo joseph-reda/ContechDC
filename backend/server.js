@@ -354,6 +354,7 @@ function summarizeDocuments(items) {
     total: items.length,
     pending: items.filter((item) => !item.isDone).length,
     completed: items.filter((item) => item.isDone).length,
+    archived: items.filter((item) => Boolean(item.isArchived)).length,
     downloaded: items.filter((item) => item.downloadedAt).length,
     byType,
     byProject,
@@ -376,6 +377,8 @@ function filterOptions(items) {
     requesters: [...new Set(items.map((item) => item.user).filter(Boolean))].sort(),
     locations: [...new Set(items.map((item) => item.location || item.floor).filter(Boolean))].sort(),
     actions: [...new Set(items.map((item) => item.action).filter(Boolean))].sort(),
+    descriptions: [...new Set(items.map((item) => item.desc || item.subject || item.revNote).filter(Boolean))].sort(),
+    types: [...new Set(items.map((item) => documentType(item)).filter(Boolean))].sort(),
   };
 }
 
@@ -1499,12 +1502,31 @@ api.post("/shopdrawings/generate-word", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-function reportDocuments(query) {
-  const scope = String(query.scope || "all").toLowerCase();
+function requireReportsAccess(req, res, next) {
+  if (!["admin", "dc", "engineer", "head"].includes(req.user?.role)) {
+    return res.status(403).json({ error: "Reports are available to document control, administrators and engineers" });
+  }
+  next();
+}
+
+/**
+ * Report source, scoped to the discipline for engineers and department heads so
+ * a report can never expose another discipline's records.
+ */
+function scopedReportSource(req, scopeOverride) {
+  const scope = String(scopeOverride || req.query.scope || "all").toLowerCase();
   const source = scope === "active"
     ? allDocuments({ archived: false })
     : scope === "archived" ? allDocuments({ archived: true }) : allDocuments();
-  return filterDocuments(source, query);
+  if (req.user?.role === "engineer" || req.user?.role === "head") {
+    const department = canonicalDepartment(req.user.department || "");
+    return source.filter((item) => canonicalDepartment(item.department || "") === department);
+  }
+  return source;
+}
+
+function reportDocuments(query, source) {
+  return filterDocuments(source || allDocuments(), query);
 }
 
 function reportRows(items) {
@@ -1544,17 +1566,17 @@ function validateReportFilters(req, res, next) {
   next();
 }
 
-api.get("/reports/records", requireDocumentControl, validateReportFilters, (req, res) => {
+api.get("/reports/records", requireReportsAccess, validateReportFilters, (req, res) => {
   const page = Number(req.query.page || 1);
   const pageSize = Number(req.query.pageSize || 25);
   if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100) return res.status(400).json({ error: "Invalid pagination: page >= 1, pageSize 1–100" });
-  const items = reportDocuments(req.query).sort((a, b) => String(reportDate(b)).localeCompare(String(reportDate(a))) || String(a.id).localeCompare(String(b.id)));
+  const items = reportDocuments(req.query, scopedReportSource(req)).sort((a, b) => String(reportDate(b)).localeCompare(String(reportDate(a))) || String(a.id).localeCompare(String(b.id)));
   res.json({ items: items.slice((page - 1) * pageSize, page * pageSize), total: items.length, page, pageSize, totalPages: Math.max(1, Math.ceil(items.length / pageSize)) });
 });
 
-api.get("/reports/summary", requireDocumentControl, validateReportFilters, (req, res) => {
-  const allSource = allDocuments();
-  const filtered = reportDocuments(req.query);
+api.get("/reports/summary", requireReportsAccess, validateReportFilters, (req, res) => {
+  const allSource = scopedReportSource(req, "all");
+  const filtered = reportDocuments(req.query, scopedReportSource(req));
   const active = filtered.filter((item) => !item.isArchived);
   const archived = filtered.filter((item) => item.isArchived);
   const recent = [...filtered]
@@ -1573,14 +1595,14 @@ api.get("/reports/summary", requireDocumentControl, validateReportFilters, (req,
   });
 });
 
-api.get("/reports/export.csv", requireDocumentControl, validateReportFilters, (req, res) => {
+api.get("/reports/export.csv", requireReportsAccess, validateReportFilters, (req, res) => {
   const escape = (value) => {
     const text = String(value ?? "");
     const literal = /^[\s]*[=+@-]/.test(text) ? `'${text}` : text;
     return `"${literal.replaceAll('"', '""')}"`;
   };
   const header = ["Number", "Type", "Project", "Department", "Description", "Location", "Engineer", "Status", "Action", "Date", "Archived"];
-  const rows = reportRows(reportDocuments(req.query));
+  const rows = reportRows(reportDocuments(req.query, scopedReportSource(req)));
   const csv = `\ufeff${[header, ...rows].map((row) => row.map(escape).join(",")).join("\r\n")}`;
   res.set({
     "Content-Type": "text/csv; charset=utf-8",
@@ -1589,8 +1611,8 @@ api.get("/reports/export.csv", requireDocumentControl, validateReportFilters, (r
   res.send(csv);
 });
 
-api.get("/reports/export.xlsx", requireDocumentControl, validateReportFilters, (req, res) => {
-  const items = reportDocuments(req.query);
+api.get("/reports/export.xlsx", requireReportsAccess, validateReportFilters, (req, res) => {
+  const items = reportDocuments(req.query, scopedReportSource(req));
   const workbook = createReportWorkbook(items, {
     generatedAt: timestamp(),
     filters: filterLabel(req.query),
@@ -1630,15 +1652,20 @@ api.get("/excel-files/:id/download", requireDocumentControl, (req, res) => {
   }
 });
 
-function visibleEngineerRecords(req) {
-  const ownProjects = new Set(listItems("irs", { includeArchived: false })
-    .filter((item) => ["IR", "CPR"].includes(documentType(item))
-      && String(item.user || "").toLowerCase() === String(req.user.username || "").toLowerCase())
-    .map((item) => item.project));
-  return allDocuments({ archived: false })
-    .filter((item) => documentType(item) === "TR"
-      ? ownProjects.has(item.project)
-      : String(item.user || "").toLowerCase() === String(req.user.username || "").toLowerCase());
+/**
+ * Records an engineer may see: every document of their own discipline, not only
+ * the documents they personally raised. Records without a department fall back
+ * to their owner so nothing disappears by omission.
+ */
+function visibleEngineerRecords(req, { includeArchived = false } = {}) {
+  const department = canonicalDepartment(req.user.department || "");
+  const username = String(req.user.username || "").toLowerCase();
+  return allDocuments({ ...(includeArchived ? {} : { archived: false }) })
+    .filter((item) => {
+      const itemDepartment = canonicalDepartment(item.department || "");
+      if (itemDepartment) return itemDepartment === department;
+      return String(item.user || "").toLowerCase() === username;
+    });
 }
 
 function requireEngineerRecords(req, res, next) {
@@ -1659,7 +1686,7 @@ api.get("/engineer/records/page", requireAuth, requireEngineerRecords, (req, res
   let cursorOffset = 0;
   try { cursorOffset = Number(JSON.parse(String(req.query.cursors || "{}")).offset || 0); } catch { cursorOffset = 0; }
   const offset = requestedPage > 0 ? (requestedPage - 1) * pageSize : cursorOffset;
-  const allRecords = withRecordAttribution(visibleEngineerRecords(req));
+  const allRecords = withRecordAttribution(visibleEngineerRecords(req, { includeArchived: req.query.includeArchived === "true" }));
   let records = filterDocuments(allRecords, req.query);
   if (req.query.todayOnly === "true") {
     const today = new Date().toISOString().slice(0, 10);
@@ -1677,6 +1704,7 @@ api.get("/engineer/records/page", requireAuth, requireEngineerRecords, (req, res
     totalPages: Math.max(Math.ceil(records.length / pageSize), 1),
     summary: summarizeDocuments(records),
     filters: filterOptions(allRecords),
+    scope: { department: canonicalDepartment(req.user.department || ""), records: allRecords.length },
   });
 });
 
