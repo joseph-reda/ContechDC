@@ -470,12 +470,75 @@
   max-width: 30ch;
 }
 
+.rc__desccell--full {
+  max-width: 52ch;
+}
+
 .rc__desc {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   line-height: 1.45;
+}
+
+.rc__desc--full {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+  white-space: normal;
+}
+
+.rc__table--mine {
+  min-width: 980px;
+}
+
+.rc__attachcell {
+  max-width: 30ch;
+  line-height: 1.45;
+  font-size: 0.82rem;
+}
+
+.rc__attachrow {
+  display: block;
+  color: var(--rc-forest-soft);
+}
+
+.rc__attachrow + .rc__attachrow {
+  margin-top: 0.2rem;
+}
+
+.rc__attachlabel {
+  display: inline-block;
+  min-width: 3.4rem;
+  margin-right: 0.35rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rc-muted);
+}
+
+.rc__personline {
+  display: block;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.rc__personline + .rc__personline {
+  margin-top: 0.15rem;
+}
+
+.rc__personlabel {
+  display: inline-block;
+  min-width: 6.4rem;
+  margin-right: 0.4rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rc-muted);
 }
 
 .rc__cell--muted {
@@ -967,6 +1030,24 @@
   .rc__table td[data-label="Description"],
   .rc__table td[data-label="Action"] {
     grid-column: 1 / -1;
+  }
+
+  .rc__table td[data-label="Attachments & References"],
+  .rc__table td[data-label="Downloaded / Archived"] {
+    grid-column: 1 / -1;
+  }
+
+  .rc__personline {
+    white-space: normal;
+  }
+
+  .rc__personlabel {
+    min-width: 5.6rem;
+  }
+
+  .rc__attachcell,
+  .rc__desccell--full {
+    max-width: none;
   }
 
   .rc__desc {

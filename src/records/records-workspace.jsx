@@ -102,6 +102,18 @@ function shortDate(value) {
   return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
+/** Attachments live in the record tags (IR attachment chips) plus older arrays. */
+function attachmentsOf(item) {
+  const fromTags = item.tags && typeof item.tags === "object" ? Object.values(item.tags).flat() : [];
+  const legacy = Array.isArray(item.attachments) ? item.attachments : [];
+  return [...new Set([...fromTags, ...legacy].filter(Boolean).map(String))];
+}
+
+/** Drawing references attached to the document (refSD in the Word template). */
+function referencesOf(item) {
+  return Array.isArray(item.refDrawings) ? item.refDrawings.filter(Boolean).map(String) : [];
+}
+
 export default function RecordsWorkspace({ mode = "mine" }) {
   const config = MODES[mode] || MODES.mine;
 
@@ -336,6 +348,17 @@ export default function RecordsWorkspace({ mode = "mine" }) {
   };
 
   const columns = useMemo(() => {
+    if (mode === "mine") {
+      return [
+        { key: "document", label: "Document" },
+        { key: "location", label: "Location" },
+        { key: "description", label: "Description" },
+        { key: "attachments", label: "Attachments & References" },
+        { key: "people", label: "Downloaded / Archived" },
+        { key: "action", label: "Action" },
+      ];
+    }
+
     const list = [
       { key: "document", label: "Document" },
       { key: "type", label: "Type" },
@@ -356,7 +379,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
     if (config.withAction || config.readonlyAction) list.push({ key: "action", label: "Action" });
     if (config.withRowActions && !config.withAction) list.push({ key: "actions", label: "Actions" });
     return list;
-  }, [config.dateLabel, config.readonlyAction, config.showPeople, config.withAction, config.withRowActions]);
+  }, [config.dateLabel, config.readonlyAction, config.showPeople, config.withAction, config.withRowActions, mode]);
 
   const nav = mode === "mine"
     ? [
@@ -532,7 +555,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
         ) : (
           <div className="rc__tablecard">
             <div className="rc__scroll">
-              <table className="rc__table">
+              <table className={`rc__table ${mode === "mine" ? "rc__table--mine" : ""}`}>
                 <thead>
                   <tr>
                     {columns.map((column) => (
@@ -562,6 +585,70 @@ export default function RecordsWorkspace({ mode = "mine" }) {
                         const status = statusOf(item);
                         return (
                           <tr key={id}>
+                            {mode === "mine" ? (
+                              <>
+                                <td data-label="Document">
+                                  <span className="rc__docnum">{numberFor(item)}</span>
+                                  <span className="rc__docmeta">
+                                    {item.isRevision ? `Revision of ${item.parentDocumentNumber || "parent"}` : null}
+                                  </span>
+                                </td>
+                                <td data-label="Location" className="rc__cell--muted">
+                                  {item.location || item.floor || "—"}
+                                </td>
+                                <td data-label="Description" className="rc__desccell rc__desccell--full">
+                                  <span className="rc__desc rc__desc--full">
+                                    {item.desc || item.subject || item.revNote || "No description"}
+                                  </span>
+                                </td>
+                                <td data-label="Attachments & References" className="rc__attachcell">
+                                  {(() => {
+                                    const attachments = attachmentsOf(item);
+                                    const references = referencesOf(item);
+                                    if (attachments.length === 0 && references.length === 0) {
+                                      return <span className="rc__cell--muted">—</span>;
+                                    }
+                                    return (
+                                      <>
+                                        {attachments.length > 0 ? (
+                                          <span className="rc__attachrow">
+                                            <span className="rc__attachlabel">Attach</span>
+                                            {attachments.join(", ")}
+                                          </span>
+                                        ) : null}
+                                        {references.length > 0 ? (
+                                          <span className="rc__attachrow">
+                                            <span className="rc__attachlabel">Ref</span>
+                                            {references.join(", ")}
+                                          </span>
+                                        ) : null}
+                                      </>
+                                    );
+                                  })()}
+                                </td>
+                                <td data-label="Downloaded / Archived" className="rc__person">
+                                  <span className="rc__personline">
+                                    <span className="rc__personlabel">Downloaded</span>
+                                    {item.downloadedBy ? `${item.downloadedBy} · ${shortDate(item.downloadedAt || "")}` : "—"}
+                                  </span>
+                                  <span className="rc__personline">
+                                    <span className="rc__personlabel">Archived</span>
+                                    {item.archivedBy ? `${item.archivedBy} · ${shortDate(item.archivedAt || "")}` : "—"}
+                                  </span>
+                                </td>
+                                <td data-label="Action">
+                                  {item.action ? (
+                                    <span className="rc__actionread" title={ACTION_MEANINGS[item.action] || item.action}>
+                                      {item.action}
+                                      <span className="rc__actionmeaning">{ACTION_MEANINGS[item.action] || ""}</span>
+                                    </span>
+                                  ) : (
+                                    <span className="rc__cell--muted">No action yet</span>
+                                  )}
+                                </td>
+                              </>
+                            ) : (
+                              <>
                             <td data-label="Document">
                               <span className="rc__docnum">{numberFor(item)}</span>
                               <span className="rc__docmeta">
@@ -703,6 +790,8 @@ export default function RecordsWorkspace({ mode = "mine" }) {
                                 </div>
                               </td>
                             ) : null}
+                              </>
+                            )}
                           </tr>
                         );
                       })}
