@@ -14,7 +14,7 @@ export default function LoginVariantC() {
     <main className="lgc">
       <div className="lgc__frame">
         <header className="lgc__head">
-          <a className="lgc__brand" href="/design" aria-label="Contech design directions">
+          <a className="lgc__brand" href="/" aria-label="Contech home">
             <svg className="lgc__mark" viewBox="0 0 28 28" aria-hidden="true">
               <rect x="2.5" y="2.5" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" />
               <path d="M9.5 18.5v-9l9 9v-9" fill="none" stroke="currentColor" strokeWidth="1.8" />

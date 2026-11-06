@@ -219,20 +219,22 @@ export default function ReportsPage() {
 
   const nav = isEngineer
     ? [
-        { label: "New request", href: "/design/c/engineer" },
-        { label: "My records", href: "/design/c/records" },
-        { label: "Reports", href: "/design/c/reports", current: true },
+        { label: "New request", href: "/engineer" },
+        { label: "My records", href: "/engineer-records" },
+        { label: "Reports", href: "/engineer/reports", current: true },
       ]
     : [
-        { label: "Queue", href: "/design/c/queue" },
-        { label: "Archive", href: "/design/c/archive" },
-        { label: "Reports", href: "/design/c/reports", current: true },
+        { label: "Queue", href: "/dc/all" },
+        { label: "Archive", href: "/dc-archive" },
+        { label: "Reports", href: "/dc/reports", current: true },
       ];
+
+  const homeHref = isEngineer ? "/engineer" : user?.role === "admin" ? "/admin" : "/dc/all";
 
   return (
     <main className="rc">
       <header className="rc__head">
-        <a className="rc__brand" href="/design">
+        <a className="rc__brand" href={homeHref}>
           <svg className="rc__mark" viewBox="0 0 28 28" aria-hidden="true">
             <rect x="2.5" y="2.5" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" />
             <path d="M9.5 18.5v-9l9 9v-9" fill="none" stroke="currentColor" strokeWidth="1.8" />

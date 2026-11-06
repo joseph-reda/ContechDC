@@ -360,15 +360,19 @@ export default function RecordsWorkspace({ mode = "mine" }) {
 
   const nav = mode === "mine"
     ? [
-        { label: "New request", href: "/design/c/engineer" },
-        { label: "My records", href: "/design/c/records", current: true },
-        { label: "Reports", href: "/design/c/reports" },
+        { label: "New request", href: "/engineer" },
+        { label: "My records", href: "/engineer-records", current: true },
+        { label: "Reports", href: "/engineer/reports" },
       ]
     : [
-        { label: "Queue", href: "/design/c/queue", current: mode === "queue" },
-        { label: "Archive", href: "/design/c/archive", current: mode === "archive" },
-        { label: "Reports", href: "/design/c/reports" },
+        { label: "Queue", href: "/dc/all", current: mode === "queue" },
+        { label: "Archive", href: "/dc-archive", current: mode === "archive" },
+        { label: "Reports", href: "/dc/reports" },
       ];
+
+  const homeHref = mode === "mine"
+    ? "/engineer"
+    : user?.role === "admin" ? "/admin" : "/dc/all";
 
   return (
     <main className="rc">
@@ -389,7 +393,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
       ) : null}
 
       <header className="rc__head">
-        <a className="rc__brand" href="/design">
+        <a className="rc__brand" href={homeHref}>
           <svg className="rc__mark" viewBox="0 0 28 28" aria-hidden="true">
             <rect x="2.5" y="2.5" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" />
             <path d="M9.5 18.5v-9l9 9v-9" fill="none" stroke="currentColor" strokeWidth="1.8" />

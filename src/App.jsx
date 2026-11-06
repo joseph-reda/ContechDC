@@ -97,6 +97,11 @@ export default function App() {
         setUser(null);
     };
 
+    // Pages that ship their own header (direction C): the app Navbar is hidden
+    // there so the screen does not show two navigations.
+    const chromelessRoutes = ["/dc/all", "/dc-archive", "/dc/reports", "/engineer-records", "/engineer/reports"];
+    const useOwnChrome = chromelessRoutes.includes(location.pathname) || location.pathname.startsWith("/design");
+
     // Handle login
     const handleLogin = (userData) => {
         localStorage.setItem("user", JSON.stringify(userData));
@@ -106,7 +111,7 @@ export default function App() {
     return (
         <FeedbackProvider>
             {/* Navbar - Show only when user is logged in and not on login page */}
-            {user && !["/admin", "/login"].includes(location.pathname) && !location.pathname.startsWith("/design") && <Navbar user={user} onLogout={handleLogout} />}
+            {user && !["/admin", "/login"].includes(location.pathname) && !useOwnChrome && <Navbar user={user} onLogout={handleLogout} />}
 
             <Suspense fallback={<AppLoading />}>
             <Routes>
@@ -115,7 +120,7 @@ export default function App() {
                 ============================= */}
                 <Route
                     path="/login"
-                    element={<LoginPage setUser={handleLogin} />}
+                    element={<LoginVariantC />}
                 />
 
                 {/* ============================
@@ -213,7 +218,7 @@ export default function App() {
                     path="/engineer-records"
                     element={
                         <ProtectedRoute allowedRoles={["engineer", "head"]}>
-                            <EngineerRecords />
+                            <RecordsWorkspace mode="mine" />
                         </ProtectedRoute>
                     }
                 />
@@ -222,7 +227,7 @@ export default function App() {
                     path="/engineer/reports"
                     element={
                         <ProtectedRoute allowedRoles={["engineer", "head"]}>
-                            <EngineerReportsPage />
+                            <ReportsPage />
                         </ProtectedRoute>
                     }
                 />
@@ -249,7 +254,7 @@ export default function App() {
                 />
 
                 <Route path="/dc/ir" element={<ProtectedRoute allowedRoles={["dc", "admin"]}><DcIrPage /></ProtectedRoute>} />
-                <Route path="/dc/all" element={<ProtectedRoute allowedRoles={["dc", "admin"]}><DcAllPage /></ProtectedRoute>} />
+                <Route path="/dc/all" element={<ProtectedRoute allowedRoles={["dc", "admin"]}><RecordsWorkspace mode="queue" /></ProtectedRoute>} />
 
                 <Route
                     path="/dc/cpr"
@@ -273,7 +278,7 @@ export default function App() {
                     path="/dc/reports"
                     element={
                         <ProtectedRoute allowedRoles={["dc", "admin"]}>
-                            <DcReportsPage />
+                            <ReportsPage />
                         </ProtectedRoute>
                     }
                 />
@@ -282,7 +287,7 @@ export default function App() {
                     path="/dc-archive"
                     element={
                         <ProtectedRoute allowedRoles={["dc", "admin"]}>
-                            <DcArchive />
+                            <RecordsWorkspace mode="archive" />
                         </ProtectedRoute>
                     }
                 />
