@@ -113,6 +113,31 @@ export default function LoginDesignIndex() {
         </Link>
       </div>
 
+      <h2 className="lgi__subhead">Admin workspace — three layout concepts</h2>
+      <div className="lgi__extended lgi__extended--three">
+        <Link className="lgi__extlink" to="/design/admin/a">
+          <span className="lgi__extletter" aria-hidden="true">A</span>
+          <span>
+            <strong>Rail and drawer</strong>
+            <small>List stays visible, the account form opens on the right.</small>
+          </span>
+        </Link>
+        <Link className="lgi__extlink" to="/design/admin/b">
+          <span className="lgi__extletter" aria-hidden="true">B</span>
+          <span>
+            <strong>One page, grouped form</strong>
+            <small>Full-width form in three groups, register underneath.</small>
+          </span>
+        </Link>
+        <Link className="lgi__extlink" to="/design/admin/c">
+          <span className="lgi__extletter" aria-hidden="true">C</span>
+          <span>
+            <strong>Master and detail</strong>
+            <small>Pick a user on the left, edit the record on the right.</small>
+          </span>
+        </Link>
+      </div>
+
       <footer className="lgi__foot">
         <span>Contech · design review</span>
         <Link className="lgi__back" to="/login">

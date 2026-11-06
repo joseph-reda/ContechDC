@@ -5,6 +5,7 @@ import { API_URL } from "./config.js";
 // Components
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import { FeedbackProvider } from "./components/Feedback.jsx";
+import AppLoading from "./components/AppLoading.jsx";
 
 // Pages
 const LoginPage = lazy(() => import("./pages/LoginPage.jsx"));
@@ -32,6 +33,9 @@ const EngineerDirectionB = lazy(() => import("./pages/login-variants/EngineerDir
 const EngineerDirectionC = lazy(() => import("./pages/login-variants/EngineerDirectionC.jsx"));
 const RecordsWorkspace = lazy(() => import("./records/records-workspace.jsx"));
 const ReportsPage = lazy(() => import("./records/reports-page.jsx"));
+const AdminConceptA = lazy(() => import("./pages/admin-concepts/AdminConceptA.jsx"));
+const AdminConceptB = lazy(() => import("./pages/admin-concepts/AdminConceptB.jsx"));
+const AdminConceptC = lazy(() => import("./pages/admin-concepts/AdminConceptC.jsx"));
 
 // OLD ADMIN PAGES (Kept for reference/backup - remove from imports if not needed)
 // import AdminDashboard from "./pages/AdminDashboard.jsx";
@@ -41,20 +45,6 @@ const ReportsPage = lazy(() => import("./records/reports-page.jsx"));
 
 // Components
 import Navbar from "./components/Navbar.jsx";
-
-function AppLoading() {
-    return (
-        <div className="app-loading-screen">
-            <div className="app-loading-card" role="status" aria-live="polite">
-                <span className="app-loading-mark" aria-hidden="true">C</span>
-                <div>
-                    <p>Preparing your workspace</p>
-                    <span>Checking your secure local session…</span>
-                </div>
-            </div>
-        </div>
-    );
-}
 
 export default function App() {
     const location = useLocation();
@@ -138,6 +128,9 @@ export default function App() {
                 <Route path="/design/c/queue" element={<RecordsWorkspace mode="queue" />} />
                 <Route path="/design/c/archive" element={<RecordsWorkspace mode="archive" />} />
                 <Route path="/design/c/reports" element={<ReportsPage />} />
+                <Route path="/design/admin/a" element={<AdminConceptA />} />
+                <Route path="/design/admin/b" element={<AdminConceptB />} />
+                <Route path="/design/admin/c" element={<AdminConceptC />} />
 
                 {/* ============================
                     SUPER ADMIN PANEL - NEW SYSTEM (Replaces all old admin routes)
