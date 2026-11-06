@@ -748,8 +748,23 @@ test("account, project and request workflow works without external services", as
   assert.equal(tr.receivedDate, new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()));
   const engineerTrRecords = await request(baseUrl, "/engineer/records/page", { headers: { Cookie: engineerCookie } });
   assert.ok((await engineerTrRecords.json()).records.some((record) => record.id === tr.id));
-  const unrelatedEngineerRecords = await request(baseUrl, "/engineer/records/page", { headers: { Cookie: reportEngineerCookie } });
-  assert.ok((await unrelatedEngineerRecords.json()).records.every((record) => record.id !== tr.id));
+  // Records are scoped to the whole discipline: a colleague in the same
+  // department sees the document, another discipline does not.
+  const colleagueRecords = await request(baseUrl, "/engineer/records/page", { headers: { Cookie: reportEngineerCookie } });
+  assert.ok((await colleagueRecords.json()).records.some((record) => record.id === tr.id));
+
+  await request(baseUrl, "/users", {
+    method: "POST",
+    headers: { Cookie: adminCookie },
+    body: JSON.stringify({ username: "engineer.arch", password: "123456", role: "engineer", department: "ARCH", allowedRequestTypes: ["ir"] }),
+  });
+  const archLogin = await request(baseUrl, "/login", {
+    method: "POST",
+    body: JSON.stringify({ username: "engineer.arch", password: "123456" }),
+  });
+  const archEngineerCookie = archLogin.headers.get("set-cookie").split(";", 1)[0];
+  const otherDisciplineRecords = await request(baseUrl, "/engineer/records/page", { headers: { Cookie: archEngineerCookie } });
+  assert.ok((await otherDisciplineRecords.json()).records.every((record) => record.id !== tr.id));
 
   const uniqueSerial = await request(baseUrl, "/irs/update-ir-number", {
     method: "POST",
@@ -775,17 +790,21 @@ test("account, project and request workflow works without external services", as
   const anonymousRecords = await request(baseUrl, "/engineer/records/page");
   assert.equal(anonymousRecords.status, 401);
 
-  const ownRecords = await request(baseUrl, "/engineer/records/page?department=ARCH&pageSize=50", {
+  // Records are scoped to the engineer's discipline, so filtering by another
+  // discipline returns nothing even when the request is valid.
+  const otherDepartment = await request(baseUrl, "/engineer/records/page?department=ARCH&pageSize=50", {
     headers: { Cookie: engineerCookie },
   });
-  assert.equal(ownRecords.status, 200);
-  const ownRecordsBody = await ownRecords.json();
-  assert.ok(ownRecordsBody.records.every((record) => record.department === "ARCH"));
-  assert.ok(ownRecordsBody.records.every((record) => record.user === "engineer.one" || record.requestType === "TR"));
+  assert.equal(otherDepartment.status, 200);
+  assert.equal((await otherDepartment.json()).records.length, 0);
+
   const allOwnRecords = await request(baseUrl, "/engineer/records/page?pageSize=50", { headers: { Cookie: engineerCookie } });
   const allOwnRecordsBody = await allOwnRecords.json();
   assert.ok(allOwnRecordsBody.records.length >= 1);
-  assert.ok(allOwnRecordsBody.records.every((record) => record.user === "engineer.one" || record.requestType === "TR"));
+  assert.ok(
+    allOwnRecordsBody.records.every((record) => /^(st|civil)$/i.test(String(record.department || ""))),
+    "engineer records stay inside the ST/Civil discipline",
+  );
   const filteredOwnRecords = await request(baseUrl, "/engineer/records/page?project=D6-A1&type=IR&department=ST&status=pending&requester=engineer.one&pageSize=50", { headers: { Cookie: engineerCookie } });
   const filteredOwnRecordsBody = await filteredOwnRecords.json();
   assert.equal(filteredOwnRecords.status, 200);
