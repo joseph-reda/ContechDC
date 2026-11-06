@@ -99,7 +99,7 @@ export default function App() {
 
     // Pages that ship their own header (direction C): the app Navbar is hidden
     // there so the screen does not show two navigations.
-    const chromelessRoutes = ["/engineer", "/dc/all", "/dc-archive", "/dc/reports", "/engineer-records", "/engineer/reports"];
+    const chromelessRoutes = ["/engineer", "/dc/all", "/dc/ir", "/dc/cpr", "/dc/tr", "/dc-archive", "/dc/reports", "/engineer-records", "/engineer/reports"];
     const useOwnChrome = chromelessRoutes.includes(location.pathname) || location.pathname.startsWith("/design");
 
     // Handle login

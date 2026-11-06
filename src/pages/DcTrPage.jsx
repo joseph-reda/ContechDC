@@ -4,6 +4,7 @@ export default function DcTrPage() {
   return (
     <DcWorkspacePage
       fixedType="TR"
+      section="tr"
       creationType="TR"
       groupByProject
       title="Test report control"

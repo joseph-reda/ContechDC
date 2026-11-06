@@ -1,0 +1,570 @@
+/* Direction C shell for the document-control workspaces (IR, CPR, TR). */
+
+.dwc {
+  --dwc-sand: #e6dac6;
+  --dwc-paper: #f7f0e1;
+  --dwc-paper-2: #f1e8d7;
+  --dwc-field: #fffcf4;
+  --dwc-forest: #24382c;
+  --dwc-forest-soft: #3d5344;
+  --dwc-ink: #22302a;
+  --dwc-muted: #5b5344;
+  --dwc-line: #cbba9e;
+  --dwc-line-soft: #ddd0b8;
+  --dwc-ochre: #a96a1c;
+  --dwc-ochre-text: #8a5312;
+  --dwc-ochre-soft: #f2e4cd;
+
+  min-height: 100svh;
+  background: var(--dwc-sand);
+  color: var(--dwc-ink);
+  font-family: "Karla Variable", "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+.dwc ::selection {
+  background: var(--dwc-forest);
+  color: var(--dwc-paper);
+}
+
+.dwc__head {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding: 1rem clamp(1rem, 3vw, 2.25rem);
+  border-bottom: 1px solid var(--dwc-line);
+  flex-wrap: wrap;
+}
+
+.dwc__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--dwc-forest);
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 1.02rem;
+}
+
+.dwc__brand:focus-visible {
+  outline: 2px solid var(--dwc-ochre);
+  outline-offset: 3px;
+}
+
+.dwc__mark {
+  width: 23px;
+  height: 23px;
+  flex: none;
+}
+
+.dwc__nav {
+  display: flex;
+  gap: 0.2rem;
+  flex-wrap: wrap;
+}
+
+.dwc__navlink {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--dwc-muted);
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.dwc__navlink:hover {
+  color: var(--dwc-forest);
+}
+
+.dwc__navlink:focus-visible {
+  outline: 2px solid var(--dwc-ochre);
+  outline-offset: 2px;
+}
+
+.dwc__navlink.is-current {
+  background: var(--dwc-paper);
+  color: var(--dwc-forest);
+  border: 1px solid var(--dwc-line);
+}
+
+.dwc__user {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.dwc__avatar {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--dwc-forest);
+  color: var(--dwc-paper);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.dwc__who {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.dwc__who strong {
+  font-size: 0.82rem;
+}
+
+.dwc__who small {
+  font-size: 0.72rem;
+  color: var(--dwc-muted);
+}
+
+.dwc__logout {
+  margin-left: 0.35rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--dwc-forest);
+  background: transparent;
+  border: 1px solid var(--dwc-line);
+  border-radius: 6px;
+  padding: 0.3rem 0.6rem;
+  cursor: pointer;
+}
+
+.dwc__logout:hover {
+  border-color: var(--dwc-forest-soft);
+}
+
+.dwc__logout:focus-visible {
+  outline: 2px solid var(--dwc-ochre);
+  outline-offset: 2px;
+}
+
+.dwc__shell {
+  max-width: 1600px;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 2.5vw, 2rem) clamp(1rem, 3vw, 2.25rem) 3rem;
+}
+
+.dwc__intro {
+  margin-bottom: 1.1rem;
+}
+
+.dwc__title {
+  margin: 0;
+  font-family: "Newsreader Variable", Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(1.9rem, 3.2vw, 2.5rem);
+  line-height: 1.03;
+  letter-spacing: -0.025em;
+  color: var(--dwc-forest);
+}
+
+.dwc__sub {
+  margin: 0.4rem 0 0;
+  max-width: 78ch;
+  font-size: 0.92rem;
+  color: var(--dwc-muted);
+}
+
+.dwc__toolbar {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.9rem;
+}
+
+.dwc__action {
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--dwc-forest);
+  background: transparent;
+  border: 1px solid var(--dwc-line);
+  border-radius: 7px;
+  padding: 0.42rem 0.8rem;
+  cursor: pointer;
+}
+
+.dwc__action:hover:not(:disabled) {
+  border-color: var(--dwc-forest-soft);
+}
+
+.dwc__action:disabled {
+  color: #8c8272;
+  cursor: not-allowed;
+}
+
+.dwc__action:focus-visible {
+  outline: 2px solid var(--dwc-ochre);
+  outline-offset: 2px;
+}
+
+/* ---------- surfaces and utilities ---------- */
+
+.dwc .bg-white {
+  background-color: var(--dwc-paper) !important;
+}
+
+.dwc .bg-slate-50,
+.dwc .bg-slate-100 {
+  background-color: var(--dwc-paper-2) !important;
+}
+
+.dwc .bg-slate-900 {
+  background-color: var(--dwc-forest) !important;
+}
+
+.dwc .border-slate-200,
+.dwc .border-slate-300,
+.dwc .border-gray-200 {
+  border-color: var(--dwc-line) !important;
+}
+
+.dwc .rounded-xl,
+.dwc .rounded-2xl {
+  border-radius: 12px !important;
+}
+
+.dwc .shadow-sm,
+.dwc .shadow-md,
+.dwc .shadow-lg,
+.dwc .shadow-xl {
+  box-shadow: 0 18px 40px -34px rgba(36, 56, 44, 0.55) !important;
+}
+
+.dwc .text-slate-900,
+.dwc .text-slate-800,
+.dwc .text-slate-700 {
+  color: var(--dwc-forest) !important;
+}
+
+.dwc .text-slate-600,
+.dwc .text-slate-500 {
+  color: var(--dwc-muted) !important;
+}
+
+.dwc .text-slate-400 {
+  color: #7c7263 !important;
+}
+
+.dwc .text-blue-700,
+.dwc .text-blue-800,
+.dwc .text-cyan-700,
+.dwc .text-emerald-700,
+.dwc .text-amber-700,
+.dwc .text-orange-700,
+.dwc .text-red-800 {
+  color: var(--dwc-forest) !important;
+}
+
+.dwc .bg-blue-700,
+.dwc .bg-slate-900,
+.dwc .bg-emerald-700 {
+  background-color: var(--dwc-forest) !important;
+}
+
+.dwc .bg-blue-50,
+.dwc .bg-blue-100,
+.dwc .bg-cyan-50,
+.dwc .bg-emerald-50,
+.dwc .bg-amber-50,
+.dwc .bg-orange-50,
+.dwc .bg-red-50 {
+  background-color: #eef1e6 !important;
+}
+
+.dwc .border-blue-200,
+.dwc .border-cyan-200,
+.dwc .border-emerald-200,
+.dwc .border-amber-200,
+.dwc .border-amber-300,
+.dwc .border-orange-200,
+.dwc .border-red-200,
+.dwc .border-emerald-300 {
+  border-color: var(--dwc-line) !important;
+}
+
+/* stat strip */
+
+.dwc .text-2xl {
+  font-family: "Newsreader Variable", Georgia, serif;
+  font-weight: 600 !important;
+}
+
+/* filter row */
+
+.dwc input,
+.dwc select,
+.dwc textarea {
+  background-color: var(--dwc-field) !important;
+  border: 1px solid #c9b998 !important;
+  border-radius: 8px !important;
+  color: var(--dwc-ink) !important;
+  font-family: inherit !important;
+  font-size: 0.92rem !important;
+}
+
+.dwc input:focus,
+.dwc select:focus,
+.dwc textarea:focus {
+  outline: none !important;
+  border-color: var(--dwc-forest) !important;
+  box-shadow: 0 0 0 3px rgba(36, 56, 44, 0.16) !important;
+}
+
+.dwc input:focus-visible,
+.dwc select:focus-visible,
+.dwc textarea:focus-visible {
+  outline: 2px solid var(--dwc-ochre) !important;
+  outline-offset: 1px;
+}
+
+/* tabs and page buttons */
+
+.dwc button {
+  font-family: inherit;
+}
+
+.dwc button.rounded.border,
+.dwc button.border {
+  border-color: var(--dwc-line) !important;
+  color: var(--dwc-forest) !important;
+  background: transparent !important;
+}
+
+.dwc button.rounded.border:hover,
+.dwc button.border:hover {
+  border-color: var(--dwc-forest-soft) !important;
+}
+
+/* project cards and tables */
+
+.dwc .dc-table-scroll table {
+  background: var(--dwc-paper) !important;
+}
+
+.dwc .dc-table-scroll th {
+  background: var(--dwc-paper-2) !important;
+  color: var(--dwc-muted) !important;
+  border-color: var(--dwc-line) !important;
+  font-size: 0.7rem !important;
+  letter-spacing: 0.09em !important;
+  text-transform: uppercase !important;
+  font-weight: 700 !important;
+}
+
+.dwc .dc-table-scroll td {
+  border-bottom-color: var(--dwc-line-soft) !important;
+  color: var(--dwc-ink) !important;
+}
+
+.dwc .dc-table-scroll tbody tr:nth-child(even) {
+  background: transparent !important;
+}
+
+.dwc .dc-table-scroll tbody tr:hover {
+  background: #faf4e7 !important;
+}
+
+.dwc .dc-group-row th {
+  background: var(--dwc-paper-2) !important;
+  color: var(--dwc-forest) !important;
+}
+
+.dwc .dc-group-row th span,
+.dwc .dc-group-row th small {
+  color: var(--dwc-muted) !important;
+}
+
+.dwc .dc-project-card {
+  border: 1px solid var(--dwc-line) !important;
+  background: var(--dwc-paper) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 18px 40px -34px rgba(36, 56, 44, 0.5) !important;
+}
+
+.dwc .dc-project-card-header {
+  background: var(--dwc-paper-2) !important;
+  color: var(--dwc-forest) !important;
+  border-bottom: 1px solid var(--dwc-line) !important;
+}
+
+.dwc .dc-project-card-header span {
+  color: var(--dwc-muted) !important;
+}
+
+.dwc .dc-project-card-header h3 {
+  color: var(--dwc-forest) !important;
+  font-family: "Newsreader Variable", Georgia, serif !important;
+  font-weight: 600 !important;
+}
+
+.dwc .dc-project-card-body {
+  background: var(--dwc-paper-2) !important;
+}
+
+.dwc .dc-type-subsection {
+  border-color: var(--dwc-line) !important;
+  background: var(--dwc-paper) !important;
+}
+
+.dwc .dc-type-subsection-header {
+  background: var(--dwc-paper-2) !important;
+  border-top-color: var(--dwc-line) !important;
+  border-bottom-color: var(--dwc-line) !important;
+}
+
+.dwc .dc-type-subsection-header h4 {
+  color: var(--dwc-forest) !important;
+  font-family: "Newsreader Variable", Georgia, serif !important;
+  font-weight: 600 !important;
+}
+
+.dwc .dc-type-subsection-header span {
+  color: var(--dwc-muted) !important;
+}
+
+.dwc .dc-type-subsection-header button,
+.dwc .dc-discipline-actions button {
+  border-color: var(--dwc-line) !important;
+  background: var(--dwc-field) !important;
+  color: var(--dwc-forest) !important;
+}
+
+.dwc .dc-type-subsection-header button:hover:not(:disabled),
+.dwc .dc-discipline-actions button:hover:not(:disabled) {
+  background: #fff !important;
+  border-color: var(--dwc-forest-soft) !important;
+}
+
+.dwc .dc-discipline-section {
+  border-color: var(--dwc-line) !important;
+  background: var(--dwc-paper) !important;
+}
+
+.dwc .dc-discipline-header {
+  background: var(--dwc-paper-2) !important;
+  border-bottom-color: var(--dwc-line) !important;
+}
+
+.dwc .dc-discipline-header h5 {
+  color: var(--dwc-forest) !important;
+  font-family: "Newsreader Variable", Georgia, serif !important;
+  font-weight: 600 !important;
+}
+
+.dwc .dc-discipline-header span {
+  color: var(--dwc-muted) !important;
+}
+
+.dwc .dc-archive-action,
+.dwc .dc-type-subsection-header .dc-archive-action,
+.dwc .dc-discipline-actions .dc-archive-action {
+  border-color: #d8b58c !important;
+  background: var(--dwc-ochre-soft) !important;
+  color: var(--dwc-ochre-text) !important;
+}
+
+.dwc .dc-row-actions {
+  justify-content: flex-start;
+  max-width: none;
+  gap: 4px;
+}
+
+.dwc .dc-row-actions button {
+  border-radius: 5px !important;
+  border-color: var(--dwc-line) !important;
+  color: var(--dwc-forest) !important;
+  background: var(--dwc-field) !important;
+  font-size: 0.72rem !important;
+  padding: 0.25rem 0.5rem !important;
+}
+
+.dwc .dc-row-actions button:hover:not(:disabled) {
+  border-color: var(--dwc-forest-soft) !important;
+}
+
+/* keep the primary document action visually primary */
+.dwc .dc-row-actions .bg-blue-700,
+.dwc .dc-row-actions .bg-slate-700,
+.dwc .dc-row-actions .bg-emerald-700 {
+  background-color: var(--dwc-forest) !important;
+  border-color: var(--dwc-forest) !important;
+  color: var(--dwc-paper) !important;
+}
+
+.dwc .dc-row-actions .bg-blue-700:hover:not(:disabled),
+.dwc .dc-row-actions .bg-slate-700:hover:not(:disabled),
+.dwc .dc-row-actions .bg-emerald-700:hover:not(:disabled) {
+  background-color: #1a2a20 !important;
+}
+
+.dwc .dc-record-time {
+  color: var(--dwc-muted) !important;
+}
+
+.dwc .dc-table-scroll {
+  border-color: var(--dwc-line) !important;
+}
+
+.dwc .dc-archive-action {
+  border-color: #d8b58c !important;
+  background: var(--dwc-ochre-soft) !important;
+  color: var(--dwc-ochre-text) !important;
+}
+
+/* TR register heading */
+
+.dwc .tr-register-heading {
+  background: var(--dwc-paper-2) !important;
+  border-bottom: 1px solid var(--dwc-line) !important;
+}
+
+.dwc .tr-register-heading h2 {
+  font-family: "Newsreader Variable", Georgia, serif !important;
+  color: var(--dwc-forest) !important;
+}
+
+.dwc .tr-register-heading span,
+.dwc .tr-register-heading p {
+  color: var(--dwc-muted) !important;
+}
+
+/* dialogs */
+
+.dwc .fixed .bg-white {
+  border: 1px solid var(--dwc-line);
+  border-radius: 12px !important;
+}
+
+.dwc .bg-slate-900\/60 {
+  background-color: rgba(20, 35, 26, 0.55) !important;
+}
+
+/* keep the notification surface on-palette */
+.dwc .dc-toast,
+.dwc .toast {
+  border-color: var(--dwc-line) !important;
+  background: var(--dwc-paper) !important;
+  color: var(--dwc-forest) !important;
+}
+
+@media (max-width: 900px) {
+  .dwc__nav {
+    order: 3;
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .dwc__user {
+    margin-left: 0;
+  }
+}

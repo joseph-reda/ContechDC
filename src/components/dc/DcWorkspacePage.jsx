@@ -8,6 +8,9 @@ import { displayTimestamp } from "../../utils/documentDisplay";
 import DcRequestForm from "./DcRequestForm";
 import DcProjectSections from "./DcProjectSections";
 import DocumentReferences from "./DocumentReferences";
+import "@fontsource-variable/newsreader/opsz.css";
+import "@fontsource-variable/karla/wght.css";
+import "./dc-workspace-c.css";
 
 const typeStyles = {
   IR: "border-blue-200 bg-blue-50 text-blue-700",
@@ -39,7 +42,7 @@ function Stat({ label, value, tone = "text-slate-900" }) {
   );
 }
 
-export default function DcWorkspacePage({ fixedType = "", creationType = "", groupByProject = false, groupByType = false, title = "Document control queue", subtitle = "Review, issue, copy and archive project records from one table." }) {
+export default function DcWorkspacePage({ fixedType = "", creationType = "", groupByProject = false, groupByType = false, section = "", title = "Document control queue", subtitle = "Review, issue, copy and archive project records from one table." }) {
   const [items, setItems] = useState([]);
   const [summary, setSummary] = useState({ total: 0, pending: 0, completed: 0, downloaded: 0, byType: {} });
   const [filterOptions, setFilterOptions] = useState({ projects: [], departments: [] });
@@ -331,18 +334,76 @@ export default function DcWorkspacePage({ fixedType = "", creationType = "", gro
   };
 
   return (
-    <main className={`dc-workspace min-h-screen bg-slate-100 pb-12 text-slate-900 ${creationType === "TR" ? "dc-tr-workspace" : ""}`}>
-      <div className="mx-auto max-w-[1600px] px-4 py-7 lg:px-8">
-        <header className="mb-5 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-          <div>
-            <div className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-blue-700">Document Control</div>
-            <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-            <p className="mt-2 max-w-3xl text-sm text-slate-600">{subtitle}</p>
+    <main className="dwc">
+      <header className="dwc__head">
+        <a className="dwc__brand" href="/dc/all" aria-label="Contech document control">
+          <svg className="dwc__mark" viewBox="0 0 28 28" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            <path d="M9.5 18.5v-9l9 9v-9" fill="none" stroke="currentColor" strokeWidth="1.8" />
+          </svg>
+          <span>Contech</span>
+        </a>
+
+        <nav className="dwc__nav" aria-label="Document control sections">
+          {[
+            { key: "", label: "Queue", href: "/dc/all" },
+            { key: "ir", label: "IR", href: "/dc/ir" },
+            { key: "cpr", label: "CPR", href: "/dc/cpr" },
+            { key: "tr", label: "TR", href: "/dc/tr" },
+            { key: "sd", label: "Shop drawings", href: "/dc/shopdrawings" },
+            { key: "archive", label: "Archive", href: "/dc-archive" },
+            { key: "reports", label: "Reports", href: "/dc/reports" },
+          ].map((item) =>
+            item.key === section ? (
+              <span key={item.label} className="dwc__navlink is-current" aria-current="page">
+                {item.label}
+              </span>
+            ) : (
+              <a key={item.label} className="dwc__navlink" href={item.href}>
+                {item.label}
+              </a>
+            ),
+          )}
+        </nav>
+
+        <span className="dwc__user">
+          <span className="dwc__avatar" aria-hidden="true">
+            {String(user?.username || "C").slice(0, 1).toUpperCase()}
+          </span>
+          <span className="dwc__who">
+            <strong>{user?.username || "dc"}</strong>
+            <small>{user?.department || user?.role || "Document control"}</small>
+          </span>
+          <button
+            type="button"
+            className="dwc__logout"
+            onClick={async () => {
+              await fetch(`${API_URL}/logout`, { method: "POST", credentials: "include" }).catch(() => {});
+              localStorage.removeItem("user");
+              localStorage.removeItem("last_activity");
+              window.location.assign("/login");
+            }}
+          >
+            Log out
+          </button>
+        </span>
+      </header>
+
+      <div className="dwc__shell">
+        <div className="dwc__intro">
+          <h1 className="dwc__title">{title}</h1>
+          <p className="dwc__sub">{subtitle}</p>
+          <div className="dwc__toolbar">
+            <button
+              type="button"
+              className="dwc__action"
+              onClick={() => setRefreshToken((value) => value + 1)}
+              disabled={Boolean(archivingScope)}
+            >
+              Refresh
+            </button>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button onClick={() => setRefreshToken((value) => value + 1)} disabled={Boolean(archivingScope)} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">Refresh</button>
-          </div>
-        </header>
+        </div>
 
         <section className={`mb-5 grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:grid-cols-4 ${!fixedType ? "lg:grid-cols-8" : ""}`}>
           <Stat label="Matching records" value={summary.total} />
