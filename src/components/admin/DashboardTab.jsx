@@ -25,7 +25,7 @@ const countByRole = (users) => users.reduce((counts, user) => {
 }, {});
 
 export default function DashboardTab() {
-  const [data, setData] = useState({ users: [], projects: {}, irs: [], revs: [], archive: [], shopdrawings: [] });
+  const [data, setData] = useState({ users: [], projects: {}, irs: [], revs: [], shopdrawings: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [lastUpdated, setLastUpdated] = useState(null);
@@ -43,7 +43,6 @@ export default function DashboardTab() {
         requestJson("/projects", controller.signal),
         requestJson("/irs", controller.signal),
         requestJson("/revs", controller.signal),
-        requestJson("/archive/dc", controller.signal),
         requestJson("/shopdrawings", controller.signal),
       ]);
       if (controller.signal.aborted) return;
@@ -53,14 +52,12 @@ export default function DashboardTab() {
       const projects = valueAt(1, { projects: {} });
       const irs = valueAt(2, { irs: [] });
       const revs = valueAt(3, { revs: [] });
-      const archive = valueAt(4, { archive: [] });
-      const shopdrawings = valueAt(5, { shopdrawings: [] });
+      const shopdrawings = valueAt(4, { shopdrawings: [] });
       setData({
         users: users.users || [],
         projects: projects.projects || {},
         irs: irs.irs || [],
         revs: revs.revs || [],
-        archive: archive.archive || [],
         shopdrawings: shopdrawings.shopdrawings || [],
       });
       setLastUpdated(new Date());

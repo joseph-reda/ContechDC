@@ -2,6 +2,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { API_URL } from "../../config";
 
+// One toast is visible at a time; a new one cancels the previous timer.
+let toastTimer = 0;
+
 // ==============================
 // Constants
 // ==============================
@@ -61,9 +64,14 @@ const UsersManagementTab = () => {
 
   // Show toast notification
   const showToast = useCallback((message, type = "success") => {
+    window.clearTimeout(toastTimer);
     setToast({ show: true, message, type });
-    setTimeout(() => setToast({ show: false, message: "", type: "" }), 3000);
+    toastTimer = window.setTimeout(
+      () => setToast({ show: false, message: "", type: "" }),
+      type === "error" ? 6000 : 3000
+    );
   }, []);
+  useEffect(() => () => window.clearTimeout(toastTimer), []);
 
   // Fetch users from API
   const loadUsers = async () => {
@@ -586,12 +594,12 @@ const UsersManagementTab = () => {
               <table className="w-full">
                 <thead className="bg-gray-50 border-b">
                   <tr>
-                    <th className="p-4 text-left font-semibold text-gray-700">Username</th>
-                    <th className="p-4 text-left font-semibold text-gray-700">Mobile</th>
-                    <th className="p-4 text-left font-semibold text-gray-700">Department</th>
-                    <th className="p-4 text-left font-semibold text-gray-700">Role</th>
-                    <th className="p-4 text-left font-semibold text-gray-700">Allowed Types</th>
-                    <th className="p-4 text-left font-semibold text-gray-700">Actions</th>
+                    <th scope="col" className="p-4 text-left font-semibold text-gray-700">Username</th>
+                    <th scope="col" className="p-4 text-left font-semibold text-gray-700">Mobile</th>
+                    <th scope="col" className="p-4 text-left font-semibold text-gray-700">Department</th>
+                    <th scope="col" className="p-4 text-left font-semibold text-gray-700">Role</th>
+                    <th scope="col" className="p-4 text-left font-semibold text-gray-700">Allowed Types</th>
+                    <th scope="col" className="p-4 text-left font-semibold text-gray-700">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -633,18 +641,21 @@ const UsersManagementTab = () => {
                             <div className="flex gap-2">
                               <button
                                 onClick={() => startEditUser(user)}
+                                aria-label={`Edit user ${user.username}`}
                                 className="px-3 py-1 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg text-sm transition"
                               >
                                 Edit
                               </button>
                               <button
                                 onClick={() => handleResetPassword(user)}
+                                aria-label={`Reset password for ${user.username}`}
                                 className="px-3 py-1 bg-green-100 hover:bg-green-200 text-green-700 rounded-lg text-sm transition"
                               >
                                 Reset Password
                               </button>
                               <button
                                 onClick={() => handleDeleteUser(user)}
+                                aria-label={`Delete user ${user.username}`}
                                 className="px-3 py-1 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg text-sm transition"
                               >
                                 Delete

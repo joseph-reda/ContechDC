@@ -252,7 +252,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
       if (!response.ok) throw new Error("Action could not be saved.");
       setRows((current) => current.map((row) => ((row.uniqueId || row.id) === id ? { ...row, action } : row)));
     } catch (actionError) {
-      setError(actionError.message);
+      notify(actionError.message, "error");
     } finally {
       setSavingId("");
     }
@@ -272,7 +272,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
       setRows((current) => current.filter((row) => (row.uniqueId || row.id) !== id));
       setMeta((current) => ({ ...current, total: Math.max(current.total - 1, 0) }));
     } catch (restoreError) {
-      setError(restoreError.message);
+      notify(restoreError.message, "error");
     } finally {
       setSavingId("");
     }
@@ -652,7 +652,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
   return (
     <main className="rc">
       {toast.show ? (
-        <div className={`rc__toast rc__toast--${toast.tone}`} role="status">
+        <div className={`rc__toast rc__toast--${toast.tone}`} role={toast.tone === "error" ? "alert" : "status"}>
           <span>{toast.message}</span>
           <button
             type="button"

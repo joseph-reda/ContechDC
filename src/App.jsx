@@ -12,12 +12,7 @@ import { logout as endSession } from "./utils/session";
 // Pages
 const LoginPage = lazy(() => import("./pages/LoginPage.jsx"));
 const EngineerPage = lazy(() => import("./pages/EngineerPage.jsx"));
-const EngineerReportsPage = lazy(() => import("./pages/EngineerReportsPage.jsx"));
-const EngineerRecords = lazy(() => import("./pages/EngineerRecords.jsx"));
 const DcIrPage = lazy(() => import("./pages/DcIrPage.jsx"));
-const DcAllPage = lazy(() => import("./pages/DcAllPage.jsx"));
-const DcArchive = lazy(() => import("./pages/DcArchive.jsx"));
-const DcReportsPage = lazy(() => import("./pages/DcReportsPage.jsx"));
 const DCShopDrawingsPage = lazy(() => import("./pages/DCShopDrawingsPage.jsx"));
 const DcCprPage = lazy(() => import("./pages/DcCprPage.jsx"));
 const DcTrPage = lazy(() => import("./pages/DcTrPage.jsx"));

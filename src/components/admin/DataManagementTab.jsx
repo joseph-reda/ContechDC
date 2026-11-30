@@ -1,5 +1,5 @@
 // src/components/admin/DataManagementTab.jsx
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { API_URL } from "../../config";
 import ChecklistManagementSection from "./ChecklistManagementSection";
 
@@ -83,10 +83,16 @@ export default function DataManagementTab() {
   // ==============================
   // Toast helper
   // ==============================
+  const toastTimer = useRef(null);
   const showToast = useCallback((message, type = "success") => {
+    window.clearTimeout(toastTimer.current);
     setToast({ show: true, message, type });
-    setTimeout(() => setToast({ show: false, message: "", type: "" }), 3000);
+    toastTimer.current = window.setTimeout(
+      () => setToast({ show: false, message: "", type: "" }),
+      type === "error" ? 6000 : 3000
+    );
   }, []);
+  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
   // ==============================
   // Load all data
@@ -319,10 +325,13 @@ export default function DataManagementTab() {
         if (editingProjectRules.project === projectName) {
           setEditingProjectRules({ project: "", rules: [] });
         }
+      } else {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || "Delete failed");
       }
     } catch (error) {
       console.error("Delete location rules error:", error);
-      showToast("Failed to delete rules", "error");
+      showToast(`Failed to delete rules: ${error.message}`, "error");
     } finally {
       setSaving(false);
     }
@@ -464,10 +473,13 @@ export default function DataManagementTab() {
         showToast(`Descriptions for ${editingDescriptions.department} deleted`, "success");
         setEditingDescriptions(prev => ({ ...prev, base: [], floors: [] }));
         await loadAllDescriptions();
+      } else {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || "Delete failed");
       }
     } catch (error) {
       console.error("Delete descriptions error:", error);
-      showToast("Failed to delete descriptions", "error");
+      showToast(`Failed to delete descriptions: ${error.message}`, "error");
     } finally {
       setSaving(false);
     }
@@ -583,10 +595,13 @@ export default function DataManagementTab() {
         showToast(`SD descriptions for ${editingSDDescriptions.department} deleted`, "success");
         setEditingSDDescriptions(prev => ({ ...prev, base: [], elements: [] }));
         await loadAllDescriptions();
+      } else {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || "Delete failed");
       }
     } catch (error) {
       console.error("Delete SD descriptions error:", error);
-      showToast("Failed to delete SD descriptions", "error");
+      showToast(`Failed to delete SD descriptions: ${error.message}`, "error");
     } finally {
       setSaving(false);
     }

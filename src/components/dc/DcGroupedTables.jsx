@@ -5,6 +5,24 @@ import "./dc-groups.css";
 
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
+// "5 pending · 7 completed" for the rows shown; a part with no rows is left out.
+// Text always carries the meaning, colour is only a supporting cue.
+function statusBreakdown(items) {
+  let pending = 0;
+  let completed = 0;
+  let archived = 0;
+  for (const item of items) {
+    if (item.isArchived) archived += 1;
+    else if (item.isDone) completed += 1;
+    else pending += 1;
+  }
+  return [
+    pending && `${pending} pending`,
+    completed && `${completed} completed`,
+    archived && `${archived} archived`,
+  ].filter(Boolean).join(" · ");
+}
+
 /**
  * Document Control records as separate tables, nested Type > Project >
  * Department. The project is the strong heading, the department the
@@ -62,7 +80,13 @@ export default function DcGroupedTables({
                     <span className="dgt__eyebrow">Project</span>
                     <h3>{projectName}</h3>
                   </div>
-                  <small>{plural(projectGroup.count, "record")} · {plural(projectGroup.departments.length, "department")}</small>
+                  <small>
+                    {plural(projectGroup.count, "record")} · {plural(projectGroup.departments.length, "department")}
+                    {(() => {
+                      const summary = statusBreakdown(projectGroup.departments.flatMap((entry) => entry.tables.flatMap((table) => table.items)));
+                      return summary ? ` · ${summary}` : "";
+                    })()}
+                  </small>
                 </header>
 
                 {projectGroup.departments.map((entry) => (
@@ -92,7 +116,10 @@ export default function DcGroupedTables({
                               <div><dt>Type</dt><dd>{table.type}</dd></div>
                               <div><dt>Project</dt><dd>{projectName}</dd></div>
                             </dl>
-                            <span className="dgt__count">{plural(table.items.length, isRevisionTable ? "revision" : "record")}</span>
+                            <span className="dgt__count">
+                              {plural(table.items.length, isRevisionTable ? "revision" : "record")}
+                              {statusBreakdown(table.items) ? ` · ${statusBreakdown(table.items)}` : ""}
+                            </span>
                             {(canCopy || canArchive) && (
                               <div className="dgt__actions">
                                 {canCopy && (
@@ -104,7 +131,7 @@ export default function DcGroupedTables({
                                     onClick={run(onCopyAll, table)}
                                     aria-label={`Copy all ${plural(table.items.length, isRevisionTable ? "revision" : "record")} — ${describeTable(table)}`}
                                   >
-                                    {copyBusy ? "Copying…" : "Copy All"}
+                                    {copyBusy ? "Copying…" : `Copy All ${table.items.length}`}
                                   </button>
                                 )}
                                 {canArchive && (
@@ -116,7 +143,7 @@ export default function DcGroupedTables({
                                     onClick={run(onArchiveAll, table)}
                                     aria-label={`Archive all ${plural(table.items.length, isRevisionTable ? "revision" : "record")} — ${describeTable(table)}`}
                                   >
-                                    {archiveBusy ? "Checking…" : "Archive All"}
+                                    {archiveBusy ? "Checking…" : `Archive All ${table.items.length}`}
                                   </button>
                                 )}
                               </div>
