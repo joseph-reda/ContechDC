@@ -752,7 +752,8 @@
   color: var(--rc-muted);
 }
 
-.rc__copyvisible {
+.rc__copyvisible,
+.rc__sort {
   font: inherit;
   font-size: 0.82rem;
   font-weight: 700;
@@ -764,17 +765,20 @@
   cursor: pointer;
 }
 
-.rc__copyvisible:hover:not(:disabled) {
+.rc__copyvisible:hover:not(:disabled),
+.rc__sort:hover:not(:disabled) {
   border-color: var(--rc-forest-soft);
 }
 
-.rc__copyvisible:disabled {
+.rc__copyvisible:disabled,
+.rc__sort:disabled {
   color: #6a6353;
   cursor: not-allowed;
   border-color: var(--rc-line-soft);
 }
 
-.rc__copyvisible:focus-visible {
+.rc__copyvisible:focus-visible,
+.rc__sort:focus-visible {
   outline: 2px solid var(--rc-ochre);
   outline-offset: 2px;
 }
@@ -1121,5 +1125,29 @@
 @media (prefers-reduced-motion: reduce) {
   .rc__skeletonrow .rc__bone {
     animation: none;
+  }
+}
+
+.rc__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.rc__sorticon {
+  width: 0.85rem;
+  height: 0.85rem;
+  /* Arrow points down for "Oldest first" (rows run down the page) and up for "Newest first". */
+  transition: transform 160ms ease-out;
+}
+
+.rc__sorticon.is-newest {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc__sorticon {
+    transition: none;
   }
 }

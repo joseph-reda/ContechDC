@@ -1,6 +1,6 @@
 import { canonicalDiscipline, disciplineLabel } from "./dcSections.js";
 import { revisionOf } from "./documentNumber.js";
-import { compareSerialWithinScope, isSerialOrderedRecord } from "./serialOrdering.js";
+import { comparatorForSortOrder, compareSerialWithinScope, isSerialOrderedRecord } from "./serialOrdering.js";
 
 // Grouping of the Document Control lists: Type > Project > Department.
 // One table holds the records that share all three, and nothing else. Revisions
@@ -88,8 +88,11 @@ function compareWithinTable(left, right) {
  * either is undefined when the group has no such records, and `tables` lists the
  * ones that exist, normal first. Groups with no records are never created.
  */
-export function groupByTypeProjectDepartment(items, typeOf = groupTypeOf, kindOf = recordKindOf) {
+export function groupByTypeProjectDepartment(items, typeOf = groupTypeOf, kindOf = recordKindOf, sortOrder = undefined) {
   if (!Array.isArray(items)) throw new Error("Records must be an array");
+  // Without a sortOrder the established order (serial number first) is kept. With one,
+  // only the rows inside each table are ordered by creation date; groups never move.
+  const compareRows = sortOrder ? comparatorForSortOrder(sortOrder) : compareWithinTable;
   const byKey = new Map();
   for (const item of items) {
     const type = typeOf(item);
@@ -100,7 +103,7 @@ export function groupByTypeProjectDepartment(items, typeOf = groupTypeOf, kindOf
     if (!byKey.has(key)) byKey.set(key, { key, type, kind, department, departmentLabel: disciplineLabel(department), project, items: [] });
     byKey.get(key).items.push(item);
   }
-  const tables = [...byKey.values()].map((table) => ({ ...table, items: [...table.items].sort(compareWithinTable) }));
+  const tables = [...byKey.values()].map((table) => ({ ...table, items: [...table.items].sort(compareRows) }));
 
   // One entry per Type > Project > Department; it owns the normal and the revisions table.
   const entries = new Map();

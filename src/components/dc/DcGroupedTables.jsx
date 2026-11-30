@@ -45,12 +45,13 @@ export default function DcGroupedTables({
   headerCellClassName = "",
   allowArchive = true,
   mergeKinds = false,
+  sortOrder,
   onCopyAll,
   onArchiveAll,
   busyKey = "",
   disabled = false,
 }) {
-  const groups = useMemo(() => groupByTypeProjectDepartment(items, typeOf, mergeKinds ? mergedKind : undefined), [items, typeOf, mergeKinds]);
+  const groups = useMemo(() => groupByTypeProjectDepartment(items, typeOf, mergeKinds ? mergedKind : undefined, sortOrder), [items, typeOf, mergeKinds, sortOrder]);
   if (!groups.types.length) return null;
 
   // preventDefault: never let a click act as navigation or form submission.
