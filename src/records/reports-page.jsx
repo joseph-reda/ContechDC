@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Combobox } from "./combobox";
 import { API_URL } from "../config";
+import { DC_HOME, dcNavItems } from "../utils/dcNav";
+import { logout } from "../utils/session";
+import { revisionLabel, revisionNumberName } from "../utils/documentDisplay";
+import DocumentReferences from "../components/dc/DocumentReferences";
 import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/karla/wght.css";
 import "./records-workspace.css";
@@ -223,13 +227,9 @@ export default function ReportsPage() {
         { label: "My records", href: "/engineer-records" },
         { label: "Reports", href: "/engineer/reports", current: true },
       ]
-    : [
-        { label: "Queue", href: "/dc/all" },
-        { label: "Archive", href: "/dc-archive" },
-        { label: "Reports", href: "/dc/reports", current: true },
-      ];
+    : dcNavItems("report");
 
-  const homeHref = isEngineer ? "/engineer" : user?.role === "admin" ? "/admin" : "/dc/all";
+  const homeHref = isEngineer ? "/engineer" : user?.role === "admin" ? "/admin" : DC_HOME;
 
   return (
     <main className="rc">
@@ -264,6 +264,9 @@ export default function ReportsPage() {
             <strong>{user?.username || "—"}</strong>
             <small>{user?.department || ""}</small>
           </span>
+          <button type="button" className="rc__logout" onClick={logout}>
+            Logout
+          </button>
         </span>
       </header>
 
@@ -365,6 +368,7 @@ export default function ReportsPage() {
                   <thead>
                     <tr>
                       <th scope="col">Document</th>
+                      <th scope="col">Revision</th>
                       <th scope="col">Type</th>
                       <th scope="col">Project</th>
                       <th scope="col">Discipline</th>
@@ -380,7 +384,7 @@ export default function ReportsPage() {
                     {loading && rows.length === 0
                       ? Array.from({ length: 4 }).map((_, index) => (
                           <tr key={`sk-${index}`} className="rc__skeletonrow" aria-hidden="true">
-                            {Array.from({ length: 10 }).map((__, cell) => (
+                            {Array.from({ length: 11 }).map((__, cell) => (
                               <td key={cell}>
                                 <span className="rc__bone" />
                               </td>
@@ -392,6 +396,7 @@ export default function ReportsPage() {
                             <td data-label="Document">
                               <span className="rc__docnum">{item.irNo || item.revNo || item.sdNo || "—"}</span>
                             </td>
+                            <td data-label="Revision" className="rc__revision" title={revisionNumberName(item)}>{revisionLabel(item)}</td>
                             <td data-label="Type">
                               <span className={`rc__type rc__type--${String(item.requestType || "").toLowerCase()}`}>
                                 {item.requestType || "IR"}
@@ -405,6 +410,7 @@ export default function ReportsPage() {
                               title={item.desc || item.revNote || item.subject || "No description"}
                             >
                               <span className="rc__desc">{item.desc || item.revNote || item.subject || "No description"}</span>
+                              {item.isRevision ? null : <DocumentReferences item={item} />}
                             </td>
                             <td data-label="Location" className="rc__cell--muted">{item.location || item.floor || "—"}</td>
                             <td data-label="Engineer" className="rc__person">{item.user || "—"}</td>

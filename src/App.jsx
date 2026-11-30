@@ -6,6 +6,8 @@ import { API_URL } from "./config.js";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import { FeedbackProvider } from "./components/Feedback.jsx";
 import AppLoading from "./components/AppLoading.jsx";
+import { RouteTransitionProvider } from "./components/RouteTransition.jsx";
+import { logout as endSession } from "./utils/session";
 
 // Pages
 const LoginPage = lazy(() => import("./pages/LoginPage.jsx"));
@@ -82,15 +84,18 @@ export default function App() {
 
     // Handle logout
     const handleLogout = () => {
-        fetch(`${API_URL}/logout`, { method: "POST", credentials: "include" }).catch(() => {});
-        localStorage.removeItem("user");
         setUser(null);
+        endSession();
     };
 
     // Pages that ship their own header (direction C): the app Navbar is hidden
     // there so the screen does not show two navigations.
-    const chromelessRoutes = ["/engineer", "/dc/all", "/dc/ir", "/dc/cpr", "/dc/tr", "/dc-archive", "/dc/reports", "/engineer-records", "/engineer/reports"];
+    const chromelessRoutes = ["/engineer", "/dc/all", "/dc/ir", "/dc/cpr", "/dc/tr", "/dc/revision", "/dc/shopdrawings", "/dc-archive", "/dc/reports", "/engineer-records", "/engineer/reports"];
     const useOwnChrome = chromelessRoutes.includes(location.pathname) || location.pathname.startsWith("/design");
+
+    // The administration screen ships its own direction C header, also when it
+    // is served from "/".
+    const adminOwnChrome = user?.role === "admin" && location.pathname === "/";
 
     // Handle login
     const handleLogin = (userData) => {
@@ -99,9 +104,10 @@ export default function App() {
     };
 
     return (
+        <RouteTransitionProvider>
         <FeedbackProvider>
             {/* Navbar - Show only when user is logged in and not on login page */}
-            {user && !["/admin", "/login"].includes(location.pathname) && !useOwnChrome && <Navbar user={user} onLogout={handleLogout} />}
+            {user && !["/admin", "/login"].includes(location.pathname) && !useOwnChrome && !adminOwnChrome && <Navbar user={user} onLogout={handleLogout} />}
 
             <Suspense fallback={<AppLoading />}>
             <Routes>
@@ -124,10 +130,10 @@ export default function App() {
                 <Route path="/design/d" element={<LoginVariantD />} />
                 <Route path="/design/b/engineer" element={<EngineerDirectionB />} />
                 <Route path="/design/c/engineer" element={<EngineerDirectionC />} />
-                <Route path="/design/c/records" element={<RecordsWorkspace mode="mine" />} />
-                <Route path="/design/c/queue" element={<RecordsWorkspace mode="queue" />} />
-                <Route path="/design/c/archive" element={<RecordsWorkspace mode="archive" />} />
-                <Route path="/design/c/reports" element={<ReportsPage />} />
+                <Route path="/design/c/records" element={<ProtectedRoute allowedRoles={["engineer", "head"]}><RecordsWorkspace mode="mine" /></ProtectedRoute>} />
+                <Route path="/design/c/queue" element={<ProtectedRoute allowedRoles={["dc", "admin"]}><RecordsWorkspace mode="queue" /></ProtectedRoute>} />
+                <Route path="/design/c/archive" element={<ProtectedRoute allowedRoles={["dc", "admin"]}><RecordsWorkspace mode="archive" /></ProtectedRoute>} />
+                <Route path="/design/c/reports" element={<ProtectedRoute allowedRoles={["dc", "admin", "engineer", "head"]}><ReportsPage /></ProtectedRoute>} />
                 <Route path="/design/admin/a" element={<AdminConceptA />} />
                 <Route path="/design/admin/b" element={<AdminConceptB />} />
                 <Route path="/design/admin/c" element={<AdminConceptC />} />
@@ -267,6 +273,8 @@ export default function App() {
                     }
                 />
 
+                <Route path="/dc/revision" element={<ProtectedRoute allowedRoles={["dc", "admin"]}><RecordsWorkspace mode="revision" /></ProtectedRoute>} />
+
                 <Route
                     path="/dc/reports"
                     element={
@@ -331,5 +339,6 @@ export default function App() {
             </Routes>
             </Suspense>
         </FeedbackProvider>
+        </RouteTransitionProvider>
     );
 }

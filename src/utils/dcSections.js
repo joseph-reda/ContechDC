@@ -21,8 +21,9 @@ export function disciplineLabel(value) {
 }
 
 export function requestTypeOf(item) {
-  if (item?.isRevision || String(item?.requestType || "").toUpperCase() === "REVISION") return "REVISION";
+  // A shop drawing flagged as a revision of a drawing is still an SD (same rule as the server).
   if (item?.sdNo) return "SD";
+  if (item?.isRevision || String(item?.requestType || "").toUpperCase() === "REVISION") return "REVISION";
   return String(item?.requestType || (item?.isCPR ? "CPR" : "IR")).toUpperCase();
 }
 

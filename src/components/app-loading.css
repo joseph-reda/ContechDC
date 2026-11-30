@@ -78,6 +78,35 @@
   animation: dcl-sweep 1500ms cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
+/* Held on route changes: the same screen, played faster to fit the short delay. */
+.dcl--quick {
+  animation: dcl-fade 90ms ease-out both;
+}
+
+.dcl--quick .dcl__frame {
+  animation-duration: 240ms;
+}
+
+.dcl--quick .dcl__path {
+  animation-duration: 200ms;
+  animation-delay: 60ms;
+}
+
+.dcl--quick .dcl__title,
+.dcl--quick .dcl__sub {
+  animation-duration: 220ms;
+  animation-delay: 40ms;
+}
+
+.dcl--quick .dcl__fill {
+  animation-duration: 560ms; /* the sweep crosses the rail inside ROUTE_TRANSITION_MS */
+}
+
+@keyframes dcl-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @keyframes dcl-draw {
   to { stroke-dashoffset: 0; }
 }
@@ -101,7 +130,8 @@
   }
 
   .dcl__title,
-  .dcl__sub {
+  .dcl__sub,
+  .dcl--quick {
     animation: none;
   }
 

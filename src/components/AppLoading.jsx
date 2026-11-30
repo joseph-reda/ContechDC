@@ -5,10 +5,11 @@ import "./app-loading.css";
 /**
  * Route-change screen. A drawn mark and a progressing rule instead of a
  * spinner; every animation is switched off under reduced motion.
+ * `quick` is the short version held while a link changes the page.
  */
-export default function AppLoading() {
+export default function AppLoading({ quick = false }) {
   return (
-    <div className="dcl" role="status" aria-live="polite">
+    <div className={quick ? "dcl dcl--quick" : "dcl"} role="status" aria-live="polite">
       <div className="dcl__stage">
         <svg className="dcl__mark" viewBox="0 0 64 64" aria-hidden="true">
           <rect className="dcl__frame" x="4" y="4" width="56" height="56" fill="none" stroke="currentColor" strokeWidth="1.6" />

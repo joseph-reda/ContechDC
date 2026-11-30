@@ -2,6 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Combobox } from "./combobox";
 import { API_URL } from "../config";
 import { copyAllRows, copyRow } from "../excelClipboardService";
+import { documentFileBase } from "../utils/documentNumber";
+import { revisionLabel, revisionNumberName } from "../utils/documentDisplay";
+import DocumentReferences from "../components/dc/DocumentReferences";
+import { DC_HOME, dcNavItems } from "../utils/dcNav";
+import { logout } from "../utils/session";
+import DcGroupedTables from "../components/dc/DcGroupedTables";
+import useGroupActions from "../components/dc/useGroupActions";
 import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/karla/wght.css";
 import "./records-workspace.css";
@@ -41,6 +48,24 @@ const MODES = {
     withRestore: false,
     showPeople: false,
     emptyScope: "queue",
+    grouped: true,
+    navKey: "",
+  },
+  revision: {
+    title: "Revision register",
+    subtitle: "Revision records only, from every type. One table per type, project and department; each row shows the revision number the engineer entered.",
+    endpoint: "/dc/queue",
+    dataKey: "items",
+    fixedParams: { kind: "revision" },
+    dateLabel: "Submitted",
+    withAction: false,
+    readonlyAction: false,
+    withRowActions: true,
+    withRestore: false,
+    showPeople: false,
+    emptyScope: "revision",
+    grouped: true,
+    navKey: "revision",
   },
   archive: {
     title: "Archived records",
@@ -54,6 +79,8 @@ const MODES = {
     withRestore: true,
     showPeople: true,
     emptyScope: "archive",
+    grouped: true,
+    navKey: "archive",
   },
 };
 
@@ -84,6 +111,11 @@ function typeOf(item) {
   if (item.isRevision) return "REVISION";
   if (item.sdNo) return "SD";
   return String(item.requestType || (item.isCPR ? "CPR" : "IR")).toUpperCase();
+}
+
+// The type shown in the Type column: a revision shows the type it revises (IR, CPR).
+function shownType(item) {
+  return String(item.baseType || typeOf(item)).toUpperCase();
 }
 
 function numberFor(item) {
@@ -158,8 +190,10 @@ export default function RecordsWorkspace({ mode = "mine" }) {
       if (String(value).trim()) params.set(key, String(value).trim());
     }
     if (mode === "mine") params.set("includeArchived", "true");
-    params.set("page", String(page));
-    params.set("pageSize", String(PAGE_SIZE));
+    for (const [key, value] of Object.entries(config.fixedParams || {})) params.set(key, value);
+    // Grouped tables hold whole groups, so those screens are never paged.
+    params.set("page", config.grouped ? "1" : String(page));
+    params.set("pageSize", config.grouped ? "all" : String(PAGE_SIZE));
 
     try {
       const response = await fetch(`${API_URL}${config.endpoint}?${params}`, {
@@ -184,9 +218,9 @@ export default function RecordsWorkspace({ mode = "mine" }) {
       setError(requestError.message || "Could not load records.");
       setRows([]);
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
-  }, [config.endpoint, config.dataKey, filters, mode, page]);
+  }, [config.endpoint, config.dataKey, config.fixedParams, config.grouped, filters, mode, page]);
 
   useEffect(() => {
     const timer = window.setTimeout(load, 260);
@@ -250,7 +284,8 @@ export default function RecordsWorkspace({ mode = "mine" }) {
     toastTimer.current = window.setTimeout(() => setToast((current) => ({ ...current, show: false })), 4200);
   };
 
-  const downloadWord = async (item, part = "main") => {
+  // One document: cover, the same cover again, then the checklist (server side).
+  const downloadWord = async (item) => {
     const id = item.uniqueId || item.id;
     setSavingId(id);
     try {
@@ -258,7 +293,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ part }),
+        body: JSON.stringify({}),
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
@@ -269,7 +304,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
       const anchor = document.createElement("a");
       const type = typeOf(item);
       anchor.href = url;
-      anchor.download = `${numberFor(item)}${type === "CPR" ? `-${part}` : ""}.docx`;
+      anchor.download = `${documentFileBase(item) || numberFor(item)}.docx`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -324,6 +359,11 @@ export default function RecordsWorkspace({ mode = "mine" }) {
     }
   };
 
+  const { busyKey: groupBusyKey, copyAll, requestArchive, dialog: archiveDialog } = useGroupActions({
+    notify: (message, tone) => notify(message, tone === "success" ? "ok" : tone),
+    onArchived: () => load(),
+  });
+
   const copyOne = async (item) => {
     try {
       await copyRow({ ...item, locationType: typeOf(item) });
@@ -351,6 +391,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
     if (mode === "mine") {
       return [
         { key: "document", label: "Document" },
+        { key: "revision", label: "Revision" },
         { key: "location", label: "Location" },
         { key: "description", label: "Description" },
         { key: "attachments", label: "Attachments & References" },
@@ -361,6 +402,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
 
     const list = [
       { key: "document", label: "Document" },
+      { key: "revision", label: "Revision" },
       { key: "type", label: "Type" },
       { key: "project", label: "Project" },
       { key: "department", label: "Discipline" },
@@ -381,21 +423,231 @@ export default function RecordsWorkspace({ mode = "mine" }) {
     return list;
   }, [config.dateLabel, config.readonlyAction, config.showPeople, config.withAction, config.withRowActions, mode]);
 
+  const renderRow = (item) => {
+    const id = item.uniqueId || item.id || numberFor(item);
+    const status = statusOf(item);
+    return (
+      <tr key={id}>
+        {mode === "mine" ? (
+          <>
+            <td data-label="Document">
+              <span className="rc__docnum">{numberFor(item)}</span>
+              <span className="rc__docmeta">
+                {item.isRevision ? `Revision of ${item.parentDocumentNumber || "parent"}` : null}
+              </span>
+            </td>
+            <td data-label="Revision" className="rc__revision" title={revisionNumberName(item)}>{revisionLabel(item)}</td>
+            <td data-label="Location" className="rc__cell--muted">
+              {item.location || item.floor || "—"}
+            </td>
+            <td data-label="Description" className="rc__desccell rc__desccell--full">
+              <span className="rc__desc rc__desc--full">
+                {item.desc || item.subject || item.revNote || "No description"}
+              </span>
+            </td>
+            <td data-label="Attachments & References" className="rc__attachcell">
+              {(() => {
+                const attachments = attachmentsOf(item);
+                const references = referencesOf(item);
+                if (attachments.length === 0 && references.length === 0) {
+                  return <span className="rc__cell--muted">—</span>;
+                }
+                return (
+                  <>
+                    {attachments.length > 0 ? (
+                      <span className="rc__attachrow">
+                        <span className="rc__attachlabel">Attach</span>
+                        {attachments.join(", ")}
+                      </span>
+                    ) : null}
+                    {references.length > 0 ? (
+                      <span className="rc__attachrow">
+                        <span className="rc__attachlabel">Ref</span>
+                        {references.join(", ")}
+                      </span>
+                    ) : null}
+                  </>
+                );
+              })()}
+            </td>
+            <td data-label="Downloaded / Archived" className="rc__person">
+              <span className="rc__personline">
+                <span className="rc__personlabel">Downloaded</span>
+                {item.downloadedBy ? `${item.downloadedBy} · ${shortDate(item.downloadedAt || "")}` : "—"}
+              </span>
+              <span className="rc__personline">
+                <span className="rc__personlabel">Archived</span>
+                {item.archivedBy ? `${item.archivedBy} · ${shortDate(item.archivedAt || "")}` : "—"}
+              </span>
+            </td>
+            <td data-label="Action">
+              {item.action ? (
+                <span className="rc__actionread" title={ACTION_MEANINGS[item.action] || item.action}>
+                  {item.action}
+                  <span className="rc__actionmeaning">{ACTION_MEANINGS[item.action] || ""}</span>
+                </span>
+              ) : (
+                <span className="rc__cell--muted">No action yet</span>
+              )}
+            </td>
+          </>
+        ) : (
+          <>
+        <td data-label="Document">
+          <span className="rc__docnum">{numberFor(item)}</span>
+          <span className="rc__docmeta">
+            {item.isRevision ? `Revision of ${item.parentDocumentNumber || "parent"}` : null}
+          </span>
+        </td>
+        <td data-label="Revision" className="rc__revision" title={revisionNumberName(item)}>{revisionLabel(item)}</td>
+        <td data-label="Type">
+          <span className={`rc__type rc__type--${shownType(item).toLowerCase()}`}>{shownType(item)}</span>
+        </td>
+        <td data-label="Project">{item.project || "—"}</td>
+        <td data-label="Discipline">{item.department || "—"}</td>
+        <td data-label="Location" className="rc__cell--muted">{item.location || item.floor || "—"}</td>
+        <td
+          data-label="Description"
+          className="rc__desccell"
+          title={item.desc || item.subject || item.revNote || "No description"}
+        >
+          <span className="rc__desc">{item.desc || item.subject || item.revNote || "No description"}</span>
+          <DocumentReferences item={item} />
+        </td>
+        <td data-label={config.dateLabel} className="rc__cell--muted">{shortDate(dateFor(item, mode))}</td>
+        <td data-label="Status">
+          <span className={`rc__status rc__status--${status.tone}`}>{status.label}</span>
+        </td>
+
+        {config.showPeople ? (
+          <>
+            <td data-label="Raised by" className="rc__person">{item.user || "—"}</td>
+            <td data-label="Downloaded by" className="rc__person">
+              {item.downloadedBy ? (
+                <>
+                  {item.downloadedBy}
+                  <span className="rc__personwhen">{shortDate(item.downloadedAt || "")}</span>
+                </>
+              ) : (
+                <span className="rc__cell--muted">Not downloaded</span>
+              )}
+            </td>
+            <td data-label="Archived by" className="rc__person">
+              {item.archivedBy ? (
+                <>
+                  {item.archivedBy}
+                  <span className="rc__personwhen">{shortDate(item.archivedAt || "")}</span>
+                </>
+              ) : (
+                <span className="rc__cell--muted">—</span>
+              )}
+            </td>
+          </>
+        ) : null}
+
+        {config.readonlyAction ? (
+          <td data-label="Action">
+            {item.action ? (
+              <span className="rc__actionread" title={ACTION_MEANINGS[item.action] || item.action}>
+                {item.action}
+                <span className="rc__actionmeaning">{ACTION_MEANINGS[item.action] || ""}</span>
+              </span>
+            ) : (
+              <span className="rc__cell--muted">No action yet</span>
+            )}
+          </td>
+        ) : null}
+
+        {config.withAction ? (
+          <td data-label="Action">
+            <div className="rc__actions">
+              <div className="rc__actionrow">
+                <label className="rc__sr" htmlFor={`action-${id}`}>
+                  Action for {numberFor(item)}
+                </label>
+                <select
+                  id={`action-${id}`}
+                  className="rc__actionselect"
+                  disabled={savingId === id}
+                  onChange={(event) => updateAction(item, event.target.value)}
+                  value={item.action || ""}
+                >
+                  <option value="">No action</option>
+                  {ACTION_OPTIONS.map((option) => (
+                    <option key={option} value={option}>
+                      {option} · {ACTION_MEANINGS[option]}
+                    </option>
+                  ))}
+                </select>
+                {config.withRestore ? (
+                  <button
+                    type="button"
+                    className="rc__restore"
+                    disabled={savingId === id}
+                    onClick={() => restore(item)}
+                  >
+                    Restore
+                  </button>
+                ) : null}
+              </div>
+
+              {config.withRowActions ? (
+                <div className="rc__actionrow rc__actionrow--buttons">
+                  <button type="button" className="rc__docaction" disabled={savingId === id} onClick={() => copyOne(item)}>
+                    Copy
+                  </button>
+                  {!item.isRevision ? (
+                    <button type="button" className="rc__docaction" disabled={savingId === id} onClick={() => downloadWord(item)}>
+                      Word
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          </td>
+        ) : null}
+
+        {config.withRowActions && !config.withAction ? (
+          <td data-label="Actions">
+            <div className="rc__actionrow rc__actionrow--buttons">
+              <button type="button" className="rc__docaction" disabled={savingId === id} onClick={() => copyOne(item)}>
+                Copy
+              </button>
+              {!item.isRevision ? (
+                <button type="button" className="rc__docaction rc__docaction--primary" disabled={savingId === id} onClick={() => downloadWord(item)}>
+                  Word
+                </button>
+              ) : null}
+              {item.isRevision && !item.isDone ? (
+                <button type="button" className="rc__docaction" disabled={savingId === id} onClick={() => completeItem(item)}>
+                  Complete
+                </button>
+              ) : null}
+              {mode === "queue" ? (
+                <button type="button" className="rc__docaction rc__docaction--warn" disabled={savingId === id} onClick={() => archiveItem(item)}>
+                  Archive
+                </button>
+              ) : null}
+            </div>
+          </td>
+        ) : null}
+          </>
+        )}
+      </tr>
+    );
+  };
+
   const nav = mode === "mine"
     ? [
         { label: "New request", href: "/engineer" },
         { label: "My records", href: "/engineer-records", current: true },
         { label: "Reports", href: "/engineer/reports" },
       ]
-    : [
-        { label: "Queue", href: "/dc/all", current: mode === "queue" },
-        { label: "Archive", href: "/dc-archive", current: mode === "archive" },
-        { label: "Reports", href: "/dc/reports" },
-      ];
+    : dcNavItems(config.navKey);
 
   const homeHref = mode === "mine"
     ? "/engineer"
-    : user?.role === "admin" ? "/admin" : "/dc/all";
+    : user?.role === "admin" ? "/admin" : DC_HOME;
 
   return (
     <main className="rc">
@@ -446,6 +698,9 @@ export default function RecordsWorkspace({ mode = "mine" }) {
             <strong>{user?.username || "civil"}</strong>
             <small>{user?.department || "Civil"}</small>
           </span>
+          <button type="button" className="rc__logout" onClick={logout}>
+            Logout
+          </button>
         </span>
       </header>
 
@@ -495,7 +750,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
                 {loading ? "Loading…" : `${meta.total} record${meta.total === 1 ? "" : "s"}`}
                 {activeCount ? ` · ${activeCount} filter${activeCount === 1 ? "" : "s"}` : ""}
               </span>
-              {config.withRowActions ? (
+              {config.withRowActions && !config.grouped ? (
                 <button type="button" className="rc__copyvisible" onClick={copyVisible} disabled={loading || rows.length === 0}>
                   Copy visible rows
                 </button>
@@ -552,6 +807,34 @@ export default function RecordsWorkspace({ mode = "mine" }) {
               Try again
             </button>
           </div>
+        ) : config.grouped ? (
+          <div className="rc__groups" aria-busy={loading}>
+            {loading && rows.length === 0 ? <p className="rc__pages" role="status">Loading records…</p> : null}
+            <DcGroupedTables
+              items={rows}
+             
+              columns={columns.map((column) => column.label)}
+              renderRow={renderRow}
+              tableClassName="rc__table"
+              scrollClassName="rc__scroll"
+              allowArchive={mode !== "archive"}
+              onCopyAll={copyAll}
+              onArchiveAll={requestArchive}
+              busyKey={groupBusyKey}
+              disabled={loading}
+            />
+            {!loading && rows.length === 0 ? (
+              <div className="rc__tablecard">
+                <div className="rc__empty">
+                  <h2>No records match these filters</h2>
+                  <p>{activeCount || filters.q ? "Loosen one filter, or clear them all and start again." : "This view is empty right now."}</p>
+                  {activeCount || filters.q ? <button type="button" onClick={resetFilters}>Clear filters</button> : null}
+                </div>
+              </div>
+            ) : null}
+            <p className="rc__pages">{meta.total} {meta.total === 1 ? "record" : "records"} · sorted by serial number inside each table</p>
+            {archiveDialog}
+          </div>
         ) : (
           <div className="rc__tablecard">
             <div className="rc__scroll">
@@ -580,221 +863,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
 
                   {!loading && rows.length === 0
                     ? null
-                    : rows.map((item) => {
-                        const id = item.uniqueId || item.id || numberFor(item);
-                        const status = statusOf(item);
-                        return (
-                          <tr key={id}>
-                            {mode === "mine" ? (
-                              <>
-                                <td data-label="Document">
-                                  <span className="rc__docnum">{numberFor(item)}</span>
-                                  <span className="rc__docmeta">
-                                    {item.isRevision ? `Revision of ${item.parentDocumentNumber || "parent"}` : null}
-                                  </span>
-                                </td>
-                                <td data-label="Location" className="rc__cell--muted">
-                                  {item.location || item.floor || "—"}
-                                </td>
-                                <td data-label="Description" className="rc__desccell rc__desccell--full">
-                                  <span className="rc__desc rc__desc--full">
-                                    {item.desc || item.subject || item.revNote || "No description"}
-                                  </span>
-                                </td>
-                                <td data-label="Attachments & References" className="rc__attachcell">
-                                  {(() => {
-                                    const attachments = attachmentsOf(item);
-                                    const references = referencesOf(item);
-                                    if (attachments.length === 0 && references.length === 0) {
-                                      return <span className="rc__cell--muted">—</span>;
-                                    }
-                                    return (
-                                      <>
-                                        {attachments.length > 0 ? (
-                                          <span className="rc__attachrow">
-                                            <span className="rc__attachlabel">Attach</span>
-                                            {attachments.join(", ")}
-                                          </span>
-                                        ) : null}
-                                        {references.length > 0 ? (
-                                          <span className="rc__attachrow">
-                                            <span className="rc__attachlabel">Ref</span>
-                                            {references.join(", ")}
-                                          </span>
-                                        ) : null}
-                                      </>
-                                    );
-                                  })()}
-                                </td>
-                                <td data-label="Downloaded / Archived" className="rc__person">
-                                  <span className="rc__personline">
-                                    <span className="rc__personlabel">Downloaded</span>
-                                    {item.downloadedBy ? `${item.downloadedBy} · ${shortDate(item.downloadedAt || "")}` : "—"}
-                                  </span>
-                                  <span className="rc__personline">
-                                    <span className="rc__personlabel">Archived</span>
-                                    {item.archivedBy ? `${item.archivedBy} · ${shortDate(item.archivedAt || "")}` : "—"}
-                                  </span>
-                                </td>
-                                <td data-label="Action">
-                                  {item.action ? (
-                                    <span className="rc__actionread" title={ACTION_MEANINGS[item.action] || item.action}>
-                                      {item.action}
-                                      <span className="rc__actionmeaning">{ACTION_MEANINGS[item.action] || ""}</span>
-                                    </span>
-                                  ) : (
-                                    <span className="rc__cell--muted">No action yet</span>
-                                  )}
-                                </td>
-                              </>
-                            ) : (
-                              <>
-                            <td data-label="Document">
-                              <span className="rc__docnum">{numberFor(item)}</span>
-                              <span className="rc__docmeta">
-                                {item.isRevision ? `Revision of ${item.parentDocumentNumber || "parent"}` : null}
-                              </span>
-                            </td>
-                            <td data-label="Type">
-                              <span className={`rc__type rc__type--${typeOf(item).toLowerCase()}`}>{typeOf(item)}</span>
-                            </td>
-                            <td data-label="Project">{item.project || "—"}</td>
-                            <td data-label="Discipline">{item.department || "—"}</td>
-                            <td data-label="Location" className="rc__cell--muted">{item.location || item.floor || "—"}</td>
-                            <td
-                              data-label="Description"
-                              className="rc__desccell"
-                              title={item.desc || item.subject || item.revNote || "No description"}
-                            >
-                              <span className="rc__desc">{item.desc || item.subject || item.revNote || "No description"}</span>
-                            </td>
-                            <td data-label={config.dateLabel} className="rc__cell--muted">{shortDate(dateFor(item, mode))}</td>
-                            <td data-label="Status">
-                              <span className={`rc__status rc__status--${status.tone}`}>{status.label}</span>
-                            </td>
-
-                            {config.showPeople ? (
-                              <>
-                                <td data-label="Raised by" className="rc__person">{item.user || "—"}</td>
-                                <td data-label="Downloaded by" className="rc__person">
-                                  {item.downloadedBy ? (
-                                    <>
-                                      {item.downloadedBy}
-                                      <span className="rc__personwhen">{shortDate(item.downloadedAt || "")}</span>
-                                    </>
-                                  ) : (
-                                    <span className="rc__cell--muted">Not downloaded</span>
-                                  )}
-                                </td>
-                                <td data-label="Archived by" className="rc__person">
-                                  {item.archivedBy ? (
-                                    <>
-                                      {item.archivedBy}
-                                      <span className="rc__personwhen">{shortDate(item.archivedAt || "")}</span>
-                                    </>
-                                  ) : (
-                                    <span className="rc__cell--muted">—</span>
-                                  )}
-                                </td>
-                              </>
-                            ) : null}
-
-                            {config.readonlyAction ? (
-                              <td data-label="Action">
-                                {item.action ? (
-                                  <span className="rc__actionread" title={ACTION_MEANINGS[item.action] || item.action}>
-                                    {item.action}
-                                    <span className="rc__actionmeaning">{ACTION_MEANINGS[item.action] || ""}</span>
-                                  </span>
-                                ) : (
-                                  <span className="rc__cell--muted">No action yet</span>
-                                )}
-                              </td>
-                            ) : null}
-
-                            {config.withAction ? (
-                              <td data-label="Action">
-                                <div className="rc__actions">
-                                  <div className="rc__actionrow">
-                                    <label className="rc__sr" htmlFor={`action-${id}`}>
-                                      Action for {numberFor(item)}
-                                    </label>
-                                    <select
-                                      id={`action-${id}`}
-                                      className="rc__actionselect"
-                                      disabled={savingId === id}
-                                      onChange={(event) => updateAction(item, event.target.value)}
-                                      value={item.action || ""}
-                                    >
-                                      <option value="">No action</option>
-                                      {ACTION_OPTIONS.map((option) => (
-                                        <option key={option} value={option}>
-                                          {option} · {ACTION_MEANINGS[option]}
-                                        </option>
-                                      ))}
-                                    </select>
-                                    {config.withRestore ? (
-                                      <button
-                                        type="button"
-                                        className="rc__restore"
-                                        disabled={savingId === id}
-                                        onClick={() => restore(item)}
-                                      >
-                                        Restore
-                                      </button>
-                                    ) : null}
-                                  </div>
-
-                                  {config.withRowActions ? (
-                                    <div className="rc__actionrow rc__actionrow--buttons">
-                                      <button type="button" className="rc__docaction" disabled={savingId === id} onClick={() => copyOne(item)}>
-                                        Copy
-                                      </button>
-                                      {!item.isRevision ? (
-                                        <button type="button" className="rc__docaction" disabled={savingId === id} onClick={() => downloadWord(item)}>
-                                          {typeOf(item) === "CPR" ? "Cover Word" : "Word"}
-                                        </button>
-                                      ) : null}
-                                    </div>
-                                  ) : null}
-                                </div>
-                              </td>
-                            ) : null}
-
-                            {config.withRowActions && !config.withAction ? (
-                              <td data-label="Actions">
-                                <div className="rc__actionrow rc__actionrow--buttons">
-                                  <button type="button" className="rc__docaction" disabled={savingId === id} onClick={() => copyOne(item)}>
-                                    Copy
-                                  </button>
-                                  {!item.isRevision ? (
-                                    <button type="button" className="rc__docaction rc__docaction--primary" disabled={savingId === id} onClick={() => downloadWord(item)}>
-                                      {typeOf(item) === "CPR" ? "Cover Word" : "Word"}
-                                    </button>
-                                  ) : null}
-                                  {typeOf(item) === "CPR" ? (
-                                    <button type="button" className="rc__docaction" disabled={savingId === id} onClick={() => downloadWord(item, "checklist")}>
-                                      Checklist · 2 pages
-                                    </button>
-                                  ) : null}
-                                  {item.isRevision && !item.isDone ? (
-                                    <button type="button" className="rc__docaction" disabled={savingId === id} onClick={() => completeItem(item)}>
-                                      Complete
-                                    </button>
-                                  ) : null}
-                                  {mode === "queue" ? (
-                                    <button type="button" className="rc__docaction rc__docaction--warn" disabled={savingId === id} onClick={() => archiveItem(item)}>
-                                      Archive
-                                    </button>
-                                  ) : null}
-                                </div>
-                              </td>
-                            ) : null}
-                              </>
-                            )}
-                          </tr>
-                        );
-                      })}
+                    : rows.map(renderRow)}
                 </tbody>
               </table>
             </div>

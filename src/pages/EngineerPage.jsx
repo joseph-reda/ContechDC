@@ -5,6 +5,9 @@ import SearchableInput from "../components/SearchableInput";
 import ReferenceDrawingsInput from "../components/ReferenceDrawingsInput";
 import { LoadingIndicator, useNotifications } from "../components/Feedback";
 import { API_URL } from "../config";
+import { logout } from "../utils/session";
+import { parseRevision } from "../utils/documentNumber";
+import { useRouteTransition } from "../components/RouteTransition";
 import "./engineer-c.css";
 import {
   checklistDepartmentDiagnostic,
@@ -26,6 +29,7 @@ const FALLBACK_DESCRIPTIONS = {
 export default function EngineerPage({ fixedRequestType = "" }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { go } = useRouteTransition();
   const { notify: showToastMessage } = useNotifications();
 
   const requestedType = fixedRequestType.toLowerCase() || searchParams.get("type")?.toLowerCase() || "ir";
@@ -60,6 +64,9 @@ export default function EngineerPage({ fixedRequestType = "" }) {
   const [receivedDate, setReceivedDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [remarks, setRemarks] = useState("");
   const [refDrawings, setRefDrawings] = useState([]);
+  // "IR / CPR Revision Number *": whole number, 0 or more. It ends the cover name (…-0788-2).
+  const revisionName = requestType === "cpr" ? "CPR Revision Number" : "IR Revision Number";
+  const [irRevision, setIrRevision] = useState("0");
   const [refMethod, setRefMethod] = useState("");
 
   // حقل Survey Level (يظهر فقط للمساحين)
@@ -534,6 +541,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
     setDescriptionDraft("");
     setHasEditedFinalDesc(false);
     setReceivedDate(new Date().toISOString().slice(0, 10));
+    setIrRevision("0");
     setRemarks("");
     setRefDrawings([]);
     setRefMethod("");
@@ -663,6 +671,11 @@ export default function EngineerPage({ fixedRequestType = "" }) {
         showToastMessage("Please enter the received date", "error");
         return;
       }
+      const revisionValue = parseRevision(irRevision);
+      if (revisionValue === null) {
+        showToastMessage(`${revisionName} must be a whole number, 0 or more`, "error");
+        return;
+      }
       if (!numberPreview?.irNo || loadingNumberPreview) {
         showToastMessage("Wait until the server confirms the next request number", "error");
         return;
@@ -678,6 +691,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
         department: department,
         requestType: requestType.toUpperCase(),
         category: generalDesc,
+        revision: revisionValue,
         tags: { engineer: irTags },
         ...(requestType !== "cpr" ? { refDrawings, refMethod: refMethod.trim() } : {}),
         isEdited: hasEditedFinalDesc || isEditingFinalDesc,
@@ -723,10 +737,14 @@ export default function EngineerPage({ fixedRequestType = "" }) {
 
   const handleSaveRev = async () => {
     if (revisionSaveLock.current) return;
+    if (revText.trim() && parseRevision(revText) === null) {
+      showToastMessage(`${revisionName} must be a whole number, 0 or more`, "error");
+      return;
+    }
     if (!revProject || !revText.trim() || (REV_PARENT_SELECTION_ENABLED && !revParentId)) {
       showToastMessage(REV_PARENT_SELECTION_ENABLED
-        ? "Select a project, its parent request, and an IR Revision Number"
-        : "Select a project and enter the IR Revision Number", "error");
+        ? `Select a project, its parent request, and a ${revisionName}`
+        : `Select a project and enter the ${revisionName}`, "error");
       return;
     }
     let revisionType = "IR_REVISION";
@@ -861,7 +879,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
         <div className="mx-auto max-w-xl rounded-xl border border-amber-200 bg-white p-8 text-center shadow-sm">
           <h1 className="text-2xl font-bold text-slate-900">TR creation is not enabled for this account</h1>
           <p className="mt-3 text-sm text-slate-600">Ask an administrator to add TR to the engineer account's allowed request types.</p>
-          <button onClick={() => navigate("/engineer")} className="mt-6 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Return to engineer workspace</button>
+          <button onClick={() => go("/engineer")} className="mt-6 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Return to engineer workspace</button>
         </div>
       </div>
     );
@@ -904,14 +922,9 @@ export default function EngineerPage({ fixedRequestType = "" }) {
           <button
             type="button"
             className="ecp__logout"
-            onClick={async () => {
-              await fetch(`${API_URL}/logout`, { method: "POST", credentials: "include" }).catch(() => {});
-              localStorage.removeItem("user");
-              localStorage.removeItem("last_activity");
-              window.location.assign("/login");
-            }}
+            onClick={logout}
           >
-            Log out
+            Logout
           </button>
         </span>
       </header>
@@ -966,7 +979,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
             </div>
 
             <div className="ecp__actions">
-              <button type="button" className="ecp__action" onClick={() => navigate("/engineer/reports")}>
+              <button type="button" className="ecp__action" onClick={() => go("/engineer/reports")}>
                 Reports
               </button>
               {["ir", "cpr"].includes(requestType) && (
@@ -1207,6 +1220,22 @@ export default function EngineerPage({ fixedRequestType = "" }) {
                     <SearchableInput label="Floor (optional)" options={floors} value={selectedFloor} onChange={setSelectedFloor} placeholder="Select floor (optional)..." loading={loadingDescriptions} disabled={!selectedProject || loadingDescriptions} noOptionsMessage="No floors configured" />
                   </>
                 )}
+                <label className="block text-sm font-medium text-gray-700" htmlFor="irRevisionNumber">
+                  {revisionName} *
+                  <input
+                    id="irRevisionNumber"
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    step="1"
+                    required
+                    value={irRevision}
+                    onChange={(event) => setIrRevision(event.target.value)}
+                    className="mt-1 w-full rounded-lg border bg-white p-3 focus:ring-2 focus:ring-blue-500"
+                    aria-describedby="irRevisionHint"
+                  />
+                  <span id="irRevisionHint" className="mt-1 block text-xs font-normal text-gray-500">Whole number, 0 for the first issue. It is printed at the end of the cover name.</span>
+                </label>
               </div>
 
               {descriptionNotice && (
@@ -1382,8 +1411,8 @@ export default function EngineerPage({ fixedRequestType = "" }) {
                   </select>
                 </label>
                 <div>
-                  <label className="block font-medium text-gray-700 mb-2">IR Revision Number *</label>
-                  <input type="text" value={revText} onChange={(e) => setRevText(e.target.value)} className="w-full border-2 border-gray-200 rounded-xl p-3" placeholder="e.g., REV-001" />
+                  <label className="block font-medium text-gray-700 mb-2">{revisionName} *</label>
+                  <input type="number" inputMode="numeric" min="0" step="1" value={revText} onChange={(e) => setRevText(e.target.value)} className="w-full border-2 border-gray-200 rounded-xl p-3" placeholder="e.g., 1" />
                 </div>
                 <label className="block font-medium text-gray-700">
                   Checklist <span className="text-sm font-normal text-gray-400">(optional)</span>

@@ -17,12 +17,14 @@ import {
   saveProject,
   setSetting,
   verifyPassword,
+  withTransaction,
 } from "./db.js";
 import { cookieParser, corsMiddleware, createApp, jsonMiddleware, Router, staticMiddleware } from "./http-app.js";
 import { getExcelDirectory, listExcelFiles, previewExcelFile, resolveWorkbook } from "./excel-files.js";
 import { createReportWorkbook } from "./report-excel.js";
 import { createChecklistDocument, createWordDocument, getWordTemplateInfo } from "./word.js";
 import { compareSerialRecords, serialPriorityScopeKey, serialRequestType } from "../src/utils/serialOrdering.js";
+import { documentFileBase, parseRevision, revisionOf } from "../src/utils/documentNumber.js";
 import {
   CHECKLIST_DEPARTMENT_TEMPLATE_MAP,
   CHECKLIST_SETTING_KEY,
@@ -58,6 +60,11 @@ const bulkDisciplineAliases = new Map([
   ["MECH", "MECH"],
   ["SUR", "SURV"],
   ["SURV", "SURV"],
+  // Long names must map to the same code the Document Control pages group them under
+  // (src/utils/dcSections.js canonicalDiscipline), or a table's ids never match its department.
+  ["ELECTRICAL", "ELECT"],
+  ["MECHANICAL", "MECH"],
+  ["SURVEY", "SURV"],
 ]);
 
 function canonicalDepartment(value) {
@@ -181,11 +188,33 @@ function locationTypeFor(item, cache) {
 }
 
 function documentType(item) {
-  if (item.isRevision) return "REVISION";
+  // A shop drawing can be flagged "revision of an existing drawing"; it is still an SD.
   if (item.sdNo) return "SD";
+  if (item.isRevision) return "REVISION";
   const type = String(item.requestType || (item.isCPR ? "CPR" : "IR")).toUpperCase();
   return inspectionRequestTypes.has(type) ? type : "IR";
 }
+
+// The type a record belongs to for display and grouping: IR, CPR, TR or SD.
+// A revision record (own collection) takes the type of the document it revises.
+function baseType(item) {
+  if (item.isRevision && !item.sdNo) {
+    const parentType = String(item.parentRequestType || "IR").toUpperCase();
+    return ["IR", "CPR", "TR"].includes(parentType) ? parentType : "IR";
+  }
+  return documentType(item);
+}
+
+// A revision is a record the engineer submitted as a revision: either one of the
+// revision records ("revs", flag isRevision), or an IR / CPR / TR submitted with
+// an "IR Revision Number" above 0. Never derived from the serial number.
+function isRevisionRecord(item) {
+  if (item.sdNo) return false;
+  if (item.isRevision) return true;
+  return ["IR", "CPR", "TR"].includes(baseType(item)) && revisionOf(item) > 0;
+}
+
+const recordKind = (item) => (isRevisionRecord(item) ? "revision" : "normal");
 
 function isPpirRecord(item) {
   return documentType(item) === "PPIR" || String(item.parentRequestType || "").toUpperCase() === "PPIR";
@@ -205,7 +234,7 @@ function allDocuments({ archived } = {}) {
     listItems(collection)
       .filter((item) => !isPpirRecord(item))
       .filter((item) => archived === undefined || Boolean(item.isArchived) === archived)
-      .map((item) => ({ ...item, collection, sourceCollection: collection, requestType: documentType(item), locationType: locationTypeFor(item, locationTypes) })),
+      .map((item) => ({ ...item, collection, sourceCollection: collection, requestType: documentType(item), baseType: baseType(item), kind: recordKind(item), locationType: locationTypeFor(item, locationTypes) })),
   );
 }
 
@@ -236,15 +265,100 @@ function projectRequestArchiveCriteria(body = {}) {
   const department = requestedDepartment
     ? bulkDisciplineAliases.get(requestedDepartment.toUpperCase())
     : "";
-  if (requestedDepartment && !department) {
+  // A bulk action acts on ONE table: the (type, department, project) triple.
+  if (!requestedDepartment) return { error: "Department is required: bulk actions act on one type, department and project", status: 400 };
+  if (!department) {
     return { error: "Discipline must be ARCH, ST/Civil, ELEC, MEP, or SUR", status: 400 };
   }
   return {
     project,
     requestType,
     department,
-    label: `${requestType} records${department ? ` for ${department}` : ""} in Project ${project}`,
+    label: `${requestType} records for ${department} in Project ${project}`,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Bulk actions on ONE table of the Document Control pages.
+//
+// A table holds the records that share the same type, department and project.
+// The page submits the ids of the records it shows plus that triple, and the
+// server checks every id against the triple. One mismatching id rejects the
+// whole request, so nothing outside the table can ever be changed.
+// ---------------------------------------------------------------------------
+// Revisions are grouped under the type they revise (IR, CPR, TR) and act as their
+// own table next to the normal requests, selected with `kind: "revision"`.
+const groupArchiveTypes = new Set(["IR", "CPR", "TR", "SD"]);
+const groupCopyTypes = new Set(["IR", "CPR", "TR", "SD"]);
+
+// The "Type" column of a shop drawing's copied row is its general type.
+function shopDrawingGeneralType(item) {
+  if (item.protoTypesText) return item.protoTypesText;
+  if (Array.isArray(item.protoTypes) && item.protoTypes.length) {
+    return item.protoTypes.map((entry) => `${entry.type}${entry.level ? ` (${entry.level})` : ""}`).join(", ");
+  }
+  return item.protoType || "";
+}
+const GROUP_ACTION_MAX_IDS = 2000;
+
+function groupActionScope(body = {}, allowedTypes) {
+  const project = String(body.project || "").trim();
+  if (!project) return { error: "Project is required", status: 400 };
+  const requestType = String(body.requestType || body.type || "").trim().toUpperCase();
+  if (!allowedTypes.has(requestType)) {
+    return { error: `Request type must be ${[...allowedTypes].join(", ")}`, status: 400 };
+  }
+  const requestedDepartment = String(body.department || "").trim();
+  if (!requestedDepartment) return { error: "Department is required", status: 400 };
+  const department = canonicalBulkDepartment(requestedDepartment);
+  if (!Array.isArray(body.ids) || !body.ids.length) return { error: "ids must list the records of the table", status: 400 };
+  if (body.ids.length > GROUP_ACTION_MAX_IDS) return { error: `At most ${GROUP_ACTION_MAX_IDS} records per action`, status: 400 };
+  if (body.ids.some((id) => typeof id !== "string" || !id.trim())) return { error: "ids must be non-empty strings", status: 400 };
+  const kind = String(body.kind || "normal").trim().toLowerCase();
+  if (!["normal", "revision", "all"].includes(kind)) return { error: "kind must be normal, revision or all", status: 400 };
+  if (kind === "revision" && requestType === "SD") return { error: "Shop drawings have no revision table", status: 400 };
+  return {
+    project,
+    requestType,
+    department,
+    kind,
+    ids: [...new Set(body.ids.map((id) => id.trim()))],
+    label: `${requestType}${kind === "revision" ? " Revisions" : ""} · ${department} · Project ${project}`,
+  };
+}
+
+function groupRecordsFor(scope) {
+  const records = [];
+  const missingIds = [];
+  const mismatchedIds = [];
+  for (const id of scope.ids) {
+    const collection = [...allowedCollections].find((name) => findItem(name, id));
+    const item = collection && findItem(collection, id);
+    if (!item || isPpirRecord(item)) { missingIds.push(id); continue; }
+    const sameTable = String(item.project || "") === scope.project
+      && baseType(item) === scope.requestType
+      && (scope.kind === "all" || recordKind(item) === scope.kind)
+      && canonicalBulkDepartment(item.department) === scope.department;
+    if (sameTable) records.push({ collection, item });
+    else mismatchedIds.push(id);
+  }
+  return { records, missingIds, mismatchedIds };
+}
+
+// Resolves and validates a group request; answers the error itself when invalid.
+function resolveGroupRequest(req, res, allowedTypes) {
+  const scope = groupActionScope(req.body, allowedTypes);
+  if (scope.error) { res.status(scope.status).json({ error: scope.error }); return null; }
+  const found = groupRecordsFor(scope);
+  if (found.missingIds.length) {
+    res.status(404).json({ error: `${found.missingIds.length} record(s) not found; nothing was changed`, code: "GROUP_RECORD_MISSING", missingIds: found.missingIds });
+    return null;
+  }
+  if (found.mismatchedIds.length) {
+    res.status(400).json({ error: `${found.mismatchedIds.length} record(s) do not belong to ${scope.label}; nothing was changed`, code: "GROUP_MISMATCH", mismatchedIds: found.mismatchedIds });
+    return null;
+  }
+  return { scope, records: found.records };
 }
 
 function eligibleProjectRequestArchiveItems({ project, requestType, department }) {
@@ -252,6 +366,7 @@ function eligibleProjectRequestArchiveItems({ project, requestType, department }
     .filter((item) => !isPpirRecord(item))
     .filter((item) => String(item.project || "") === project)
     .filter((item) => documentType(item) === requestType)
+    .filter((item) => !isRevisionRecord(item)) // project-wide actions are for normal requests; revisions have their own table
     .filter((item) => !department || canonicalBulkDepartment(item.department) === department)
     .map((item) => ({ collection: "irs", item }));
 }
@@ -285,10 +400,13 @@ function filterDocuments(items, query) {
   const location = String(query.location || "").trim().toLowerCase();
   const requestedType = String(query.type || "all").toUpperCase();
   const requestedStatus = String(query.status || "all").toLowerCase();
+  const requestedKind = ["normal", "revision"].includes(String(query.kind || "").toLowerCase()) ? String(query.kind).toLowerCase() : "";
   const dateFrom = String(query.dateFrom || "");
   const dateTo = String(query.dateTo || "");
   return items.filter((item) => {
-    if (requestedType !== "ALL" && !(requestedType === "IR_CPR" ? ["IR", "CPR"].includes(documentType(item)) : documentType(item) === requestedType)) return false;
+    if (requestedType === "REVISION") { if (!isRevisionRecord(item)) return false; }
+    else if (requestedType !== "ALL" && !(requestedType === "IR_CPR" ? ["IR", "CPR"].includes(baseType(item)) : baseType(item) === requestedType)) return false;
+    if (requestedKind && recordKind(item) !== requestedKind) return false;
     if (query.project && query.project !== "all" && item.project !== query.project) return false;
     if (query.department && query.department !== "all" && canonicalDepartment(item.department) !== canonicalDepartment(query.department)) return false;
     if (query.requester && query.requester !== "all" && String(item.user || "").toLowerCase() !== String(query.requester).toLowerCase()) return false;
@@ -297,6 +415,7 @@ function filterDocuments(items, query) {
     if (query.action && !["all", "none"].includes(query.action) && String(item.action || "") !== String(query.action)) return false;
     if (description && !String(item.desc || item.revNote || item.subject || "").toLowerCase().includes(description)) return false;
     if (location && !String(item.location || item.floor || "").toLowerCase().includes(location)) return false;
+    if (Number(query.minRevision) > 0 && revisionOf(item) < Number(query.minRevision)) return false;
     if (requestedStatus === "pending" && item.isDone) return false;
     if (requestedStatus === "completed" && !item.isDone) return false;
     // Received dates are business dates, not instants in the server's timezone.
@@ -331,6 +450,7 @@ function filterDocuments(items, query) {
 
 function summarizeDocuments(items) {
   const byType = {};
+  const byKind = { normal: 0, revision: 0 };
   const byProject = {};
   const byDepartment = {};
   const byAction = {};
@@ -339,6 +459,8 @@ function summarizeDocuments(items) {
   for (const item of items) {
     const type = documentType(item);
     byType[type] = (byType[type] || 0) + 1;
+    const kind = recordKind(item);
+    byKind[kind] = (byKind[kind] || 0) + 1;
     const project = item.project || "Unknown";
     byProject[project] = (byProject[project] || 0) + 1;
     const department = item.department || "Unknown";
@@ -357,6 +479,7 @@ function summarizeDocuments(items) {
     archived: items.filter((item) => Boolean(item.isArchived)).length,
     downloaded: items.filter((item) => item.downloadedAt).length,
     byType,
+    byKind,
     byProject,
     byDepartment,
     byAction,
@@ -868,13 +991,62 @@ for (const [route, key, singular] of [
   });
 }
 
-function nextCounter(projectName, counterKey) {
+// Project names are case-insensitive in the database, so match them that way.
+function projectRecord(projectName) {
+  const wanted = String(projectName || "").trim().toLowerCase();
   const projects = listProjects();
-  const project = projects[projectName] || { name: projectName, description: "", counters: {} };
-  project.counters = { ...(project.counters || {}) };
-  project.counters[counterKey] = Number(project.counters[counterKey] || 0) + 1;
-  saveProject({ ...project, name: projectName });
-  return project.counters[counterKey];
+  const storedName = Object.keys(projects).find((name) => name.toLowerCase() === wanted);
+  return storedName
+    ? { ...projects[storedName], name: storedName }
+    : { name: String(projectName || "").trim(), description: "", counters: {} };
+}
+
+function sameProject(left, right) {
+  return String(left || "").trim().toLowerCase() === String(right || "").trim().toLowerCase();
+}
+
+// Records that share one serial sequence: same project and same counter key
+// (IR and TR per discipline, CPR per project).
+function inScopeOfCounter(item, projectName, counterKey) {
+  const type = serialRequestType(item);
+  return sameProject(item.project, projectName)
+    && ["IR", "CPR", "TR"].includes(type)
+    && inspectionCounterKey(type, item.department) === counterKey;
+}
+
+// Highest serial number that exists in the scope, archived records included.
+function highestSerialInScope(projectName, counterKey, { excludeId = "" } = {}) {
+  return listItems("irs")
+    .filter((item) => item.id !== excludeId && inScopeOfCounter(item, projectName, counterKey))
+    .reduce((highest, item) => {
+      const serial = Number(item.serialNumber);
+      return Number.isSafeInteger(serial) && serial > highest ? serial : highest;
+    }, 0);
+}
+
+// Next number is always MAX(stored counter, highest existing serial) + 1, so a
+// manually edited serial moves the sequence forward and nothing moves it back.
+function nextSerialNumber(projectName, counterKey, { existingMax = true } = {}) {
+  const counter = Number(projectRecord(projectName).counters?.[counterKey] || 0);
+  const highest = existingMax ? highestSerialInScope(projectName, counterKey) : 0;
+  return Math.max(counter, highest) + 1;
+}
+
+function nextCounter(projectName, counterKey, { existingMax = false } = {}) {
+  const project = projectRecord(projectName);
+  const serial = nextSerialNumber(projectName, counterKey, { existingMax });
+  saveProject({ ...project, counters: { ...(project.counters || {}), [counterKey]: serial } });
+  return serial;
+}
+
+// Raises the stored counter to `serial` when that is higher. Never lowers it.
+function raiseCounter(projectName, counterKey, serial) {
+  const project = projectRecord(projectName);
+  const counters = { ...(project.counters || {}) };
+  if (Number(counters[counterKey] || 0) >= serial) return Number(counters[counterKey] || 0);
+  counters[counterKey] = serial;
+  saveProject({ ...project, counters });
+  return serial;
 }
 
 function projectCode(value) {
@@ -905,7 +1077,7 @@ function nextInspectionNumberPreview(projectName, requestType, department) {
   const type = String(requestType || "IR").trim().toUpperCase();
   if (!creatableInspectionRequestTypes.has(type)) throw new Error("Invalid request type");
   const counterKey = inspectionCounterKey(type, department);
-  const serialNumber = Number(project.counters?.[counterKey] || 0) + 1;
+  const serialNumber = nextSerialNumber(projectName, counterKey);
   return {
     project: projectName,
     requestType: type,
@@ -993,6 +1165,12 @@ function standaloneRevisionNumberFor(project, parentRequestType) {
   return highest + 1;
 }
 
+function invalidRevisionError() {
+  const error = new Error("Revision Number must be a whole number, 0 or more");
+  error.statusCode = 400;
+  return error;
+}
+
 function createRevisionForParent(body, { actionSourceId = "" } = {}) {
   const parentDocumentId = String(body.parentDocumentId || "").trim();
   if (REV_PARENT_SELECTION_REQUIRED && !parentDocumentId) throw new Error("A parent IR or CPR is required");
@@ -1015,8 +1193,13 @@ function createRevisionForParent(body, { actionSourceId = "" } = {}) {
     : standaloneRevisionNumberFor(project, parentRequestType);
   const id = crypto.randomUUID();
   const now = timestamp();
-  const revisionLabel = String(body.revText || "").trim().slice(0, 80);
-  if (!revisionLabel) throw new Error("IR Revision Number is required");
+  // "IR Revision Number *": a whole number typed by the engineer, kept as `revision`.
+  // The first field that is not empty wins, so an empty revText does not hide a valid revision.
+  const typedRevision = [body.revText, body.revision].find((value) => String(value ?? "").trim() !== "");
+  if (typedRevision === undefined) throw new Error("IR Revision Number is required");
+  const enteredRevision = parseRevision(typedRevision);
+  if (enteredRevision === null) throw invalidRevisionError();
+  const revisionLabel = String(enteredRevision);
   const checklistCatalog = getChecklistCatalogInfo();
   const selectedChecklist = validateChecklistSelection({
     checklistId: body.checklistId,
@@ -1045,6 +1228,8 @@ function createRevisionForParent(body, { actionSourceId = "" } = {}) {
     revisionNumber,
     revNo: parent ? `${parent.irNo || projectCode(project)}-REV-${String(revisionNumber).padStart(3, "0")}` : standaloneNumber,
     displayNumber: `REV-${parentRequestType}-${String(revisionNumber).padStart(3, "0")}`,
+    revision: enteredRevision,
+    revText: revisionLabel,
     userRevNumber: revisionLabel,
     isRevision: true,
     isDone: false,
@@ -1052,6 +1237,11 @@ function createRevisionForParent(body, { actionSourceId = "" } = {}) {
     sentAt: now,
     createdAt: now,
   });
+  // The revised document stays a normal request: only the revision record carries the
+  // entered number (otherwise the parent would also move into the revision tables).
+  if (parent && enteredRevision > (Number(parent.latestRevision) || 0)) {
+    saveItem("irs", { ...parent, latestRevision: enteredRevision });
+  }
   return { item, created: true };
 }
 
@@ -1065,6 +1255,10 @@ function createWorkItem(collection, body) {
   if (collection === "irs") {
     const requestType = String(body.requestType || "IR").toUpperCase();
     if (!creatableInspectionRequestTypes.has(requestType)) throw new Error("Invalid request type");
+    // "IR Revision Number *": whole number, 0 or more (0 when the form leaves it out).
+    const enteredRevision = body.revision === undefined || body.revision === null || body.revision === "" ? 0 : parseRevision(body.revision);
+    if (enteredRevision === null) throw invalidRevisionError();
+    body = { ...body, revision: enteredRevision, latestRevision: enteredRevision };
     if (requestType === "PPIR") {
       if (!String(body.location || "").trim()) throw new Error("Location is required");
       if (!String(body.category || "").trim()) throw new Error("Category is required");
@@ -1092,6 +1286,8 @@ function createWorkItem(collection, body) {
         testAge,
         desc: `Compressive Strength Test Results for ${category} at ${location} ${testAge}.`,
         receivedDate: cairoDate(),
+        revision: enteredRevision,
+        latestRevision: enteredRevision,
       };
     }
     const checklistCatalog = getChecklistCatalogInfo();
@@ -1115,25 +1311,29 @@ function createWorkItem(collection, body) {
       body = withoutChecklist;
     }
     const department = canonicalDepartment(body.department || "Civil");
-    if (requestedNumberPreview) {
-      const currentPreview = nextInspectionNumberPreview(body.project, requestType, department);
-      if (currentPreview.irNo !== requestedNumberPreview) {
-        const error = new Error(`The next number changed to ${currentPreview.irNo}. Review the updated preview and submit again.`);
-        error.statusCode = 409;
-        error.preview = currentPreview;
-        throw error;
+    // Preview check, counter bump and insert share one write transaction so two
+    // concurrent creates can never be given the same serial number.
+    return withTransaction(() => {
+      if (requestedNumberPreview) {
+        const currentPreview = nextInspectionNumberPreview(body.project, requestType, department);
+        if (currentPreview.irNo !== requestedNumberPreview) {
+          const error = new Error(`The next number changed to ${currentPreview.irNo}. Review the updated preview and submit again.`);
+          error.statusCode = 409;
+          error.preview = currentPreview;
+          throw error;
+        }
       }
-    }
-    const counterKey = inspectionCounterKey(requestType, department);
-    const serial = nextCounter(body.project, counterKey);
-    const irNo = inspectionDocumentNumber(body.project, requestType, department, serial);
-    const inspection = normalizedInspectionPayload(body);
-    return saveItem(collection, {
-      ...inspection, id, uniqueId: id, irNo, serialNumber: serial, requestType,
-      isCPR: requestType === "CPR",
-      revision: Number(body.revision || 0),
-      latestRevision: Number(body.latestRevision || body.revision || 0),
-      isDone: false, isArchived: false, sentAt: now, createdAt: now,
+      const counterKey = inspectionCounterKey(requestType, department);
+      const serial = nextCounter(body.project, counterKey, { existingMax: true });
+      const irNo = inspectionDocumentNumber(body.project, requestType, department, serial);
+      const inspection = normalizedInspectionPayload(body);
+      return saveItem(collection, {
+        ...inspection, id, uniqueId: id, irNo, serialNumber: serial, requestType,
+        isCPR: requestType === "CPR",
+        revision: enteredRevision,
+        latestRevision: enteredRevision,
+        isDone: false, isArchived: false, sentAt: now, createdAt: now,
+      });
     });
   }
   if (collection === "revs") {
@@ -1147,6 +1347,12 @@ function createWorkItem(collection, body) {
     sdNo: `${projectCode(body.project)}-SD-${departmentCode}-${String(serial).padStart(3, "0")}`,
     serialNumber: serial, isDone: false, isArchived: false, sentAt: now, createdAt: now,
   });
+}
+
+// "all" returns every match on one page: the grouped tables must hold whole groups.
+function pageSizeFrom(query, fallback = 25) {
+  // "all" has no cap: a cap would silently drop rows from tables that act on whole groups.
+  return query.pageSize === "all" ? Number.MAX_SAFE_INTEGER : Math.min(Math.max(Number(query.pageSize) || fallback, 1), 100);
 }
 
 api.get("/dc/queue", requireDocumentControl, (req, res) => {
@@ -1167,7 +1373,7 @@ api.get("/dc/queue", requireDocumentControl, (req, res) => {
             : group === "type" ? typeOrder : 0;
     return groupOrder || compareSerialRecords(a, b);
   });
-  const pageSize = Math.min(Math.max(Number(req.query.pageSize) || 25, 1), 100);
+  const pageSize = pageSizeFrom(req.query);
   const page = Math.max(Number(req.query.page) || 1, 1);
   const offset = (page - 1) * pageSize;
   res.json({
@@ -1281,6 +1487,32 @@ api.post("/archive/project-requests", requireDocumentControl, (req, res) => {
   });
 });
 
+api.post("/archive/group", requireDocumentControl, (req, res) => {
+  const resolved = resolveGroupRequest(req, res, groupArchiveTypes);
+  if (!resolved) return;
+  const { scope } = resolved;
+  const eligible = resolved.records.filter(({ item }) => !item.isArchived);
+  if (req.body.preview === true) {
+    return res.json({ success: true, preview: true, eligibleCount: eligible.length, requestedCount: scope.ids.length, label: scope.label });
+  }
+  const archived = archiveItems(eligible, req.user);
+  return res.json({
+    success: true,
+    archivedCount: archived.length,
+    archivedIds: archived.map((item) => item.id || item.uniqueId),
+    label: scope.label,
+  });
+});
+
+api.post("/copy/group", requireDocumentControl, (req, res) => {
+  const resolved = resolveGroupRequest(req, res, groupCopyTypes);
+  if (!resolved) return;
+  const records = resolved.records
+    .map(({ item }) => ({ ...item, requestType: documentType(item), locationType: item.sdNo ? shopDrawingGeneralType(item) : locationTypeFor(item) }))
+    .sort(compareSerialRecords);
+  return res.json({ success: true, count: records.length, records: withRecordAttribution(records), label: resolved.scope.label });
+});
+
 api.post("/copy/project-requests", requireDocumentControl, (req, res) => {
   const criteria = projectRequestArchiveCriteria(req.body);
   if (criteria.error) return res.status(criteria.status).json({ error: criteria.error });
@@ -1311,7 +1543,7 @@ api.get("/archive/dc", requireDocumentControl, (req, res) => {
   const allItems = withRecordAttribution(allDocuments({ archived: true }));
   const archive = filterDocuments(allItems, req.query);
   archive.sort(compareSerialRecords);
-  const pageSize = Math.min(Math.max(Number(req.query.pageSize) || 25, 1), 100);
+  const pageSize = pageSizeFrom(req.query);
   const requestedPage = Math.max(Number(req.query.page) || 0, 0);
   let cursorOffset = 0;
   try { cursorOffset = Number(JSON.parse(String(req.query.cursors || "{}")).offset || 0); } catch { cursorOffset = 0; }
@@ -1349,7 +1581,7 @@ api.post("/update-action", requireDocumentControl, (req, res) => {
       department: updated.department,
       parentDocumentId: updated.id,
       parentRequestType: updated.requestType || (updated.isCPR ? "CPR" : "IR"),
-      revText: `C-${updated.irNo || "REV"}`,
+      revText: String(Math.max(revisionOf(updated), Number(updated.latestRevision) || 0) + 1),
       revNote: "Created from consultant correction action C",
       user: req.user.username,
       revisionType: String(updated.requestType || "IR").toUpperCase() === "CPR" ? "CPR_REVISION" : "IR_REVISION",
@@ -1370,43 +1602,52 @@ api.post("/irs/update-ir-number", requireDocumentControl, (req, res) => {
   }
   const requestType = serialRequestType(item);
   if (!inspectionRequestTypes.has(requestType)) return res.status(400).json({ error: "Invalid request type" });
-  let updated;
-  let irNo;
-  db.exec("BEGIN IMMEDIATE");
+  let result;
   try {
-    const current = findItem("irs", id);
-    if (!current) {
-      db.exec("ROLLBACK");
-      return res.status(404).json({ error: "Item not found" });
-    }
-    const currentType = serialRequestType(current);
-    if (!inspectionRequestTypes.has(currentType)) {
-      db.exec("ROLLBACK");
-      return res.status(400).json({ error: "Invalid request type" });
-    }
-    const code = projectCode(current.project);
-    const departmentCode = documentDepartmentCode(current.department || "Civil");
-    irNo = currentType === "CPR"
-      ? `BADYA-CON-${code}-CPR-${String(serial).padStart(3, "0")}`
-      : `BADYA-CON-${code}-${currentType}-${departmentCode}-${String(serial).padStart(3, "0")}`;
-    const priorities = getSetting("serial_order_priorities", {});
-    for (const [key, priorityId] of Object.entries(priorities)) {
-      if (priorityId === current.id) delete priorities[key];
-    }
-    priorities[serialPriorityScopeKey({ ...current, serialNumber: serial })] = current.id;
-    setSetting("serial_order_priorities", priorities);
-    updated = saveItem("irs", {
-      ...current,
-      irNo,
-      serialNumber: serial,
+    // Record update and counter advance are one transaction. The same serial may be
+    // used by more than one record; the response lists them as a warning.
+    result = withTransaction(() => {
+      const current = findItem("irs", id);
+      if (!current) throw Object.assign(new Error("Item not found"), { statusCode: 404 });
+      const currentType = serialRequestType(current);
+      if (!inspectionRequestTypes.has(currentType)) {
+        throw Object.assign(new Error("Invalid request type"), { statusCode: 400 });
+      }
+      const counterKey = inspectionCounterKey(currentType, current.department);
+      const irNo = inspectionDocumentNumber(current.project, currentType, current.department, serial);
+      const priorities = getSetting("serial_order_priorities", {});
+      for (const [key, priorityId] of Object.entries(priorities)) {
+        if (priorityId === current.id) delete priorities[key];
+      }
+      priorities[serialPriorityScopeKey({ ...current, serialNumber: serial })] = current.id;
+      setSetting("serial_order_priorities", priorities);
+      const updated = saveItem("irs", { ...current, irNo, serialNumber: serial });
+      // The sequence follows the highest serial and never moves backwards.
+      const counter = raiseCounter(current.project, counterKey, serial);
+      return { irNo, updated, counter };
     });
-    db.exec("COMMIT");
   } catch (error) {
-    try { db.exec("ROLLBACK"); } catch { /* The transaction may already be closed. */ }
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        error: error.message,
+        ...(error.code ? { code: error.code } : {}),
+        ...(error.duplicate ? { duplicate: error.duplicate } : {}),
+      });
+    }
     throw error;
   }
+  const { irNo, updated } = result;
   res.json({ success: true, irNo, item: updated, duplicateSerialRequests: duplicateSerialRequests(updated) });
 });
+
+// Attachment header with an ASCII fallback plus the UTF-8 name, so project names
+// with non-Latin letters survive in the downloaded file name.
+function attachmentHeader(filename) {
+  const ascii = filename.replace(/[^ -~]/g, "_").replace(/["\\]/g, "_");
+  // encodeURIComponent leaves ' ( ) * as they are, but RFC 5987 does not allow them.
+  const encoded = encodeURIComponent(filename).replace(/['()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
+}
 
 async function sendWord(res, item, title) {
   let buffer;
@@ -1417,10 +1658,11 @@ async function sendWord(res, item, title) {
     generationError.statusCode = 422;
     throw generationError;
   }
-  const filename = String(item.irNo || item.sdNo || "contech-document").replace(/[^a-z0-9._-]/gi, "-");
+  // The file name matches the name printed on the cover.
+  const filename = documentFileBase(item) || "contech-document";
   res.set({
     "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "Content-Disposition": `attachment; filename="${filename}.docx"`,
+    "Content-Disposition": attachmentHeader(`${filename}.docx`),
     "Content-Length": String(buffer.length),
     "X-Contech-Template": buffer.templateName || "",
   });
@@ -1456,9 +1698,9 @@ api.post("/dc/documents/:id/word", requireDocumentControl, async (req, res, next
     const wordDownloads = { ...(item.wordDownloads || {}), document: { at: timestamp(), by: req.user.username } };
     saveItem(collection, { ...item, wordDownloads, isDone: true,
       downloadedAt: timestamp(), downloadedBy: req.user.username });
-    const filename = `${item.irNo || item.revNo || item.sdNo}.docx`.replace(/[^a-z0-9._-]/gi, "-");
+    const filename = `${documentFileBase(item) || item.id}.docx`;
     res.set({ "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "Content-Disposition": `attachment; filename="${filename}"`, "X-Contech-Template": buffer.templateName });
+      "Content-Disposition": attachmentHeader(filename), "X-Contech-Template": buffer.templateName });
     res.send(buffer);
   } catch (error) { next(error); }
 });
@@ -1520,6 +1762,8 @@ function scopedReportSource(req, scopeOverride) {
     : scope === "archived" ? allDocuments({ archived: true }) : allDocuments();
   if (req.user?.role === "engineer" || req.user?.role === "head") {
     const department = canonicalDepartment(req.user.department || "");
+    const username = String(req.user.username || "").toLowerCase();
+    if (!department) return source.filter((item) => String(item.user || "").toLowerCase() === username);
     return source.filter((item) => canonicalDepartment(item.department || "") === department);
   }
   return source;
@@ -1727,6 +1971,9 @@ if (fs.existsSync(frontendDirectory)) {
   app.use(staticMiddleware(frontendDirectory));
   app.use((req, res, next) => {
     if (req.method !== "GET" || req.path.startsWith("/api")) return next();
+    // The app shell is never cached or kept in the back/forward cache, so Back
+    // after logout cannot show a protected page again.
+    res.set("Cache-Control", "no-store");
     res.sendFile(path.join(frontendDirectory, "index.html"));
   });
 }

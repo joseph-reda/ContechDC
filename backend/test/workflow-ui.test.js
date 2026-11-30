@@ -18,7 +18,9 @@ test("Engineer workflow groups checklist with attachments and prevents duplicate
   assert.match(engineer, /Calculating the authoritative next number/);
   assert.match(engineer, /REV_PARENT_SELECTION_ENABLED = false/);
   assert.match(engineer, /disabled=\{!REV_PARENT_SELECTION_ENABLED/);
-  assert.match(engineer, /IR Revision Number \*/);
+  assert.match(engineer, /IR Revision Number/);
+  assert.match(engineer, /CPR Revision Number/);
+  assert.match(engineer, /\{revisionName\} \*/);
   assert.match(engineer, /value=\{revChecklistId\}/);
 });
 
@@ -35,7 +37,7 @@ test("shared feedback is centered, accessible, dismissible and deduplicated", ()
 
 test("DC revision rows expose revision details and the selected checklist download", () => {
   const dc = source("src/components/dc/DcWorkspacePage.jsx");
-  assert.match(dc, /IR Revision Number/);
+  assert.match(dc, /revisionNumberName\(item\)/,"revision rows name their own revision field (IR / CPR Revision Number)");
   assert.match(dc, />Notes</);
   assert.match(dc, /downloadRevisionChecklist/);
   assert.match(dc, /Download checklist/);

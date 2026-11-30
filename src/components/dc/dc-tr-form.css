@@ -1,0 +1,227 @@
+/* TR creation form on the Document Control TR page (direction C). */
+
+.tre {
+  --tre-paper: #f7f0e1;
+  --tre-field: #fffcf4;
+  --tre-forest: #24382c;
+  --tre-ink: #22302a;
+  --tre-muted: #5b5344;
+  --tre-line: #cbba9e;
+  --tre-ochre: #a96a1c;
+  --tre-ochre-text: #8a5312;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--tre-line);
+  border-radius: 10px;
+  background: var(--tre-paper);
+  color: var(--tre-ink);
+  overflow: hidden;
+}
+
+.tre__toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.05rem 1.35rem;
+  border: 0;
+  border-bottom: 1px solid var(--tre-line);
+  background: var(--tre-forest);
+  color: var(--tre-paper);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tre__toggle:focus-visible,
+.tre__submit:focus-visible,
+.tre__field select:focus-visible {
+  outline: 2px solid var(--tre-ochre);
+  outline-offset: 2px;
+}
+
+.tre__toggle > span:first-child {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.tre__eyebrow {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tre-ochre-text);
+}
+
+.tre__toggle .tre__eyebrow {
+  color: #e3c58f;
+}
+
+.tre__title {
+  font-family: "Newsreader Variable", Georgia, serif;
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.tre__hint {
+  font-size: 0.82rem;
+  color: #e9dfc9;
+}
+
+.tre__chip {
+  flex: none;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid rgb(247 240 225 / 0.45);
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.tre__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr);
+  gap: 1.25rem;
+  padding: 1.35rem;
+}
+
+.tre__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.15rem;
+  align-content: start;
+}
+
+.tre__field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.tre__field > span {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tre-muted);
+}
+
+.tre__field select,
+.tre__field input {
+  min-height: 44px;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--tre-line);
+  border-radius: 6px;
+  background: var(--tre-field);
+  color: var(--tre-ink);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.tre__field input:focus-visible {
+  outline: 2px solid var(--tre-ochre);
+  outline-offset: 2px;
+}
+
+.tre__field select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tre__preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--tre-line);
+  background: var(--tre-field);
+}
+
+.tre__preview dl {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.tre__preview dt {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tre-muted);
+}
+
+.tre__preview dd {
+  margin: 0.1rem 0 0;
+  font-weight: 800;
+  color: var(--tre-forest);
+  overflow-wrap: anywhere;
+}
+
+.tre__mono {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.84rem;
+}
+
+.tre__description {
+  flex: 1;
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--tre-muted);
+  overflow-wrap: anywhere;
+}
+
+.tre__submit {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0.6rem 1.35rem;
+  border: 1px solid var(--tre-forest);
+  border-radius: 6px;
+  background: var(--tre-forest);
+  color: var(--tre-paper);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tre__submit:hover:not(:disabled) {
+  background: #3d5344;
+}
+
+.tre__submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tre__note {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--tre-line);
+  border-radius: 6px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.tre__note--success { border-color: #8aa88f; background: #e6efe3; color: #1f4a2c; }
+.tre__note--warning { border-color: #d3b06a; background: #f6e8c9; color: #6f4a0c; }
+.tre__note--error { border-color: #d19a8d; background: #f6e0da; color: #7d2a1a; }
+
+.tre__note button {
+  margin-left: 0.75rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  color: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .tre__body { grid-template-columns: 1fr; }
+  .tre__grid { grid-template-columns: 1fr; }
+}

@@ -6,7 +6,6 @@ export default function DcTrPage() {
       fixedType="TR"
       section="tr"
       creationType="TR"
-      groupByProject
       title="Test report control"
       subtitle="Create test reports, then manage the project register and Word documents in one place."
     />

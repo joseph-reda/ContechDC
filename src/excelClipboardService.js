@@ -65,12 +65,13 @@ export async function writeClipboardText(value) {
   const focused = document.activeElement;
   document.body.appendChild(field);
   try {
-    field.focus();
+    // preventScroll: the temporary field must never move the page.
+    field.focus({ preventScroll: true });
     field.select();
     if (!document.execCommand("copy")) throw new Error("Clipboard access was denied.");
   } finally {
     field.remove();
-    try { focused?.focus?.(); } catch { /* Clipboard copy already succeeded. */ }
+    try { focused?.focus?.({ preventScroll: true }); } catch { /* Clipboard copy already succeeded. */ }
   }
   return text;
 }

@@ -97,6 +97,55 @@
   gap: 0.55rem;
 }
 
+/* IR Attach / Ref SD / Ref Method under the description (the original DocumentReferences list). */
+.rc .dc-ref-details {
+  margin-top: 0.55rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--rc-line-soft, #ddd0b8);
+  font-size: 0.74rem;
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.rc .dc-ref-details dt {
+  color: var(--rc-muted);
+}
+
+.rc .dc-ref-details dd {
+  color: var(--rc-ink);
+}
+
+.rc__revision {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.rc__logout {
+  margin-left: 0.35rem;
+  min-height: 34px;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--rc-forest, #24382c);
+  background: transparent;
+  border: 1px solid var(--rc-line, #cbba9e);
+  border-radius: 6px;
+  padding: 0.3rem 0.7rem;
+  cursor: pointer;
+}
+
+.rc__logout:hover {
+  background: var(--rc-forest, #24382c);
+  color: var(--rc-paper, #f7f0e1);
+}
+
+.rc__logout:focus-visible {
+  outline: 2px solid var(--rc-ochre, #a96a1c);
+  outline-offset: 2px;
+}
+
 .rc__avatar {
   width: 30px;
   height: 30px;
@@ -472,6 +521,12 @@
 
 .rc__desccell--full {
   max-width: 52ch;
+}
+
+/* A description with its IR Attach / Ref SD / Ref Method list needs room to read. */
+.rc__desccell:has(.dc-ref-details) {
+  min-width: 22rem;
+  max-width: 34rem;
 }
 
 .rc__desc {

@@ -472,6 +472,51 @@
   color: var(--dwc-ochre-text) !important;
 }
 
+.dwc .dc-revision {
+  display: inline-block;
+  min-width: 2rem;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--dwc-line);
+  border-radius: 5px;
+  background: var(--dwc-field);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-weight: 700;
+  text-align: center;
+  color: var(--dwc-forest);
+}
+
+/* A revision (revision number above 0, or a revision record): the whole row is yellow.
+   Revision 0 rows keep the normal look. */
+.dwc tr.dc-row--revision > td {
+  background: #fff1a8;
+}
+
+.dwc tr.dc-row--revision:hover > td {
+  background: #ffea85;
+}
+
+.dwc tr.dc-row--revision .dc-revision {
+  border-color: #c9a400;
+  background: #fbe36a;
+  color: #3d2f00; /* dark brown on yellow, about 11:1 */
+}
+
+/* IR Attach / Ref SD / Ref Method under the description (the original DocumentReferences list). */
+.dwc .dc-ref-details {
+  margin-top: 0.6rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--dwc-line-soft);
+  font-size: 0.74rem;
+}
+
+.dwc .dc-ref-details dt {
+  color: var(--dwc-muted);
+}
+
+.dwc .dc-ref-details dd {
+  color: var(--dwc-ink);
+}
+
 .dwc .dc-row-actions {
   justify-content: flex-start;
   max-width: none;
@@ -567,4 +612,15 @@
   .dwc__user {
     margin-left: 0;
   }
+}
+
+/* IR Attach / Ref SD / Ref Method in their own column: no rule above them. */
+.dwc .dc-attach-cell {
+  min-width: 220px;
+}
+
+.dwc .dc-attach-cell .dc-ref-details {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
