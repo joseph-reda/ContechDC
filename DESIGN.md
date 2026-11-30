@@ -17,6 +17,28 @@ site register: precise enough for document control, but never visually dense.
 - **Surfaces:** use modest borders, soft elevation, and 9–18px radii to group
   related work without excessive cards.
 
+## Direction C palette (Admin, Document Control, records)
+
+The merged direction-C screens use a warm forest, sand and ochre palette, not
+the navy and cyan described above. Navy and cyan remain the shared `--ui-*`
+base in `src/main.css`; direction-C screens re-point those tokens.
+
+- **Canvas:** sand `#e6dac6` page, paper `#f7f0e1` and `#f1e8d7` surfaces,
+  field `#fffcf4`.
+- **Primary and structure:** forest `#24382c` (soft `#3d5344`) for the header,
+  type bands, primary actions and focus rings.
+- **Supporting accent and attention:** ochre `#a96a1c`; use `#8a5312` for text.
+  Pending states pair ochre with the word "pending".
+- **Ink and lines:** ink `#22302a`, muted `#5b5344`, lines `#cbba9e` and
+  `#ddd0b8`. Errors stay red (`#9a3b2e`) and are reserved for destructive actions.
+- **Type:** Newsreader for headings, Karla for interface text.
+- **Where the tokens live:** `--dwc-*` in `src/components/dc/dc-workspace-c.css`;
+  `src/pages/admin-c.css` re-points the shared `--ui-*` tokens for the admin
+  screens and maps the remaining Tailwind color utilities to this palette;
+  `src/components/dc/dc-groups.css` defines the grouped tables.
+- Wherever this section and the navy and cyan guidance above disagree on a
+  direction-C screen, this section applies.
+
 ## System implementation
 
 - `src/main.css` owns the shared `--ui-*` tokens for typography, canvas,

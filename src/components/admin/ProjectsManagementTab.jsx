@@ -1,5 +1,5 @@
 // src/components/admin/ProjectsManagementTab.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { API_URL } from '../../config';
 
 const ProjectsManagementTab = () => {
@@ -74,10 +74,16 @@ const ProjectsManagementTab = () => {
     }
   };
 
+  const toastTimer = useRef(null);
   const showToast = (message, type = 'success') => {
+    window.clearTimeout(toastTimer.current);
     setToast({ show: true, message, type });
-    setTimeout(() => setToast({ show: false, message: '', type: '' }), 3000);
+    toastTimer.current = window.setTimeout(
+      () => setToast({ show: false, message: '', type: '' }),
+      type === 'error' ? 6000 : 3000
+    );
   };
+  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
   const resetForm = () => {
     setNewProject({

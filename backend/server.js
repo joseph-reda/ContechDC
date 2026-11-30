@@ -23,7 +23,7 @@ import { cookieParser, corsMiddleware, createApp, jsonMiddleware, Router, static
 import { getExcelDirectory, listExcelFiles, previewExcelFile, resolveWorkbook } from "./excel-files.js";
 import { createReportWorkbook } from "./report-excel.js";
 import { createChecklistDocument, createWordDocument, getWordTemplateInfo } from "./word.js";
-import { compareSerialRecords, serialPriorityScopeKey, serialRequestType } from "../src/utils/serialOrdering.js";
+import { compareSerialRecords, compareSerialRecordsByOrder, normalizeSortOrder, serialPriorityScopeKey, serialRequestType } from "../src/utils/serialOrdering.js";
 import { documentFileBase, parseRevision, revisionOf } from "../src/utils/documentNumber.js";
 import {
   CHECKLIST_DEPARTMENT_TEMPLATE_MAP,
@@ -1936,7 +1936,8 @@ api.get("/engineer/records/page", requireAuth, requireEngineerRecords, (req, res
     const today = new Date().toISOString().slice(0, 10);
     records = records.filter((item) => String(item.sentAt || item.createdAt || "").startsWith(today));
   }
-  records.sort(compareSerialRecords);
+  // Project and type keep their order; `sort=newest|oldest` only orders the rows inside each project + type by creation date.
+  records.sort(compareSerialRecordsByOrder(normalizeSortOrder(req.query.sort)));
   const page = records.slice(offset, offset + pageSize);
   res.json({
     records: page,

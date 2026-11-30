@@ -546,10 +546,16 @@ export default function DCModeTab({ user }) {
   // ==============================
   // Toast helper
   // ==============================
+  const toastTimer = useRef(null);
   const showToast = useCallback((message, type = "success") => {
+    window.clearTimeout(toastTimer.current);
     setToast({ show: true, message, type });
-    setTimeout(() => setToast({ show: false, message: "", type: "" }), 3000);
+    toastTimer.current = window.setTimeout(
+      () => setToast({ show: false, message: "", type: "" }),
+      type === "error" ? 6000 : 3000
+    );
   }, []);
+  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
   // Copy All / Archive All act on one table: one type, department and project.
   const { busyKey: groupBusyKey, copyAll, requestArchive, dialog: archiveDialog } = useGroupActions({
@@ -1270,6 +1276,7 @@ export default function DCModeTab({ user }) {
                 disabled={saving}
                 className="p-2 text-green-600 hover:text-green-800 hover:bg-green-100 rounded disabled:opacity-50"
                 title="Approve"
+                aria-label={`Approve ${item.irNo || item.revNo || item.sdNo}`}
               >
                 ✅
               </button>
@@ -1282,6 +1289,7 @@ export default function DCModeTab({ user }) {
                 disabled={saving}
                 className="p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded disabled:opacity-50"
                 title="Archive"
+                aria-label={`Archive ${item.irNo || item.revNo || item.sdNo}`}
               >
                 🗄️
               </button>
@@ -1291,6 +1299,7 @@ export default function DCModeTab({ user }) {
                 disabled={saving}
                 className="p-2 text-blue-600 hover:text-blue-800 hover:bg-blue-100 rounded disabled:opacity-50"
                 title="Restore"
+                aria-label={`Restore ${item.irNo || item.revNo || item.sdNo} from archive`}
               >
                 ↩️
               </button>
@@ -1302,6 +1311,7 @@ export default function DCModeTab({ user }) {
               disabled={saving}
               className="p-2 text-red-600 hover:text-red-800 hover:bg-red-100 rounded disabled:opacity-50"
               title="Delete"
+              aria-label={`Permanently delete ${item.irNo || item.revNo || item.sdNo}`}
             >
               🗑️
             </button>
@@ -1310,7 +1320,9 @@ export default function DCModeTab({ user }) {
             {!item.isArchived && (
               <select
                 onChange={(e) => handleUpdateAction(item, e.target.value)}
-                defaultValue=""
+                value={item.action || ""}
+                aria-label={`Action for ${item.irNo || item.revNo || item.sdNo}`}
+                disabled={saving}
                 className="text-xs border rounded p-1"
               >
                 <option value="" disabled>

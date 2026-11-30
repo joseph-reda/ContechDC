@@ -64,9 +64,9 @@ export default function EngineerPage({ fixedRequestType = "" }) {
   const [receivedDate, setReceivedDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [remarks, setRemarks] = useState("");
   const [refDrawings, setRefDrawings] = useState([]);
-  // "IR / CPR Revision Number *": whole number, 0 or more. It ends the cover name (…-0788-2).
+  // The request form no longer asks for a revision number: new IR / CPR / PPIR / TR requests are
+  // stored with revision 0 (the server's default). The name is still used by the "Create revision" dialog.
   const revisionName = requestType === "cpr" ? "CPR Revision Number" : "IR Revision Number";
-  const [irRevision, setIrRevision] = useState("0");
   const [refMethod, setRefMethod] = useState("");
 
   // حقل Survey Level (يظهر فقط للمساحين)
@@ -541,7 +541,6 @@ export default function EngineerPage({ fixedRequestType = "" }) {
     setDescriptionDraft("");
     setHasEditedFinalDesc(false);
     setReceivedDate(new Date().toISOString().slice(0, 10));
-    setIrRevision("0");
     setRemarks("");
     setRefDrawings([]);
     setRefMethod("");
@@ -671,11 +670,6 @@ export default function EngineerPage({ fixedRequestType = "" }) {
         showToastMessage("Please enter the received date", "error");
         return;
       }
-      const revisionValue = parseRevision(irRevision);
-      if (revisionValue === null) {
-        showToastMessage(`${revisionName} must be a whole number, 0 or more`, "error");
-        return;
-      }
       if (!numberPreview?.irNo || loadingNumberPreview) {
         showToastMessage("Wait until the server confirms the next request number", "error");
         return;
@@ -691,7 +685,6 @@ export default function EngineerPage({ fixedRequestType = "" }) {
         department: department,
         requestType: requestType.toUpperCase(),
         category: generalDesc,
-        revision: revisionValue,
         tags: { engineer: irTags },
         ...(requestType !== "cpr" ? { refDrawings, refMethod: refMethod.trim() } : {}),
         isEdited: hasEditedFinalDesc || isEditingFinalDesc,
@@ -1220,22 +1213,6 @@ export default function EngineerPage({ fixedRequestType = "" }) {
                     <SearchableInput label="Floor (optional)" options={floors} value={selectedFloor} onChange={setSelectedFloor} placeholder="Select floor (optional)..." loading={loadingDescriptions} disabled={!selectedProject || loadingDescriptions} noOptionsMessage="No floors configured" />
                   </>
                 )}
-                <label className="block text-sm font-medium text-gray-700" htmlFor="irRevisionNumber">
-                  {revisionName} *
-                  <input
-                    id="irRevisionNumber"
-                    type="number"
-                    inputMode="numeric"
-                    min="0"
-                    step="1"
-                    required
-                    value={irRevision}
-                    onChange={(event) => setIrRevision(event.target.value)}
-                    className="mt-1 w-full rounded-lg border bg-white p-3 focus:ring-2 focus:ring-blue-500"
-                    aria-describedby="irRevisionHint"
-                  />
-                  <span id="irRevisionHint" className="mt-1 block text-xs font-normal text-gray-500">Whole number, 0 for the first issue. It is printed at the end of the cover name.</span>
-                </label>
               </div>
 
               {descriptionNotice && (

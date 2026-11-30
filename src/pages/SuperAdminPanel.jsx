@@ -145,7 +145,9 @@ export default function SuperAdminPanel({ onLogout }) {
           </div>
           <p className="admin-c__meta">
             <span className="admin-c__dot" aria-hidden="true" />
-            v{systemInfo?.version || "2.0.0"} · {systemInfo?.environment || "development"} · {systemInfo?.database || "SQLite"}
+            {systemInfo
+              ? `v${systemInfo.version || "—"} · ${systemInfo.environment || "—"} · ${systemInfo.database || "—"}`
+              : "System information unavailable"}
           </p>
         </div>
 

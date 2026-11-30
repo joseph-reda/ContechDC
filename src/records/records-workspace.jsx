@@ -3,6 +3,7 @@ import { Combobox } from "./combobox";
 import { API_URL } from "../config";
 import { copyAllRows, copyRow } from "../excelClipboardService";
 import { documentFileBase } from "../utils/documentNumber";
+import { DEFAULT_SORT_ORDER, SORT_NEWEST, SORT_OLDEST } from "../utils/serialOrdering";
 import { revisionLabel, revisionNumberName } from "../utils/documentDisplay";
 import DocumentReferences from "../components/dc/DocumentReferences";
 import { DC_HOME, dcNavItems } from "../utils/dcNav";
@@ -34,6 +35,7 @@ const MODES = {
     withRowActions: false,
     withRestore: false,
     showPeople: true,
+    sortable: true,
     emptyScope: "discipline",
   },
   queue: {
@@ -78,6 +80,7 @@ const MODES = {
     withRowActions: true,
     withRestore: true,
     showPeople: true,
+    sortable: true,
     emptyScope: "archive",
     grouped: true,
     navKey: "archive",
@@ -157,6 +160,8 @@ export default function RecordsWorkspace({ mode = "mine" }) {
   const [options, setOptions] = useState({});
   const [scope, setScope] = useState(null);
   const [user, setUser] = useState(null);
+  // Order of the rows inside each table, by creation date. Kept for this visit only (not stored).
+  const [sortOrder, setSortOrder] = useState(DEFAULT_SORT_ORDER);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [authError, setAuthError] = useState(false);
@@ -177,6 +182,10 @@ export default function RecordsWorkspace({ mode = "mine" }) {
       .catch(() => {});
   }, []);
 
+  // The flat, paged list (My records) is ordered by the server so that every page agrees;
+  // grouped lists hold all rows and are re-ordered on screen without a new request.
+  const serverSort = config.sortable && !config.grouped ? sortOrder : "";
+
   const load = useCallback(async () => {
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -190,6 +199,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
       if (String(value).trim()) params.set(key, String(value).trim());
     }
     if (mode === "mine") params.set("includeArchived", "true");
+    if (serverSort) params.set("sort", serverSort);
     for (const [key, value] of Object.entries(config.fixedParams || {})) params.set(key, value);
     // Grouped tables hold whole groups, so those screens are never paged.
     params.set("page", config.grouped ? "1" : String(page));
@@ -220,7 +230,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [config.endpoint, config.dataKey, config.fixedParams, config.grouped, filters, mode, page]);
+  }, [config.endpoint, config.dataKey, config.fixedParams, config.grouped, filters, mode, page, serverSort]);
 
   useEffect(() => {
     const timer = window.setTimeout(load, 260);
@@ -232,6 +242,11 @@ export default function RecordsWorkspace({ mode = "mine" }) {
   const setFilter = (key) => (value) => {
     setPage(1);
     setFilters((current) => ({ ...current, [key]: value }));
+  };
+
+  const toggleSortOrder = () => {
+    setPage(1);
+    setSortOrder((current) => (current === SORT_NEWEST ? SORT_OLDEST : SORT_NEWEST));
   };
 
   const resetFilters = () => {
@@ -252,7 +267,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
       if (!response.ok) throw new Error("Action could not be saved.");
       setRows((current) => current.map((row) => ((row.uniqueId || row.id) === id ? { ...row, action } : row)));
     } catch (actionError) {
-      setError(actionError.message);
+      notify(actionError.message, "error");
     } finally {
       setSavingId("");
     }
@@ -272,7 +287,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
       setRows((current) => current.filter((row) => (row.uniqueId || row.id) !== id));
       setMeta((current) => ({ ...current, total: Math.max(current.total - 1, 0) }));
     } catch (restoreError) {
-      setError(restoreError.message);
+      notify(restoreError.message, "error");
     } finally {
       setSavingId("");
     }
@@ -652,7 +667,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
   return (
     <main className="rc">
       {toast.show ? (
-        <div className={`rc__toast rc__toast--${toast.tone}`} role="status">
+        <div className={`rc__toast rc__toast--${toast.tone}`} role={toast.tone === "error" ? "alert" : "status"}>
           <span>{toast.message}</span>
           <button
             type="button"
@@ -750,6 +765,20 @@ export default function RecordsWorkspace({ mode = "mine" }) {
                 {loading ? "Loading…" : `${meta.total} record${meta.total === 1 ? "" : "s"}`}
                 {activeCount ? ` · ${activeCount} filter${activeCount === 1 ? "" : "s"}` : ""}
               </span>
+              {config.sortable ? (
+                <button
+                  type="button"
+                  className="rc__sort"
+                  onClick={toggleSortOrder}
+                  aria-label={`Sort by creation date. Showing ${sortOrder === SORT_NEWEST ? "newest" : "oldest"} first. Switch to ${sortOrder === SORT_NEWEST ? "oldest" : "newest"} first.`}
+                  title="Order of the rows inside each table, by creation date"
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true" className={`rc__sorticon ${sortOrder === SORT_NEWEST ? "is-newest" : ""}`}>
+                    <path d="M8 3v10M4.5 9.5 8 13l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                  </svg>
+                  {sortOrder === SORT_NEWEST ? "Newest first" : "Oldest first"}
+                </button>
+              ) : null}
               {config.withRowActions && !config.grouped ? (
                 <button type="button" className="rc__copyvisible" onClick={copyVisible} disabled={loading || rows.length === 0}>
                   Copy visible rows
@@ -812,7 +841,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
             {loading && rows.length === 0 ? <p className="rc__pages" role="status">Loading records…</p> : null}
             <DcGroupedTables
               items={rows}
-             
+              sortOrder={config.sortable ? sortOrder : undefined}
               columns={columns.map((column) => column.label)}
               renderRow={renderRow}
               tableClassName="rc__table"
@@ -832,7 +861,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
                 </div>
               </div>
             ) : null}
-            <p className="rc__pages">{meta.total} {meta.total === 1 ? "record" : "records"} · sorted by serial number inside each table</p>
+            <p className="rc__pages">{meta.total} {meta.total === 1 ? "record" : "records"} · {config.sortable ? `${sortOrder === SORT_NEWEST ? "newest" : "oldest"} first by creation date` : "sorted by serial number"} inside each table</p>
             {archiveDialog}
           </div>
         ) : (
