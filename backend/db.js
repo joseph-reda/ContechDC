@@ -204,8 +204,55 @@ export function saveItem(collection, item) {
   return data;
 }
 
+let transactionDepth = 0;
+
+// Runs a synchronous unit of work in one write transaction. BEGIN IMMEDIATE
+// takes the write lock up front, so two requests (or two server processes)
+// cannot read the same counter and hand out the same serial number.
+// Nested calls join the outer transaction.
+export function withTransaction(work) {
+  if (transactionDepth > 0) return work();
+  db.exec("BEGIN IMMEDIATE");
+  transactionDepth += 1;
+  try {
+    const result = work();
+    db.exec("COMMIT");
+    return result;
+  } catch (error) {
+    try { db.exec("ROLLBACK"); } catch { /* The transaction may already be closed. */ }
+    throw error;
+  } finally {
+    transactionDepth -= 1;
+  }
+}
+
+// One-time migration: every record gets its own integer `revision` (0 or more).
+// IR, CPR and TR keep a valid value they already have, otherwise 0. Revision
+// records take the number the engineer typed ("IR Revision Number") when it is
+// a whole number, otherwise 0. Nothing is derived from serial numbers.
+function migrateRevisionNumbers() {
+  if (getSetting("migration_revision_number_v1", null)) return;
+  const whole = (value) => (typeof value === "number" ? Number.isSafeInteger(value) && value >= 0 : /^\d{1,9}$/.test(String(value ?? "").trim()))
+    ? Number(value) : null;
+  let changed = 0;
+  withTransaction(() => {
+    for (const collection of ["irs", "revs"]) {
+      for (const item of listItems(collection)) {
+        const current = whole(item.revision);
+        const wanted = current ?? (collection === "revs" ? whole(item.userRevNumber) ?? 0 : 0);
+        if (current === wanted && item.revision === wanted) continue;
+        const { serialOrderPriority: _derived, ...stored } = item;
+        saveItem(collection, { ...stored, revision: wanted, ...(collection === "irs" ? { latestRevision: whole(item.latestRevision) ?? wanted } : {}) });
+        changed += 1;
+      }
+    }
+    setSetting("migration_revision_number_v1", { at: now(), changed });
+  });
+}
+
 export function deleteItem(collection, id) {
   return Number(db.prepare("DELETE FROM items WHERE collection = ? AND id = ?").run(collection, id).changes) > 0;
 }
 
 ensureInitialAdmin();
+migrateRevisionNumbers();

@@ -1,6 +1,8 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import logo from "../images/Contec.jpg";
+import { DC_HOME, DC_NAV } from "../utils/dcNav";
+import { logout as endSession } from "../utils/session";
 
 function isCurrent(location, to) {
   const [path, query = ""] = to.split("?");
@@ -26,23 +28,18 @@ export default function Navbar() {
       : ["ir"];
     const isCivil = /civil|structure/i.test(user.department || "");
 
+    // Document Control and the administrator on a DC screen share one navigation.
+    if (user.role === "dc" || (user.role === "admin" && location.pathname.startsWith("/dc"))) {
+      return DC_NAV.map((item) => ({ to: item.href, label: item.label, short: item.label.slice(0, 3).toUpperCase() }));
+    }
     if (user.role === "admin") return [{ to: "/dc/shopdrawings", label: "Shop Drawings", short: "SD" }];
-    if (user.role === "dc") return [
-      { to: "/dc/all", label: "All requests", short: "ALL" },
-      { to: "/dc/ir", label: "IR only", short: "IR" },
-      { to: "/dc/cpr", label: "CPR only", short: "CPR" },
-      { to: "/dc/tr", label: "TR only", short: "TR" },
-      { to: "/dc/reports", label: "Reports", short: "R" },
-      { to: "/dc-archive", label: "Archive", short: "A" },
-      { to: "/dc/shopdrawings", label: "SD", short: "SD" },
-    ];
 
     const engineerLinks = [{ to: "/engineer?type=IR", label: "Inspection Request", short: "IR" }];
     if (isCivil && allowed.includes("cpr")) engineerLinks.push({ to: "/engineer?type=CPR", label: "Concrete Pouring", short: "CPR" });
     engineerLinks.push({ to: "/engineer-records", label: "My Records", short: "MR" });
     engineerLinks.push({ to: "/engineer/reports", label: "Reports & Charts", short: "RC" });
     return engineerLinks;
-  }, [user]);
+  }, [user, location.pathname]);
 
   const closeMenu = () => setMenuOpen(false);
 
@@ -80,13 +77,8 @@ export default function Navbar() {
 
   if (!user?.role) return null;
 
-  const home = user.role === "admin" ? "/admin" : user.role === "dc" ? "/dc/all" : "/engineer";
-  const logout = () => {
-    fetch("/api/logout", { method: "POST", credentials: "include" }).catch(() => {});
-    localStorage.removeItem("user");
-    localStorage.removeItem("last_activity");
-    navigate("/login");
-  };
+  const home = user.role === "admin" ? "/admin" : user.role === "dc" ? DC_HOME : "/engineer";
+  const logout = () => endSession();
 
   const navLink = (link, mobile = false) => (
     <Link key={link.to} to={link.to} onClick={mobile ? closeMenu : undefined} className={`${mobile ? "app-nav-mobile-link" : "app-nav-link"} ${isCurrent(location, link.to) ? "is-active" : ""}`}>
@@ -114,7 +106,7 @@ export default function Navbar() {
           <div className="app-nav-account">
             <span className="app-nav-avatar" aria-hidden="true">{String(user.username || "U").slice(0, 1).toUpperCase()}</span>
             <span className="app-nav-identity"><strong>{user.username}</strong><small>{user.department || user.role}</small></span>
-            <button className="app-nav-logout" type="button" onClick={logout}>Log out</button>
+            <button className="app-nav-logout" type="button" onClick={logout}>Logout</button>
           </div>
         </div>
       </nav>
@@ -127,7 +119,7 @@ export default function Navbar() {
               <div><strong>{user.username}</strong><small>{user.department || user.role}</small></div>
             </div>
             <div className="app-nav-mobile-links">{links.map((link) => navLink(link, true))}</div>
-            <button className="app-nav-drawer-logout" type="button" onClick={logout}>Log out securely</button>
+            <button className="app-nav-drawer-logout" type="button" onClick={logout}>Logout</button>
           </aside>
         </div>
       )}

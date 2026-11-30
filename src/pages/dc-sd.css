@@ -1,0 +1,311 @@
+/* Document Control · Shop drawings (direction C). Tokens come from .dwc. */
+
+.dsd__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--dwc-line);
+  border-radius: 12px;
+  background: var(--dwc-paper);
+  overflow: hidden;
+}
+
+.dsd__stat {
+  padding: 1rem 1.25rem;
+  border-right: 1px solid var(--dwc-line-soft);
+}
+
+.dsd__stat:last-child {
+  border-right: 0;
+}
+
+.dsd__statvalue {
+  font-family: "Newsreader Variable", Georgia, serif;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--dwc-forest);
+}
+
+.dsd__tone--pending { color: var(--dwc-ochre-text); }
+.dsd__tone--done { color: #1f4a2c; }
+
+.dsd__statlabel {
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dwc-muted);
+}
+
+.dsd__panel {
+  border: 1px solid var(--dwc-line);
+  border-radius: 12px;
+  background: var(--dwc-paper);
+  padding-bottom: 0.5rem;
+}
+
+.dsd__filters {
+  display: grid;
+  grid-template-columns: minmax(14rem, 2fr) repeat(3, minmax(9rem, 1fr)) auto;
+  align-items: end;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-bottom: 1px solid var(--dwc-line);
+}
+
+.dsd__field {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.dsd__field > span {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dwc-muted);
+}
+
+.dsd__field input,
+.dsd__field select {
+  min-height: 42px;
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--dwc-line);
+  border-radius: 6px;
+  background: var(--dwc-field);
+  color: var(--dwc-ink);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.dsd__field input:focus-visible,
+.dsd__field select:focus-visible,
+.dsd__clear:focus-visible,
+.dsd__sheetbtn:focus-visible,
+.dsd__notice button:focus-visible,
+.dsd__empty button:focus-visible {
+  outline: 2px solid var(--dwc-ochre);
+  outline-offset: 2px;
+}
+
+.dsd__clear,
+.dsd__notice button,
+.dsd__empty button {
+  min-height: 42px;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--dwc-forest);
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--dwc-forest);
+  cursor: pointer;
+}
+
+.dsd__clear:hover:not(:disabled),
+.dsd__notice button:hover,
+.dsd__empty button:hover {
+  background: var(--dwc-forest);
+  color: var(--dwc-paper);
+}
+
+.dsd__clear:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.dsd .dgt {
+  padding: 1.25rem 1rem 0;
+}
+
+.dsd__number {
+  display: block;
+  max-width: 16rem;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  color: var(--dwc-ink);
+}
+
+.dsd__subject {
+  max-width: 22rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.dsd__muted {
+  font-size: 0.78rem;
+  color: var(--dwc-muted);
+}
+
+.dsd__status {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--dwc-line);
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.dsd__status--pending { background: var(--dwc-ochre-soft); color: var(--dwc-ochre-text); border-color: #d3b06a; }
+.dsd__status--done { background: #e6efe3; color: #1f4a2c; border-color: #8aa88f; }
+.dsd__status--archived { background: transparent; color: var(--dwc-muted); }
+
+.dsd__sheetbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 30px;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--dwc-line);
+  border-radius: 999px;
+  background: var(--dwc-field);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--dwc-forest);
+  cursor: pointer;
+}
+
+.dsd__sheets {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.45rem 0 0;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--dwc-line);
+  border-radius: 6px;
+  background: var(--dwc-field);
+  list-style: none;
+  font-size: 0.8rem;
+  max-width: 24rem;
+}
+
+.dsd__sheets li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.6rem;
+}
+
+.dsd__sheets em {
+  font-style: normal;
+  font-weight: 800;
+  color: var(--dwc-muted);
+}
+
+.dsd .dc-row-actions .dsd__primary {
+  background: var(--dwc-forest);
+  border-color: var(--dwc-forest);
+  color: var(--dwc-paper);
+}
+
+.dsd .dc-row-actions .dsd__warn {
+  border-color: var(--dwc-ochre);
+  color: var(--dwc-ochre-text);
+}
+
+.dsd .dc-row-actions .dsd__danger {
+  border-color: #b4685a;
+  color: #7d2a1a;
+}
+
+.dsd__action select {
+  min-height: 34px;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid var(--dwc-line);
+  border-radius: 6px;
+  background: var(--dwc-field);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--dwc-ink);
+}
+
+.dsd__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.dsd__loading,
+.dsd__empty {
+  padding: 3.5rem 1.5rem;
+  text-align: center;
+}
+
+.dsd__empty h2 {
+  margin: 0;
+  font-family: "Newsreader Variable", Georgia, serif;
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: var(--dwc-forest);
+}
+
+.dsd__empty p {
+  margin: 0.4rem 0 1rem;
+  color: var(--dwc-muted);
+}
+
+.dsd__notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid #d19a8d;
+  border-radius: 8px;
+  background: #f6e0da;
+  color: #7d2a1a;
+  font-weight: 700;
+}
+
+.dsd__notice p {
+  margin: 0;
+}
+
+.dsd__foot {
+  margin: 0;
+  padding: 0.75rem 1rem 0.5rem;
+  font-size: 0.8rem;
+  color: var(--dwc-muted);
+}
+
+/* Tablet and below */
+@media (max-width: 1100px) {
+  .dsd__filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dsd__field--wide {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 768px) {
+  .dsd__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dsd__stat:nth-child(2) {
+    border-right: 0;
+  }
+
+  .dsd__stat:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--dwc-line-soft);
+  }
+}
+
+@media (max-width: 560px) {
+  .dsd__filters {
+    grid-template-columns: 1fr;
+  }
+}

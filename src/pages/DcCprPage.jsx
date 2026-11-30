@@ -4,9 +4,10 @@ export default function DcCprPage() {
   return (
     <DcWorkspacePage
       fixedType="CPR"
-      groupByProject
+      section="cpr"
+     
       title="Concrete pouring requests"
-      subtitle="Manage concrete pouring requests and download the cover and two-page pouring checklist separately."
+      subtitle="One table per department and project. Each Word file holds the cover, the same cover again, then the checklist."
     />
   );
 }

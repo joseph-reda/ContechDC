@@ -540,7 +540,7 @@ test("account, project and request workflow works without external services", as
       project: "D6-A1",
       parentDocumentId: item.id,
       parentRequestType: "IR",
-      revText: "R-Manual",
+      revText: "1",
       revNote: "Engineer resubmission",
     }),
   });
@@ -549,6 +549,17 @@ test("account, project and request workflow works without external services", as
   assert.equal(linkedRevision.parentDocumentId, item.id);
   assert.equal(linkedRevision.parentDocumentNumber, item.irNo);
   assert.equal(linkedRevision.revisionNumber, 1);
+  // "IR Revision Number" is the whole number the engineer typed, stored as `revision`.
+  assert.equal(linkedRevision.revision, 1);
+  assert.equal(findItem("irs", item.id).revision, 0, "the revised document stays a normal request");
+  assert.equal(findItem("irs", item.id).latestRevision, 1, "it remembers the highest revision entered");
+  for (const bad of ["REV-001", "-1", "1.5", "  "]) {
+    const rejected = await request(baseUrl, "/revs", {
+      method: "POST", headers: { Cookie: engineerCookie },
+      body: JSON.stringify({ project: "D6-A1", parentRequestType: "IR", revText: bad }),
+    });
+    assert.equal(rejected.status, 400, `revision "${bad}" is rejected`);
+  }
 
   const invalidStandaloneRevisionChecklist = await request(baseUrl, "/revs", {
     method: "POST",
@@ -556,7 +567,7 @@ test("account, project and request workflow works without external services", as
     body: JSON.stringify({
       project: "D6-A1",
       parentRequestType: "IR",
-      revText: "IR-REV-INVALID-CHECKLIST",
+      revText: "5",
       checklistId: "checklist-06",
     }),
   });
@@ -568,7 +579,7 @@ test("account, project and request workflow works without external services", as
     body: JSON.stringify({
       project: "D6-A1",
       parentRequestType: "IR",
-      revText: "IR-REV-ENG-001",
+      revText: "3",
       revNote: "Standalone engineer revision",
       checklistId: "checklist-01",
     }),
@@ -576,7 +587,8 @@ test("account, project and request workflow works without external services", as
   assert.equal(standaloneRevisionResponse.status, 201);
   const standaloneRevision = (await standaloneRevisionResponse.json()).item;
   assert.equal(Object.hasOwn(standaloneRevision, "parentDocumentId"), false);
-  assert.equal(standaloneRevision.userRevNumber, "IR-REV-ENG-001");
+  assert.equal(standaloneRevision.userRevNumber, "3");
+  assert.equal(standaloneRevision.revision, 3);
   assert.equal(standaloneRevision.revNote, "Standalone engineer revision");
   assert.equal(standaloneRevision.checklistId, "checklist-01");
   assert.equal(standaloneRevision.checklistNumber, "01");
@@ -587,7 +599,8 @@ test("account, project and request workflow works without external services", as
   const revisionQueueResponse = await request(baseUrl, "/dc/queue?type=REVISION&pageSize=100", { headers: { Cookie: adminCookie } });
   assert.equal(revisionQueueResponse.status, 200);
   const queuedStandaloneRevision = (await revisionQueueResponse.json()).items.find((revision) => revision.id === standaloneRevision.id);
-  assert.equal(queuedStandaloneRevision.userRevNumber, "IR-REV-ENG-001");
+  assert.equal(queuedStandaloneRevision.userRevNumber, "3");
+  assert.equal(queuedStandaloneRevision.revision, 3);
   assert.equal(queuedStandaloneRevision.revNote, "Standalone engineer revision");
   assert.equal(queuedStandaloneRevision.checklistId, "checklist-01");
 
@@ -619,7 +632,7 @@ test("account, project and request workflow works without external services", as
   assert.equal(archivedStandaloneRevision.status, 200);
   const archivedRevisionItem = (await archivedStandaloneRevision.json()).item;
   assert.equal(archivedRevisionItem.checklistId, "checklist-01");
-  assert.equal(archivedRevisionItem.userRevNumber, "IR-REV-ENG-001");
+  assert.equal(archivedRevisionItem.userRevNumber, "3");
   const revisionArchiveResponse = await request(baseUrl, "/archive/dc?pageSize=100", { headers: { Cookie: adminCookie } });
   assert.equal(revisionArchiveResponse.status, 200);
   const revisionArchiveItem = (await revisionArchiveResponse.json()).archive.find((revision) => revision.id === standaloneRevision.id);
@@ -636,6 +649,7 @@ test("account, project and request workflow works without external services", as
   assert.equal(correction.revisionCreated, true);
   assert.equal(correction.revision.parentDocumentId, item.id);
   assert.equal(correction.revision.revisionNumber, 2);
+  assert.equal(correction.revision.revision, 2, "the next entered revision follows the highest one already used");
 
   const duplicateCorrectionAction = await request(baseUrl, "/update-action", {
     method: "POST",
@@ -748,8 +762,23 @@ test("account, project and request workflow works without external services", as
   assert.equal(tr.receivedDate, new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()));
   const engineerTrRecords = await request(baseUrl, "/engineer/records/page", { headers: { Cookie: engineerCookie } });
   assert.ok((await engineerTrRecords.json()).records.some((record) => record.id === tr.id));
-  const unrelatedEngineerRecords = await request(baseUrl, "/engineer/records/page", { headers: { Cookie: reportEngineerCookie } });
-  assert.ok((await unrelatedEngineerRecords.json()).records.every((record) => record.id !== tr.id));
+  // Records are scoped to the whole discipline: a colleague in the same
+  // department sees the document, another discipline does not.
+  const colleagueRecords = await request(baseUrl, "/engineer/records/page", { headers: { Cookie: reportEngineerCookie } });
+  assert.ok((await colleagueRecords.json()).records.some((record) => record.id === tr.id));
+
+  await request(baseUrl, "/users", {
+    method: "POST",
+    headers: { Cookie: adminCookie },
+    body: JSON.stringify({ username: "engineer.arch", password: "123456", role: "engineer", department: "ARCH", allowedRequestTypes: ["ir"] }),
+  });
+  const archLogin = await request(baseUrl, "/login", {
+    method: "POST",
+    body: JSON.stringify({ username: "engineer.arch", password: "123456" }),
+  });
+  const archEngineerCookie = archLogin.headers.get("set-cookie").split(";", 1)[0];
+  const otherDisciplineRecords = await request(baseUrl, "/engineer/records/page", { headers: { Cookie: archEngineerCookie } });
+  assert.ok((await otherDisciplineRecords.json()).records.every((record) => record.id !== tr.id));
 
   const uniqueSerial = await request(baseUrl, "/irs/update-ir-number", {
     method: "POST",
@@ -775,18 +804,22 @@ test("account, project and request workflow works without external services", as
   const anonymousRecords = await request(baseUrl, "/engineer/records/page");
   assert.equal(anonymousRecords.status, 401);
 
-  const ownRecords = await request(baseUrl, "/engineer/records/page?department=ARCH&pageSize=50", {
+  // Records are scoped to the engineer's discipline, so filtering by another
+  // discipline returns nothing even when the request is valid.
+  const otherDepartment = await request(baseUrl, "/engineer/records/page?department=ARCH&pageSize=50", {
     headers: { Cookie: engineerCookie },
   });
-  assert.equal(ownRecords.status, 200);
-  const ownRecordsBody = await ownRecords.json();
-  assert.ok(ownRecordsBody.records.every((record) => record.department === "ARCH"));
-  assert.ok(ownRecordsBody.records.every((record) => record.user === "engineer.one" || record.requestType === "TR"));
+  assert.equal(otherDepartment.status, 200);
+  assert.equal((await otherDepartment.json()).records.length, 0);
+
   const allOwnRecords = await request(baseUrl, "/engineer/records/page?pageSize=50", { headers: { Cookie: engineerCookie } });
   const allOwnRecordsBody = await allOwnRecords.json();
   assert.ok(allOwnRecordsBody.records.length >= 1);
-  assert.ok(allOwnRecordsBody.records.every((record) => record.user === "engineer.one" || record.requestType === "TR"));
-  const filteredOwnRecords = await request(baseUrl, "/engineer/records/page?project=D6-A1&type=IR&department=ST&status=pending&requester=engineer.one&pageSize=50", { headers: { Cookie: engineerCookie } });
+  assert.ok(
+    allOwnRecordsBody.records.every((record) => /^(st|civil)$/i.test(String(record.department || ""))),
+    "engineer records stay inside the ST/Civil discipline",
+  );
+  const filteredOwnRecords = await request(baseUrl, "/engineer/records/page?project=D6-A1&type=IR&kind=normal&department=ST&status=pending&requester=engineer.one&pageSize=50", { headers: { Cookie: engineerCookie } });
   const filteredOwnRecordsBody = await filteredOwnRecords.json();
   assert.equal(filteredOwnRecords.status, 200);
   assert.equal(filteredOwnRecordsBody.total, 1);
@@ -808,7 +841,14 @@ test("account, project and request workflow works without external services", as
   assert.equal(wordBuffer.subarray(0, 2).toString(), "PK");
   const wordEntries = readZipEntries(wordBuffer);
   const documentXml = wordEntries.find((entry) => entry.name === "word/document.xml").data.toString("utf8");
-  assert.match(documentXml, /BADYA-CON-D6-A1-IR-ST-001/);
+  // Cover, cover again, then the checklist; the cover name and the downloaded
+  // file name use the same BADYA-CON-{Project}-{Type}-{Dept}-{NNNN}-{Revision} format. The item itself is the
+  // original request (revision 0); its revisions are separate records with their own entered numbers.
+  const revisedTo = findItem("irs", item.id).revision;
+  assert.equal(revisedTo, 0, "the original request keeps its own revision number");
+  assert.equal((documentXml.match(new RegExp(`BADYA-CON-D6-A1-IR-ST-0001-${revisedTo}`, "g")) || []).length, 2);
+  assert.doesNotMatch(documentXml, /BADYA-CON-D6-A1-IR-ST-001(?!\d)/);
+  assert.match(word.headers.get("content-disposition"), /filename="BADYA-CON-D6-A1-IR-ST-0001-0.docx"/);
   assert.match(documentXml, new RegExp(formatWordDate(item.receivedDate || item.sentAt || item.createdAt).replaceAll("/", "\\/")));
   assert.match(documentXml, /<w:sectPr\b[\s\S]*<w:sectPr\b/);
   assert.ok(wordEntries.some((entry) => /^word\/checklist-01-header\d+\.xml$/.test(entry.name)));
@@ -834,7 +874,8 @@ test("account, project and request workflow works without external services", as
     .find((entry) => entry.name === "word/document.xml").data.toString("utf8");
   assert.match(architectureXml, /BADYA-SD-CON-D6-A1-ARCH-SD-ARCH-017/);
   assert.match(architectureXml, /BADYA-SD-CON-D6-A1-ARCH-SD-ARCH-019/);
-  assert.equal((architectureXml.match(/BADYA-SD-CON-D6-A1-ARCH-SD-ARCH-017/g) || []).length, 1);
+  // The duplicated reference is de-duplicated per cover; the export holds two identical covers.
+  assert.equal((architectureXml.match(/BADYA-SD-CON-D6-A1-ARCH-SD-ARCH-017/g) || []).length, 2);
   assert.match(architectureXml, /MS-ARCH-004/);
   assert.doesNotMatch(architectureXml, /\{\{\s*(refSD|RefMethod|RSD|RM)\s*\}\}/i);
 
@@ -916,7 +957,8 @@ test("account, project and request workflow works without external services", as
   const combined = await combinedResponse.json();
   assert.ok(combined.items.some((record) => record.requestType === "IR"));
   assert.ok(combined.items.some((record) => record.requestType === "CPR"));
-  assert.ok(combined.items.every((record) => ["IR", "CPR"].includes(record.requestType)));
+  // Revisions of an IR or CPR travel with the IR / CPR list (their baseType); the page shows them in their own sub-table.
+  assert.ok(combined.items.every((record) => ["IR", "CPR"].includes(record.baseType)));
 
   const groupedFirst = await request(baseUrl, "/dc/queue?group=type&pageSize=2&page=1", { headers: { Cookie: adminCookie } });
   assert.equal(groupedFirst.status, 200);
@@ -951,7 +993,7 @@ test("account, project and request workflow works without external services", as
   assert.deepEqual(departmentKeys, [...departmentKeys].sort((a, b) => a.localeCompare(b)));
   const selectedSectionResponse = await request(baseUrl, `/dc/queue?type=IR&project=${encodeURIComponent(architectureItem.project)}&department=${encodeURIComponent(architectureItem.department)}`, { headers: { Cookie: adminCookie } });
   assert.equal(selectedSectionResponse.status, 200);
-  assert.ok((await selectedSectionResponse.json()).items.every((record) => record.requestType === "IR" && record.project === architectureItem.project && record.department === architectureItem.department));
+  assert.ok((await selectedSectionResponse.json()).items.every((record) => record.baseType === "IR" && record.project === architectureItem.project && record.department === architectureItem.department));
 
   const trProjects = await request(baseUrl, "/projects", { headers: { Cookie: adminCookie } });
   assert.ok(Object.keys((await trProjects.json()).projects).includes("D6-A1"));
@@ -1081,13 +1123,13 @@ test("account, project and request workflow works without external services", as
   assert.equal(removedGlobalArchive.status, 404);
 
   const irPreviewResponse = await request(baseUrl, "/archive/project-requests", {
-    method: "POST", headers: { Cookie: adminCookie }, body: JSON.stringify({ project: "ARCHIVE-PROJECT-A", requestType: "IR", preview: true }),
+    method: "POST", headers: { Cookie: adminCookie }, body: JSON.stringify({ project: "ARCHIVE-PROJECT-A", requestType: "IR", department: "Civil", preview: true }),
   });
   assert.equal(irPreviewResponse.status, 200);
   assert.equal((await irPreviewResponse.json()).eligibleCount, 2);
   assert.equal(findItem("irs", "archive-a-ir-1").isArchived, false);
   const irArchiveResponse = await request(baseUrl, "/archive/project-requests", {
-    method: "POST", headers: { Cookie: adminCookie }, body: JSON.stringify({ project: "ARCHIVE-PROJECT-A", requestType: "IR" }),
+    method: "POST", headers: { Cookie: adminCookie }, body: JSON.stringify({ project: "ARCHIVE-PROJECT-A", requestType: "IR", department: "Civil" }),
   });
   const irArchive = await irArchiveResponse.json();
   assert.equal(irArchiveResponse.status, 200);
@@ -1099,7 +1141,7 @@ test("account, project and request workflow works without external services", as
   assert.equal(findItem("irs", "archive-b-ir").isArchived, false);
 
   const cprArchiveResponse = await request(baseUrl, "/archive/project-requests", {
-    method: "POST", headers: { Cookie: adminCookie }, body: JSON.stringify({ project: "ARCHIVE-PROJECT-A", requestType: "CPR" }),
+    method: "POST", headers: { Cookie: adminCookie }, body: JSON.stringify({ project: "ARCHIVE-PROJECT-A", requestType: "CPR", department: "Civil" }),
   });
   assert.equal((await cprArchiveResponse.json()).archivedCount, 1);
   assert.equal(findItem("irs", "archive-a-cpr").isArchived, true);
@@ -1107,16 +1149,21 @@ test("account, project and request workflow works without external services", as
   assert.equal(findItem("irs", "archive-b-cpr").isArchived, false);
 
   const trArchiveResponse = await request(baseUrl, "/archive/project-requests", {
-    method: "POST", headers: { Cookie: adminCookie }, body: JSON.stringify({ project: "ARCHIVE-PROJECT-A", requestType: "TR" }),
+    method: "POST", headers: { Cookie: adminCookie }, body: JSON.stringify({ project: "ARCHIVE-PROJECT-A", requestType: "TR", department: "Civil" }),
   });
   assert.equal((await trArchiveResponse.json()).archivedCount, 1);
   assert.equal(findItem("irs", "archive-a-tr").isArchived, true);
   assert.equal(findItem("irs", "archive-b-tr").isArchived, false);
 
   const repeatedIrArchive = await request(baseUrl, "/archive/project-requests", {
-    method: "POST", headers: { Cookie: adminCookie }, body: JSON.stringify({ project: "ARCHIVE-PROJECT-A", requestType: "IR" }),
+    method: "POST", headers: { Cookie: adminCookie }, body: JSON.stringify({ project: "ARCHIVE-PROJECT-A", requestType: "IR", department: "Civil" }),
   });
   assert.equal((await repeatedIrArchive.json()).archivedCount, 0);
+  const noDepartmentArchive = await request(baseUrl, "/archive/project-requests", {
+    method: "POST", headers: { Cookie: adminCookie }, body: JSON.stringify({ project: "ARCHIVE-PROJECT-B", requestType: "IR" }),
+  });
+  assert.equal(noDepartmentArchive.status, 400);
+  assert.equal(findItem("irs", "archive-b-ir").isArchived, false);
   const projectAActive = await request(baseUrl, "/dc/queue?project=ARCHIVE-PROJECT-A&pageSize=100", { headers: { Cookie: adminCookie } });
   assert.deepEqual((await projectAActive.json()).items.map((record) => record.id), ["archive-a-rev"]);
   const projectBActive = await request(baseUrl, "/dc/queue?project=ARCHIVE-PROJECT-B&pageSize=100", { headers: { Cookie: adminCookie } });

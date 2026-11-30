@@ -1,9 +1,12 @@
 // src/components/admin/DCModeTab.jsx
 import React, { useEffect, useState, useCallback, useMemo, useRef, memo } from "react";
-import { archiveProjectRequests, archiveProjectRequestsConfirmation, copyProjectRequests, previewProjectRequestsArchive, projectRequestArchiveKey } from "../../archiveService";
 import { API_URL } from "../../config";
-import { copyAllRows, displayedDescription } from "../../excelClipboardService";
-import DcProjectSections from "../dc/DcProjectSections";
+import { displayedDescription } from "../../excelClipboardService";
+import { documentFileBase, revisionOf } from "../../utils/documentNumber";
+import { revisionLabel, revisionNumberName } from "../../utils/documentDisplay";
+import DocumentReferences from "../dc/DocumentReferences";
+import DcGroupedTables from "../dc/DcGroupedTables";
+import useGroupActions from "../dc/useGroupActions";
 
 // ==============================
 // Constants
@@ -75,18 +78,11 @@ const formatDate = (dateString) => {
 // Revision Chip Component
 // ==============================
 const RevisionChip = memo(({ rev, onMarkDone, onArchive }) => {
+  // The IR Revision Number the engineer typed. Never the serial number.
   const getRevDisplayNumber = (rev) => {
     if (!rev) return "REV";
-    if (rev.displayNumber) return rev.displayNumber;
-    if (rev.userRevNumber) {
-      const prefix = rev.revisionType === "CPR_REVISION" ? "REV-CPR-" : "REV-IR-";
-      return `${prefix}${rev.userRevNumber}`;
-    }
-    if (rev.revText) {
-      const prefix = rev.revisionType === "CPR_REVISION" ? "REV-CPR-" : "REV-IR-";
-      return `${prefix}${rev.revText}`;
-    }
-    return rev.revNo || "REV";
+    const prefix = rev.revisionType === "CPR_REVISION" ? "REV-CPR-" : "REV-IR-";
+    return `${prefix}${revisionOf(rev)}`;
   };
 
   const getRevTypeClass = (rev) => {
@@ -498,8 +494,6 @@ export default function DCModeTab({ user }) {
   // UI state
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [copyingGroup, setCopyingGroup] = useState("");
-  const [archivingScope, setArchivingScope] = useState("");
   const archiveOperation = useRef("");
   const [toast, setToast] = useState({ show: false, message: "", type: "" });
 
@@ -556,6 +550,12 @@ export default function DCModeTab({ user }) {
     setToast({ show: true, message, type });
     setTimeout(() => setToast({ show: false, message: "", type: "" }), 3000);
   }, []);
+
+  // Copy All / Archive All act on one table: one type, department and project.
+  const { busyKey: groupBusyKey, copyAll, requestArchive, dialog: archiveDialog } = useGroupActions({
+    notify: showToast,
+    onArchived: () => loadAllData(),
+  });
 
   // ==============================
   // Data loading
@@ -799,46 +799,6 @@ export default function DCModeTab({ user }) {
     return data;
   }, [currentData, searchTerm, projectFilter, departmentFilter, statusFilter, typeFilter, sortBy, sortOrder, activeView]);
 
-  const copySection = async (project, type, department = "") => {
-    if (copyingGroup) return;
-    setCopyingGroup(JSON.stringify([project, type, department]));
-    try {
-      const { records = [] } = await copyProjectRequests(API_URL, project, type, department);
-      if (!records.length) throw new Error("No records are available in this section");
-      await copyAllRows(records);
-      showToast(`${records.length} ${type}${department ? ` — ${department}` : ""} rows copied from ${project || "Unassigned"}`);
-    } catch (error) {
-      showToast(error.message || "Copy failed", "error");
-    } finally {
-      setCopyingGroup("");
-    }
-  };
-
-  const handleArchiveProjectRequests = async (project, requestType, department = "") => {
-    if (archiveOperation.current) return;
-    const key = projectRequestArchiveKey(project, requestType, department);
-    archiveOperation.current = key;
-    setArchivingScope(key);
-    setSaving(true);
-    try {
-      const preview = await previewProjectRequestsArchive(API_URL, project, requestType, department);
-      if (!preview.eligibleCount) {
-        showToast(`No active ${requestType} records are eligible for Project ${project}`, "warning");
-        return;
-      }
-      if (!window.confirm(archiveProjectRequestsConfirmation({ project, requestType, department, count: preview.eligibleCount }))) return;
-      const result = await archiveProjectRequests(API_URL, project, requestType, department);
-      showToast(`${result.archivedCount} ${requestType}${department ? ` — ${department}` : ""} ${result.archivedCount === 1 ? "record" : "records"} archived for Project ${project}`, "success");
-      await loadAllData();
-    } catch (error) {
-      showToast(error.message || "Archive operation failed", "error");
-    } finally {
-      archiveOperation.current = "";
-      setArchivingScope("");
-      setSaving(false);
-    }
-  };
-
   // ==============================
   // Action handlers
   // ==============================
@@ -1012,7 +972,7 @@ export default function DCModeTab({ user }) {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `${item.irNo || item.sdNo || "document"}.docx`;
+        a.download = `${documentFileBase(item) || "document"}.docx`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -1201,11 +1161,13 @@ export default function DCModeTab({ user }) {
         setUpdatingIRNumber({ uniqueId: "", irNo: "", newSerial: "", showModal: false });
         await loadAllData();
       } else {
-        throw new Error("Failed to update IR number");
+        // Show the server's reason, for example a serial that is already taken.
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Failed to update IR number");
       }
     } catch (error) {
       console.error("Update IR number error:", error);
-      showToast("Failed to update IR number", "error");
+      showToast(error.message || "Failed to update IR number", "error");
     } finally {
       setSaving(false);
     }
@@ -1227,7 +1189,11 @@ export default function DCModeTab({ user }) {
           {item.requestType && item.requestType !== "IR" && <div className="text-xs text-teal-600">{item.requestType}</div>}
         </td>
         <td className="p-4">
+          <span className="dc-revision font-mono font-bold" title={revisionNumberName(item)}>{revisionLabel(item)}</span>
+        </td>
+        <td className="p-4">
           <div className="max-w-[320px] break-words text-sm font-medium text-gray-800">{displayedDescription(item)}</div>
+          {isRevision ? null : <DocumentReferences item={item} />}
         </td>
         <td className="p-4">
           <div className="flex items-center gap-2">
@@ -1663,16 +1629,23 @@ export default function DCModeTab({ user }) {
             </button>
           </div>
         ) : (
-          <DcProjectSections
-            items={filteredData}
-            columns={["Number", "Description", "Request / location type", "Project", "Department", "User", "Date", "Status", "Actions"]}
-            renderRow={renderItemRow}
-            onCopyAll={copySection}
-            copyingGroup={copyingGroup}
-            onArchiveProjectRequests={activeView === "archive" ? undefined : handleArchiveProjectRequests}
-            archivingScope={archivingScope}
-            loading={loading}
-          />
+          <>
+            <DcGroupedTables
+              items={filteredData}
+             
+              columns={["Number", "Revision", "Description", "Request / location type", "Project", "Department", "User", "Date", "Status", "Actions"]}
+              renderRow={renderItemRow}
+              tableClassName="w-full min-w-[1180px] text-left text-sm"
+              scrollClassName="dc-table-scroll"
+              headerCellClassName="px-4 py-3"
+              allowArchive={activeView !== "archive"}
+              onCopyAll={copyAll}
+              onArchiveAll={requestArchive}
+              busyKey={groupBusyKey}
+              disabled={loading}
+            />
+            {archiveDialog}
+          </>
         )}
 
         {filteredData.length > 0 && (
@@ -1770,7 +1743,25 @@ export default function DCModeTab({ user }) {
               </div>
             </div>
             <div className="p-6 overflow-y-auto flex-1">
-              <pre className="text-sm bg-gray-50 p-4 rounded-lg overflow-auto">{JSON.stringify(selectedItem, null, 2)}</pre>
+              <dl className="mb-6 grid grid-cols-2 gap-x-6 gap-y-3 text-sm md:grid-cols-4">
+                {[
+                  ["Number", selectedItem.irNo || selectedItem.revNo || selectedItem.sdNo || "—"],
+                  [`Revision (${revisionNumberName(selectedItem)})`, revisionLabel(selectedItem)],
+                  ["Type", selectedItem.isRevision ? "Revision" : selectedItem.sdNo ? "Shop Drawing" : String(selectedItem.requestType || "IR").toUpperCase()],
+                  ["Project", selectedItem.project || "—"],
+                  ["Department", selectedItem.department || selectedItem.deptAbbr || "—"],
+                  ["Location", selectedItem.location || selectedItem.floor || "—"],
+                  ["Raised by", selectedItem.user || "—"],
+                  ["Status", selectedItem.isArchived ? "Archived" : selectedItem.isDone ? "Completed" : "Pending"],
+                ].map(([label, value]) => (
+                  <div key={label}><dt className="text-xs font-bold uppercase tracking-wide text-gray-500">{label}</dt><dd className="mt-1 font-semibold text-gray-800 break-words">{value}</dd></div>
+                ))}
+              </dl>
+              {selectedItem.isRevision ? null : <div className="mb-6"><DocumentReferences item={selectedItem} /></div>}
+              <details>
+                <summary className="cursor-pointer text-xs font-bold uppercase tracking-wide text-gray-500">All stored fields</summary>
+                <pre className="mt-2 text-sm bg-gray-50 p-4 rounded-lg overflow-auto">{JSON.stringify(selectedItem, null, 2)}</pre>
+              </details>
             </div>
             <div className="bg-gray-50 p-6 border-t flex justify-end gap-3">
               <button

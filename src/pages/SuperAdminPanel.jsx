@@ -7,6 +7,11 @@ import ProjectsManagementTab from "../components/admin/ProjectsManagementTab";
 import DataManagementTab from "../components/admin/DataManagementTab";
 import DCModeTab from "../components/admin/DCModeTab";
 import { API_URL } from "../config";
+import AppLoading from "../components/AppLoading";
+import "@fontsource-variable/newsreader/opsz.css";
+import "@fontsource-variable/karla/wght.css";
+import "../components/dc/dc-workspace-c.css";
+import "./admin-c.css";
 
 const TABS = [
   { id: "dashboard", label: "Dashboard", description: "Priority work and operational status", component: DashboardTab },
@@ -18,21 +23,17 @@ const TABS = [
 
 function Toast({ toast, onClose }) {
   if (!toast.show) return null;
-  const colors = toast.type === "error"
-    ? "border-red-200 bg-red-50 text-red-800"
-    : toast.type === "warning"
-      ? "border-amber-200 bg-amber-50 text-amber-800"
-      : "border-emerald-200 bg-emerald-50 text-emerald-800";
+  const tone = toast.type === "error" ? "error" : toast.type === "warning" ? "warning" : "success";
   return (
     <div
       role={toast.type === "error" ? "alert" : "status"}
       aria-live={toast.type === "error" ? "assertive" : "polite"}
       aria-atomic="true"
-      className={`fixed right-5 top-5 z-50 flex max-w-sm items-center gap-3 rounded-xl border px-4 py-3 shadow-xl ${colors}`}
+      className={`admin-c__toast admin-c__toast--${tone}`}
     >
-      <span>{toast.type === "error" ? "!" : "✓"}</span>
-      <span className="text-sm font-semibold">{toast.message}</span>
-      <button type="button" onClick={onClose} className="ml-auto opacity-60 hover:opacity-100" aria-label="Close notification">×</button>
+      <span aria-hidden="true">{tone === "error" ? "!" : "✓"}</span>
+      <span className="admin-c__toastmsg">{toast.message}</span>
+      <button type="button" onClick={onClose} aria-label="Close notification">×</button>
     </div>
   );
 }
@@ -90,103 +91,68 @@ export default function SuperAdminPanel({ onLogout }) {
     navigate("/login");
   }
 
-  if (loading) {
-    return (
-      <div className="grid min-h-screen place-items-center bg-slate-950 text-white">
-        <div className="text-center">
-          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-2 border-slate-700 border-t-cyan-400" />
-          <p className="text-sm font-medium text-slate-300">Preparing the admin workspace…</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <AppLoading />;
 
   return (
-    <div className="admin-shell min-h-screen bg-slate-100 text-slate-900">
+    <main className="dwc admin-c admin-shell">
       <Toast toast={toast} onClose={() => setToast({ show: false, message: "", type: "" })} />
 
-      <header className="admin-topbar sticky top-0 z-30 border-b border-slate-800 bg-slate-950 text-white shadow-lg">
-        <div className="admin-topbar__inner mx-auto flex max-w-[1600px] items-center gap-4 px-4 py-3 sm:px-6">
-          <div className="admin-brandmark grid h-10 w-10 place-items-center rounded-xl bg-cyan-400 font-black text-slate-950">C</div>
-          <div className="admin-topbar__title min-w-0">
-            <p className="truncate font-bold tracking-tight">Contech Control Center</p>
-            <p className="text-xs text-slate-400">Administration workspace</p>
-          </div>
-          <div className="ml-auto hidden items-center gap-2 rounded-full border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-300 sm:flex">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
-            SQLite connected
-          </div>
-          <div className="hidden text-right md:block">
-            <p className="text-sm font-semibold">{user?.username}</p>
-            <p className="text-xs text-slate-400">Administrator</p>
-          </div>
-          <button type="button" onClick={() => navigate("/dc/all")} className="admin-dc-view rounded-lg border border-slate-700 px-3 py-2 text-sm font-medium hover:bg-slate-800" aria-label="Open DC view">
-            <span className="admin-dc-view__compact" aria-hidden="true">DC</span>
-            <span className="admin-dc-view__full" aria-hidden="true">DC view</span>
+      <header className="dwc__head">
+        <a className="dwc__brand" href="/admin" aria-label="Contech administration">
+          <svg className="dwc__mark" viewBox="0 0 28 28" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            <path d="M9.5 18.5v-9l9 9v-9" fill="none" stroke="currentColor" strokeWidth="1.8" />
+          </svg>
+          <span>Contech</span>
+        </a>
+
+        <nav className="dwc__nav" aria-label="Admin sections">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              className={`dwc__navlink admin-c__tab ${activeTab === tab.id ? "is-current" : ""}`}
+              aria-current={activeTab === tab.id ? "page" : undefined}
+              onClick={() => selectTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </nav>
+
+        <span className="dwc__user">
+          <span className="dwc__avatar" aria-hidden="true">
+            {String(user?.username || "A").slice(0, 1).toUpperCase()}
+          </span>
+          <span className="dwc__who">
+            <strong>{user?.username}</strong>
+            <small>Administrator</small>
+          </span>
+          <button type="button" className="dwc__logout" onClick={() => navigate("/dc/all")} aria-label="Open DC view">
+            DC view
           </button>
-          <button type="button" onClick={handleLogout} className="admin-logout rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-200">
-            Log out
+          <button type="button" className="dwc__logout" onClick={handleLogout}>
+            Logout
           </button>
-        </div>
+        </span>
       </header>
 
-      <div className="admin-layout mx-auto grid max-w-[1600px] grid-cols-1 gap-6 px-4 py-5 sm:px-6 lg:grid-cols-[250px_minmax(0,1fr)]">
-        <aside className="hidden self-start lg:sticky lg:top-24 lg:block">
-          <nav className="admin-nav rounded-2xl border border-slate-200 bg-white p-3 shadow-sm" aria-label="Admin sections">
-            <p className="px-3 pb-2 pt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Workspace</p>
-            <div className="space-y-1">
-              {TABS.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => selectTab(tab.id)}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition ${
-                    activeTab === tab.id ? "bg-slate-950 text-white shadow-md" : "text-slate-600 hover:bg-slate-100"
-                  }`}
-                >
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold">{tab.label}</span>
-                    <span className="block truncate text-xs text-slate-400">{tab.description}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </nav>
-
-          <div className="admin-system-status mt-4 rounded-2xl p-4">
-            <p className="text-sm font-semibold">System status</p>
-            <p className="mt-2 text-xl font-bold">v{systemInfo?.version || "2.0.0"}</p>
-            <p className="mt-1 text-xs">{systemInfo?.environment || "development"} environment</p>
+      <div className="dwc__shell">
+        <div className="dwc__intro admin-c__intro">
+          <div>
+            <h1 className="dwc__title">{activeItem.label}</h1>
+            <p className="dwc__sub">{activeItem.description}</p>
           </div>
-        </aside>
+          <p className="admin-c__meta">
+            <span className="admin-c__dot" aria-hidden="true" />
+            v{systemInfo?.version || "2.0.0"} · {systemInfo?.environment || "development"} · {systemInfo?.database || "SQLite"}
+          </p>
+        </div>
 
-        <main className="admin-main min-w-0">
-          <nav className="admin-mobile-nav mb-4 flex gap-2 overflow-x-auto rounded-xl border border-slate-200 bg-white p-2 shadow-sm lg:hidden" aria-label="Admin sections">
-            {TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => selectTab(tab.id)}
-                className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold ${activeTab === tab.id ? "bg-slate-950 text-white" : "text-slate-600"}`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </nav>
-
-          <div className="admin-page-heading mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-            <div>
-              <h1 className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{activeItem.label}</h1>
-              <p className="mt-1 text-sm text-slate-500">{activeItem.description}</p>
-            </div>
-            <p className="text-xs text-slate-400">Secure admin session · {systemInfo?.database || "SQLite"}</p>
-          </div>
-
-          <section className="admin-content rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-            <ActiveComponent />
-          </section>
-        </main>
+        <section className="admin-content admin-c__content" aria-label={activeItem.label}>
+          <ActiveComponent />
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

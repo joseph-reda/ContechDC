@@ -3,12 +3,11 @@ import { Navigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 
 export default function ProtectedRoute({ children, allowedRoles = [] }) {
-    const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
+    // Read on every render, so a session ended in another tab or by logout is never shown.
+    const user = JSON.parse(localStorage.getItem("user") || "null");
 
     useEffect(() => {
-        const savedUser = JSON.parse(localStorage.getItem("user") || "null");
-        setUser(savedUser);
         setLoading(false);
     }, []);
 

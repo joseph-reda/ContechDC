@@ -1,733 +1,380 @@
 // src/pages/DCShopDrawingsPage.jsx
-import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+// Document Control · Shop drawings (SD), direction C.
+// Same shell as the IR / CPR / TR workspaces: Type > Project > Department,
+// one table per group, Copy All / Archive All scoped to that one table.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
 import { API_URL } from "../config";
-import { copyAllRows, copyRow } from "../excelClipboardService";
-import { useNotifications } from "../components/Feedback";
+import { copyRow } from "../excelClipboardService";
+import { LoadingIndicator, useNotifications } from "../components/Feedback";
+import DocumentReferences from "../components/dc/DocumentReferences";
+import DcGroupedTables from "../components/dc/DcGroupedTables";
+import DcHeader from "../components/dc/DcHeader";
+import useGroupActions from "../components/dc/useGroupActions";
+import { displayTimestamp, revisionLabel } from "../utils/documentDisplay";
+import "@fontsource-variable/newsreader/opsz.css";
+import "@fontsource-variable/karla/wght.css";
+import "../components/dc/dc-workspace-c.css";
+import "./dc-sd.css";
+
+const DEPARTMENTS = [
+  { value: "ARCH", label: "Architectural" },
+  { value: "Civil", label: "Civil" },
+  { value: "ELECT", label: "Electrical" },
+  { value: "MECH", label: "Mechanical" },
+  { value: "SURV", label: "Survey" },
+];
+
+const STATUS_FILTERS = [
+  { value: "active", label: "Active only" },
+  { value: "pending", label: "Pending" },
+  { value: "completed", label: "Completed" },
+  { value: "archived", label: "Archived" },
+  { value: "all", label: "All records" },
+];
+
+const COLUMNS = ["SD number", "Revision", "Subject", "General type", "Sheets", "Submitted", "Status", "Actions"];
+
+const idOf = (sd) => sd.uniqueId || sd.id;
+
+// Mixed old and new data: the general type of a drawing.
+function generalType(sd) {
+  if (sd.protoTypesText) return sd.protoTypesText;
+  if (Array.isArray(sd.protoTypes) && sd.protoTypes.length) {
+    return sd.protoTypes.map((entry) => `${entry.type}${entry.level ? ` (${entry.level})` : ""}`).join(", ");
+  }
+  return sd.protoType || "—";
+}
+
+function statusOf(sd) {
+  if (sd.isArchived) return { label: "Archived", tone: "archived" };
+  if (sd.isDone) return { label: "Completed", tone: "done" };
+  return { label: "Pending", tone: "pending" };
+}
+
+function Stat({ label, value, tone = "" }) {
+  return (
+    <div className="dsd__stat">
+      <div className={`dsd__statvalue ${tone}`}>{value ?? 0}</div>
+      <div className="dsd__statlabel">{label}</div>
+    </div>
+  );
+}
+
+/** Sheet count that opens the list of sheets (number, title, revision). */
+function SheetsCell({ sd }) {
+  const [open, setOpen] = useState(false);
+  const sheets = Array.isArray(sd.sheets) ? sd.sheets : [];
+  if (!sheets.length) return <span className="dsd__muted">No sheets</span>;
+  return (
+    <div>
+      <button type="button" className="dsd__sheetbtn" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+        {sheets.length} {sheets.length === 1 ? "sheet" : "sheets"}
+        <span aria-hidden="true">{open ? "−" : "+"}</span>
+      </button>
+      {open ? (
+        <ul className="dsd__sheets">
+          {sheets.map((sheet, index) => (
+            <li key={`${sheet.sheetNumber || sheet.sheetTitle || "sheet"}-${index}`}>
+              <strong>{sheet.sheetNumber || sheet.sheetAbbr || `Sheet ${index + 1}`}</strong>
+              <span>{sheet.sheetTitle || "Untitled"}</span>
+              <em>Rev {String(sheet.sheetRevision ?? "0")}</em>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
 
 export default function DCShopDrawingsPage() {
-  const navigate = useNavigate();
-  const { notify: showToast } = useNotifications();
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { notify } = useNotifications();
+  const user = useMemo(() => JSON.parse(localStorage.getItem("user") || "null"), []);
   const [shopDrawings, setShopDrawings] = useState([]);
-  const [filteredSD, setFilteredSD] = useState([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [projectFilter, setProjectFilter] = useState("all");
-  const [deptFilter, setDeptFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("active");
   const [projects, setProjects] = useState([]);
-  const [actionLoading, setActionLoading] = useState(false);
-  const archiveOperation = useRef("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState("");
+  const [filters, setFilters] = useState({ q: "", project: "all", department: "all", status: "active" });
+  const rowLock = useRef(false);
 
-  // التحقق من صلاحية المستخدم
-  useEffect(() => {
-    const storedUser = JSON.parse(localStorage.getItem("user") || "null");
-    if (!storedUser) {
-      navigate("/login");
-      return;
-    }
-    if (storedUser.role !== "dc" && storedUser.role !== "admin") {
-      if (storedUser.role === "engineer") navigate("/engineer");
-      else navigate("/");
-      return;
-    }
-    setUser(storedUser);
-    loadData();
-  }, [navigate]);
+  const loadShopDrawings = useCallback(async () => {
+    const response = await fetch(`${API_URL}/shopdrawings/all`, { credentials: "include" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Shop drawings could not be loaded");
+    setShopDrawings(data.shopdrawings || []);
+  }, []);
 
-  // تحميل البيانات
-  const loadData = async () => {
+  const loadAll = useCallback(async () => {
     setLoading(true);
+    setError("");
     try {
-      await Promise.all([loadShopDrawings(), loadProjects()]);
-    } catch (error) {
-      console.error("Error loading data:", error);
-      showToast("Failed to load data", "error");
+      const projectsRequest = fetch(`${API_URL}/projects`, { credentials: "include" })
+        .then((response) => (response.ok ? response.json() : { projects: {} }))
+        .then((data) => setProjects(Object.keys(data.projects || {}).sort()))
+        .catch(() => {});
+      await Promise.all([loadShopDrawings(), projectsRequest]);
+    } catch (caught) {
+      setError(caught.message || "Shop drawings could not be loaded");
     } finally {
       setLoading(false);
     }
+  }, [loadShopDrawings]);
+
+  useEffect(() => { loadAll(); }, [loadAll]);
+
+  const refreshList = useCallback(() => loadShopDrawings().catch((caught) => notify(caught.message, "error")), [loadShopDrawings, notify]);
+  const { busyKey: groupBusyKey, copyAll, requestArchive, dialog: archiveDialog } = useGroupActions({ notify, onArchived: refreshList });
+
+  const setFilter = (key, value) => setFilters((current) => ({ ...current, [key]: value }));
+
+  const filtered = useMemo(() => {
+    const term = filters.q.trim().toLowerCase();
+    return shopDrawings.filter((sd) => {
+      if (term && ![sd.sdNo, sd.subject, sd.project, sd.user].some((value) => String(value || "").toLowerCase().includes(term))) return false;
+      if (filters.project !== "all" && sd.project !== filters.project) return false;
+      if (filters.department !== "all" && sd.department !== filters.department && sd.deptAbbr !== filters.department) return false;
+      if (filters.status === "active") return !sd.isArchived;
+      if (filters.status === "pending") return !sd.isDone && !sd.isArchived;
+      if (filters.status === "completed") return sd.isDone && !sd.isArchived;
+      if (filters.status === "archived") return Boolean(sd.isArchived);
+      return true;
+    });
+  }, [shopDrawings, filters]);
+
+  const summary = useMemo(() => ({
+    total: shopDrawings.length,
+    pending: shopDrawings.filter((sd) => !sd.isDone && !sd.isArchived).length,
+    completed: shopDrawings.filter((sd) => sd.isDone && !sd.isArchived).length,
+    archived: shopDrawings.filter((sd) => sd.isArchived).length,
+  }), [shopDrawings]);
+
+  const filtersActive = filters.q || filters.project !== "all" || filters.department !== "all" || filters.status !== "active";
+
+  // One record at a time; the buttons of that row wait for it to finish.
+  const runRow = async (sd, task) => {
+    if (rowLock.current) return;
+    rowLock.current = true;
+    setBusy(idOf(sd));
+    try { await task(); } finally { rowLock.current = false; setBusy(""); }
   };
 
-  const loadShopDrawings = async () => {
+  const post = async (path, body, failure) => {
+    const response = await fetch(`${API_URL}${path}`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || failure);
+    return data;
+  };
+
+  const copyOne = (sd) => runRow(sd, async () => {
     try {
-      const res = await fetch(`${API_URL}/shopdrawings/all`);
-      if (res.ok) {
-        const data = await res.json();
-        setShopDrawings(data.shopdrawings || []);
-        setFilteredSD(data.shopdrawings || []);
-      }
-    } catch (error) {
-      console.error("Error loading shop drawings:", error);
-      showToast("Failed to load shop drawings", "error");
+      await copyRow({ ...sd, locationType: generalType(sd) });
+      notify("Copied 1 item — description, location, type and date");
+    } catch (caught) {
+      notify(caught.message || "Copy failed", "error");
     }
-  };
+  });
 
-  const loadProjects = async () => {
+  const downloadWord = (sd) => runRow(sd, async () => {
     try {
-      const res = await fetch(`${API_URL}/projects`);
-      if (res.ok) {
-        const data = await res.json();
-        setProjects(Object.keys(data.projects || {}).sort());
-      }
-    } catch (error) {
-      console.error("Error loading projects:", error);
-    }
-  };
-
-  // فلترة البيانات
-  useEffect(() => {
-    let filtered = [...shopDrawings];
-
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
-      filtered = filtered.filter(
-        (sd) =>
-          sd.sdNo?.toLowerCase().includes(term) ||
-          sd.subject?.toLowerCase().includes(term) ||
-          sd.project?.toLowerCase().includes(term) ||
-          sd.user?.toLowerCase().includes(term),
-      );
-    }
-
-    if (projectFilter !== "all") {
-      filtered = filtered.filter((sd) => sd.project === projectFilter);
-    }
-
-    if (deptFilter !== "all") {
-      filtered = filtered.filter(
-        (sd) => sd.department === deptFilter || sd.deptAbbr === deptFilter,
-      );
-    }
-
-    if (statusFilter !== "all") {
-      if (statusFilter === "active") {
-        filtered = filtered.filter((sd) => !sd.isArchived);
-      } else if (statusFilter === "pending") {
-        filtered = filtered.filter((sd) => !sd.isDone && !sd.isArchived);
-      } else if (statusFilter === "completed") {
-        filtered = filtered.filter((sd) => sd.isDone && !sd.isArchived);
-      } else if (statusFilter === "archived") {
-        filtered = filtered.filter((sd) => sd.isArchived);
-      }
-    }
-
-    setFilteredSD(filtered);
-  }, [searchTerm, projectFilter, deptFilter, statusFilter, shopDrawings]);
-
-  // دالة helper لعرض النوع العام (يتعامل مع البيانات القديمة والجديدة)
-  const getGeneralType = (sd) => {
-    if (sd.protoTypesText) return sd.protoTypesText;
-    if (sd.protoTypes && sd.protoTypes.length > 0) {
-      return sd.protoTypes
-        .map((p) => `${p.type}${p.level ? ` (${p.level})` : ""}`)
-        .join(", ");
-    }
-    if (sd.protoType) return sd.protoType;
-    return "—";
-  };
-
-  // دالة لتنسيق التاريخ مع الساعة والدقيقة
-  const formatDateTime = (dateString) => {
-    if (!dateString) return "—";
-    try {
-      const date = new Date(dateString);
-      return date.toLocaleString("en-GB", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-    } catch {
-      return dateString;
-    }
-  };
-
-  // ===============================
-  // وظائف النسخ
-  // ===============================
-
-  const handleCopy = (sd) => {
-    copyRow({ ...sd, locationType: getGeneralType(sd) })
-      .then(() => showToast("Copied description, location, type and date", "success"))
-      .catch(() => showToast("Failed to copy", "error"));
-  };
-
-  const handleCopyAll = async () => {
-    if (!filteredSD.length) return;
-    try {
-      await copyAllRows(filteredSD.map((sd) => ({ ...sd, locationType: getGeneralType(sd) })));
-      showToast(`${filteredSD.length} matching shop drawings copied`);
-    } catch (error) {
-      showToast(error.message || "Failed to copy shop drawings", "error");
-    }
-  };
-
-  const handleDownloadWord = async (sd) => {
-    try {
-      const res = await fetch(`${API_URL}/shopdrawings/generate-word`, {
+      const response = await fetch(`${API_URL}/shopdrawings/generate-word`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          uniqueId: sd.uniqueId || sd.id,
-          downloadedBy: user?.username || "dc",
-        }),
+        body: JSON.stringify({ uniqueId: idOf(sd), downloadedBy: user?.username || "dc" }),
       });
-
-      if (res.ok) {
-        const blob = await res.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${sd.sdNo || "shopdrawing"}.docx`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
-        showToast("Document downloaded", "success");
-
-        if (!sd.isDone && !sd.isArchived) {
-          await markAsDone(sd);
-        } else {
-          loadShopDrawings();
-        }
-      } else {
-        throw new Error("Failed to generate word document");
+      if (!response.ok) throw new Error("The Word document could not be generated");
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${sd.sdNo || "shopdrawing"}.docx`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
+      notify("Word document downloaded");
+      if (!sd.isDone && !sd.isArchived) {
+        await post("/shopdrawings/mark-done", { uniqueId: idOf(sd), downloadedBy: user?.username }, "Could not mark as done");
       }
-    } catch (error) {
-      console.error("Download error:", error);
-      showToast("Failed to download document", "error");
+      await refreshList();
+    } catch (caught) {
+      notify(caught.message || "Download failed", "error");
     }
+  });
+
+  const archiveOne = (sd) => {
+    if (!window.confirm(`Archive 1 record (${sd.sdNo})?\n\nThe record will be hidden from active lists and remain available in the archive.`)) return;
+    runRow(sd, async () => {
+      try {
+        await post("/archive", { uniqueId: idOf(sd), collection: "shopdrawings" }, "Archive failed");
+        notify("Record moved to archive");
+        await refreshList();
+      } catch (caught) { notify(caught.message, "error"); }
+    });
   };
 
-  const markAsDone = async (sd) => {
-    setActionLoading(true);
+  const restoreOne = (sd) => {
+    if (!window.confirm(`Restore ${sd.sdNo} to the active list?`)) return;
+    runRow(sd, async () => {
+      try {
+        await post("/unarchive", { uniqueId: idOf(sd), collection: "shopdrawings" }, "Restore failed");
+        notify("Record restored");
+        await refreshList();
+      } catch (caught) { notify(caught.message, "error"); }
+    });
+  };
+
+  const deleteOne = (sd) => {
+    if (!window.confirm(`Permanently delete ${sd.sdNo}?\nThis cannot be undone.`)) return;
+    runRow(sd, async () => {
+      try {
+        await post("/shopdrawings/delete", { uniqueId: idOf(sd) }, "Delete failed");
+        notify("Record deleted");
+        await refreshList();
+      } catch (caught) { notify(caught.message, "error"); }
+    });
+  };
+
+  const setAction = (sd, action) => runRow(sd, async () => {
     try {
-      const res = await fetch(`${API_URL}/shopdrawings/mark-done`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          uniqueId: sd.uniqueId || sd.id,
-          downloadedBy: user?.username,
-        }),
-      });
-      if (res.ok) {
-        showToast("Marked as done", "success");
-        await loadShopDrawings();
-      } else {
-        throw new Error("Failed to mark as done");
-      }
-    } catch (error) {
-      console.error("Mark done error:", error);
-      showToast("Failed to mark as done", "error");
-    } finally {
-      setActionLoading(false);
-    }
-  };
+      await post("/update-action", { uniqueId: idOf(sd), collection: "shopdrawings", action, updatedBy: user?.username }, "Action could not be saved");
+      notify(`Action set to ${action}`);
+      await refreshList();
+    } catch (caught) { notify(caught.message, "error"); }
+  });
 
-  const handleArchive = async (sd) => {
-    if (archiveOperation.current || !window.confirm(`Archive 1 record (${sd.sdNo})?\n\nThe record will be hidden from active lists and remain available in the archive.`)) return;
-    archiveOperation.current = `record:${sd.uniqueId || sd.id}`;
-    setActionLoading(true);
-    try {
-      const res = await fetch(`${API_URL}/archive`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          uniqueId: sd.uniqueId || sd.id,
-          collection: "shopdrawings",
-        }),
-      });
-      if (res.ok) {
-        showToast("Archived successfully", "success");
-        await loadShopDrawings();
-      } else {
-        throw new Error("Archive failed");
-      }
-    } catch (error) {
-      console.error("Archive error:", error);
-      showToast("Archive failed", "error");
-    } finally {
-      archiveOperation.current = "";
-      setActionLoading(false);
-    }
-  };
-
-  const handleUnarchive = async (sd) => {
-    if (!window.confirm(`Restore ${sd.sdNo}?`)) return;
-    setActionLoading(true);
-    try {
-      const res = await fetch(`${API_URL}/unarchive`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          uniqueId: sd.uniqueId || sd.id,
-          collection: "shopdrawings",
-        }),
-      });
-      if (res.ok) {
-        showToast("Restored successfully", "success");
-        await loadShopDrawings();
-      } else {
-        throw new Error("Restore failed");
-      }
-    } catch (error) {
-      console.error("Unarchive error:", error);
-      showToast("Restore failed", "error");
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleDelete = async (sd) => {
-    if (
-      !window.confirm(`Permanently delete ${sd.sdNo}?\nThis cannot be undone.`)
-    )
-      return;
-    setActionLoading(true);
-    try {
-      const res = await fetch(`${API_URL}/shopdrawings/delete`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          uniqueId: sd.uniqueId || sd.id,
-        }),
-      });
-      if (res.ok) {
-        showToast("Deleted successfully", "success");
-        await loadShopDrawings();
-      } else {
-        throw new Error("Delete failed");
-      }
-    } catch (error) {
-      console.error("Delete error:", error);
-      showToast("Delete failed", "error");
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleUpdateAction = async (sd, newAction) => {
-    setActionLoading(true);
-    try {
-      const res = await fetch(`${API_URL}/update-action`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          uniqueId: sd.uniqueId || sd.id,
-          collection: "shopdrawings",
-          action: newAction,
-          updatedBy: user?.username,
-        }),
-      });
-      if (res.ok) {
-        showToast(`Action updated to ${newAction}`, "success");
-        await loadShopDrawings();
-      } else {
-        throw new Error("Update action failed");
-      }
-    } catch (error) {
-      console.error("Update action error:", error);
-      showToast("Failed to update action", "error");
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const departments = [
-    { value: "ARCH", label: "Architectural" },
-    { value: "Civil", label: "Civil" },
-    { value: "ELECT", label: "Electrical" },
-    { value: "MECH", label: "Mechanical" },
-    { value: "SURV", label: "Survey" },
-  ];
-
-  const getStatusInfo = (sd) => {
-    if (sd.isArchived)
-      return {
-        label: "Archived",
-        color: "bg-gray-100 text-gray-800",
-        icon: "🗄️",
-      };
-    if (sd.isDone)
-      return {
-        label: "Completed",
-        color: "bg-green-100 text-green-800",
-        icon: "✅",
-      };
-    return {
-      label: "Pending",
-      color: "bg-amber-100 text-amber-800",
-      icon: "⏳",
-    };
-  };
-
-  if (loading) {
+  const renderRow = (sd) => {
+    const id = idOf(sd);
+    const status = statusOf(sd);
+    const isBusy = busy === id;
+    const submitted = displayTimestamp(sd.sentAt || sd.createdAt);
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mb-4"></div>
-          <p className="text-gray-600">Loading shop drawings...</p>
-        </div>
-      </div>
+      <tr key={id}>
+        <td className="px-4 py-4"><span className="dsd__number">{sd.sdNo || "—"}</span></td>
+        <td className="px-4 py-4"><span className="dc-revision" title="Revision of the sheets">{revisionLabel(sd)}</span></td>
+        <td className="px-4 py-4 dsd__subject">{sd.subject || <span className="dsd__muted">No subject</span>}<DocumentReferences item={sd} /></td>
+        <td className="px-4 py-4">{generalType(sd)}</td>
+        <td className="px-4 py-4"><SheetsCell sd={sd} /></td>
+        <td className="px-4 py-4">
+          <div>{sd.user || "—"}</div>
+          <div className="dsd__muted">{submitted.date}</div>
+          {submitted.time ? <div className="dc-record-time">{submitted.time}</div> : null}
+        </td>
+        <td className="px-4 py-4"><span className={`dsd__status dsd__status--${status.tone}`}>{status.label}</span></td>
+        <td className="px-4 py-4">
+          <div className="dc-row-actions">
+            <button type="button" className="dsd__primary" disabled={isBusy} onClick={() => downloadWord(sd)}>Word</button>
+            <button type="button" disabled={isBusy} onClick={() => copyOne(sd)}>Copy</button>
+            {sd.isArchived
+              ? <button type="button" disabled={isBusy} onClick={() => restoreOne(sd)}>Restore</button>
+              : <button type="button" className="dsd__warn" disabled={isBusy} onClick={() => archiveOne(sd)}>Archive</button>}
+            <button type="button" className="dsd__danger" disabled={isBusy} onClick={() => deleteOne(sd)}>Delete</button>
+            {!sd.isArchived ? (
+              <label className="dsd__action">
+                <span className="dsd__sr">Action for {sd.sdNo}</span>
+                <select disabled={isBusy} value={sd.action || ""} onChange={(event) => setAction(sd, event.target.value)}>
+                  <option value="" disabled>Action</option>
+                  {["A", "B", "C", "D"].map((option) => <option key={option} value={option}>{option}</option>)}
+                </select>
+              </label>
+            ) : null}
+          </div>
+        </td>
+      </tr>
     );
-  }
+  };
 
   return (
-    <main className="shop-drawings-workspace dc-workspace min-h-screen px-4 py-7 lg:px-8">
-      <div className="max-w-[1536px] mx-auto">
-        {/* Header */}
-        <header className="shop-drawings-header flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900 tracking-tight mb-2">
-              Shop drawings
-            </h1>
-            <p className="text-gray-600">
-              View, download, archive, and manage all shop drawing requests
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <button onClick={handleCopyAll} disabled={!filteredSD.length || actionLoading} className="px-4 py-2 border border-purple-200 bg-white text-purple-800 rounded-lg font-medium disabled:opacity-50">Copy all matching</button>
-            <button
-              onClick={loadData}
-              disabled={actionLoading}
-              className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium flex items-center gap-2"
-            >
-              <span className={actionLoading ? "animate-spin" : ""}>🔄</span>
-              Refresh
-            </button>
-            <div className="bg-purple-100 text-purple-800 px-3 py-1 rounded-lg">
-              Total: {shopDrawings.length}
-            </div>
-          </div>
-        </header>
+    <main className="dwc dsd">
+      <DcHeader current="sd" />
 
-        {/* Filters */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 mb-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div>
-              <label className="block text-sm text-gray-600 mb-1">
-                🔍 Search
-              </label>
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search by number, subject, project..."
-                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
-              />
-            </div>
-            <div>
-              <label className="block text-sm text-gray-600 mb-1">
-                📁 Project
-              </label>
-              <select
-                value={projectFilter}
-                onChange={(e) => setProjectFilter(e.target.value)}
-                className="w-full px-3 py-2 border rounded-lg"
-              >
-                <option value="all">All Projects</option>
-                {projects.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm text-gray-600 mb-1">
-                🏗️ Department
-              </label>
-              <select
-                value={deptFilter}
-                onChange={(e) => setDeptFilter(e.target.value)}
-                className="w-full px-3 py-2 border rounded-lg"
-              >
-                <option value="all">All Departments</option>
-                {departments.map((d) => (
-                  <option key={d.value} value={d.value}>
-                    {d.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm text-gray-600 mb-1">
-                📊 Status
-              </label>
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full px-3 py-2 border rounded-lg"
-              >
-                <option value="active">Active only</option>
-                <option value="pending">Pending</option>
-                <option value="completed">Completed</option>
-                <option value="archived">Archived</option>
-                <option value="all">All records</option>
-              </select>
-            </div>
-          </div>
-          {(searchTerm ||
-            projectFilter !== "all" ||
-            deptFilter !== "all" ||
-            statusFilter !== "all") && (
-            <div className="mt-4 pt-4 border-t border-gray-200 flex flex-wrap gap-2">
-              <span className="text-sm text-gray-600">Active filters:</span>
-              {searchTerm && (
-                <span className="px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full">
-                  Search: {searchTerm}{" "}
-                  <button type="button" onClick={() => setSearchTerm("")} aria-label={`Clear search filter: ${searchTerm}`}>×</button>
-                </span>
-              )}
-              {projectFilter !== "all" && (
-                <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">
-                  Project: {projectFilter}{" "}
-                  <button type="button" onClick={() => setProjectFilter("all")} aria-label={`Clear project filter: ${projectFilter}`}>×</button>
-                </span>
-              )}
-              {deptFilter !== "all" && (
-                <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">
-                  Dept: {deptFilter}{" "}
-                  <button type="button" onClick={() => setDeptFilter("all")} aria-label={`Clear department filter: ${deptFilter}`}>×</button>
-                </span>
-              )}
-              {statusFilter !== "all" && (
-                <span className="px-2 py-1 bg-amber-100 text-amber-800 text-xs rounded-full">
-                  Status: {statusFilter}{" "}
-                  <button type="button" onClick={() => setStatusFilter("active")} aria-label={`Clear status filter: ${statusFilter}`}>×</button>
-                </span>
-              )}
-              <button
-                onClick={() => {
-                  setSearchTerm("");
-                  setProjectFilter("all");
-                  setDeptFilter("all");
-                  setStatusFilter("active");
-                }}
-                className="text-sm text-purple-600 hover:text-purple-800"
-              >
-                Clear All
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Statistics Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
-          <div className="bg-white border border-gray-200 rounded-xl p-4">
-            <div className="text-2xl font-bold text-gray-800">
-              {shopDrawings.length}
-            </div>
-            <div className="text-sm text-gray-600">Total</div>
-          </div>
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
-            <div className="text-2xl font-bold text-amber-800">
-              {shopDrawings.filter((sd) => !sd.isDone && !sd.isArchived).length}
-            </div>
-            <div className="text-sm text-amber-600">Pending</div>
-          </div>
-          <div className="bg-green-50 border border-green-200 rounded-xl p-4">
-            <div className="text-2xl font-bold text-green-800">
-              {shopDrawings.filter((sd) => sd.isDone && !sd.isArchived).length}
-            </div>
-            <div className="text-sm text-green-600">Completed</div>
-          </div>
-          <div className="bg-gray-50 border border-gray-200 rounded-xl p-4">
-            <div className="text-2xl font-bold text-gray-800">
-              {shopDrawings.filter((sd) => sd.isArchived).length}
-            </div>
-            <div className="text-sm text-gray-600">Archived</div>
+      <div className="dwc__shell">
+        <div className="dwc__intro">
+          <h1 className="dwc__title">Shop drawings</h1>
+          <p className="dwc__sub">One table per project and department. Copy All and Archive All act on one table at a time.</p>
+          <div className="dwc__toolbar">
+            <button type="button" className="dwc__action" onClick={loadAll} disabled={loading || Boolean(groupBusyKey)}>Refresh</button>
           </div>
         </div>
 
-        {/* Shop Drawings Table */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-          {filteredSD.length === 0 ? (
-            <div className="p-12 text-center">
-              <div className="text-gray-400 text-6xl mb-4">📭</div>
-              <h3 className="text-xl font-semibold text-gray-700 mb-2">
-                No shop drawings found
-              </h3>
-              <button
-                onClick={loadData}
-                className="px-4 py-2 bg-purple-600 text-white rounded-lg"
-              >
-                Refresh
-              </button>
+        <section className="dsd__stats" aria-label="Summary">
+          <Stat label="Total" value={summary.total} />
+          <Stat label="Pending" value={summary.pending} tone="dsd__tone--pending" />
+          <Stat label="Completed" value={summary.completed} tone="dsd__tone--done" />
+          <Stat label="Archived" value={summary.archived} />
+        </section>
+
+        <section className="dsd__panel" aria-label="Shop drawing register">
+          <div className="dsd__filters">
+            <label className="dsd__field dsd__field--wide">
+              <span>Search</span>
+              <input type="search" value={filters.q} onChange={(event) => setFilter("q", event.target.value)} placeholder="Number, subject, project or person" />
+            </label>
+            <label className="dsd__field">
+              <span>Project</span>
+              <select value={filters.project} onChange={(event) => setFilter("project", event.target.value)}>
+                <option value="all">All projects</option>
+                {projects.map((project) => <option key={project} value={project}>{project}</option>)}
+              </select>
+            </label>
+            <label className="dsd__field">
+              <span>Department</span>
+              <select value={filters.department} onChange={(event) => setFilter("department", event.target.value)}>
+                <option value="all">All departments</option>
+                {DEPARTMENTS.map((department) => <option key={department.value} value={department.value}>{department.label}</option>)}
+              </select>
+            </label>
+            <label className="dsd__field">
+              <span>Status</span>
+              <select value={filters.status} onChange={(event) => setFilter("status", event.target.value)}>
+                {STATUS_FILTERS.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
+              </select>
+            </label>
+            <button type="button" className="dsd__clear" disabled={!filtersActive} onClick={() => setFilters({ q: "", project: "all", department: "all", status: "active" })}>Reset filters</button>
+          </div>
+
+          {error ? (
+            <div className="dsd__notice dsd__notice--error" role="alert">
+              <p>{error}</p>
+              <button type="button" onClick={loadAll}>Try again</button>
             </div>
+          ) : null}
+
+          {loading && shopDrawings.length === 0 ? (
+            <div className="dsd__loading" aria-busy="true"><LoadingIndicator label="Loading shop drawings…" /></div>
           ) : (
-            <div className="dc-table-scroll">
-              <table className="w-full min-w-[1180px] text-sm">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="p-4 text-left font-semibold text-sm">
-                      SD No.
-                    </th>
-                    <th className="p-4 text-left font-semibold text-sm">
-                      Project
-                    </th>
-                    <th className="p-4 text-left font-semibold text-sm">
-                      Dept
-                    </th>
-                    <th className="p-4 text-left font-semibold text-sm">
-                      Subject
-                    </th>
-                    <th className="p-4 text-left font-semibold text-sm">
-                      Type (General)
-                    </th>
-                    <th className="p-4 text-left font-semibold text-sm">
-                      Sheets
-                    </th>
-                    <th className="p-4 text-left font-semibold text-sm">
-                      User
-                    </th>
-                    <th className="p-4 text-left font-semibold text-sm">
-                      Date
-                    </th>
-                    <th className="p-4 text-left font-semibold text-sm">
-                      Status
-                    </th>
-                    <th className="p-4 text-left font-semibold text-sm">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredSD.map((sd) => {
-                    const status = getStatusInfo(sd);
-                    return (
-                      <tr key={sd.id} className="border-b hover:bg-gray-50">
-                        <td className="p-4 font-mono font-bold text-sm">
-                          {sd.sdNo}
-                        </td>
-                        <td className="p-4 text-sm">{sd.project}</td>
-                        <td className="p-4">
-                          <span
-                            className={`px-2 py-1 rounded-full text-xs ${
-                              sd.deptAbbr === "ARCH"
-                                ? "bg-blue-100 text-blue-800"
-                                : sd.deptAbbr === "ST"
-                                  ? "bg-green-100 text-green-800"
-                                  : sd.deptAbbr === "ELECT"
-                                    ? "bg-purple-100 text-purple-800"
-                                    : sd.deptAbbr === "MECH"
-                                      ? "bg-amber-100 text-amber-800"
-                                      : "bg-indigo-100 text-indigo-800"
-                            }`}
-                          >
-                            {sd.deptAbbr}
-                          </span>
-                        </td>
-                        <td className="p-4 max-w-xs truncate text-sm">
-                          {sd.subject}
-                        </td>
-                        <td className="p-4 text-sm">{getGeneralType(sd)}</td>
-                        <td className="p-4 text-sm">
-                          {sd.sheets?.length || 0}
-                        </td>
-                        <td className="p-4 text-sm">{sd.user}</td>
-                        <td className="p-4 text-sm">
-                          {formatDateTime(sd.sentAt || sd.createdAt)}
-                        </td>
-                        <td className="p-4">
-                          <span
-                            className={`px-2 py-1 rounded-full text-xs font-medium ${status.color}`}
-                          >
-                            {status.icon} {status.label}
-                          </span>
-                        </td>
-                        <td className="p-4">
-                          <div className="flex flex-wrap gap-1">
-                            {/* زر تنزيل Word */}
-                            <button
-                              onClick={() => handleDownloadWord(sd)}
-                              disabled={actionLoading}
-                              className="p-2 bg-green-100 hover:bg-green-200 text-green-700 rounded-md transition-colors shadow-sm"
-                              title="Download Word"
-                            >
-                            Download
-                            </button>
-                            {/* زر نسخ بيانات Excel (التفاصيل الكاملة) */}
-                            <button
-                              onClick={() => handleCopy(sd)}
-                              disabled={actionLoading}
-                              className="p-2 bg-orange-100 hover:bg-orange-200 text-orange-700 rounded-md transition-colors shadow-sm"
-                              title="Copy description, location, type and date"
-                            >
-                            EXCEL
-                            </button>
-                            {/* زر نسخ بيانات Word (جدول بسيط) */}
-                            <button
-                              onClick={() => handleCopy(sd)}
-                              disabled={actionLoading}
-                              className="p-2 bg-purple-100 hover:bg-purple-200 text-purple-700 rounded-md transition-colors shadow-sm"
-                              title="Copy description, location, type and date"
-                            >
-                              Word
-                            </button>
-                            {!sd.isArchived ? (
-                              <button
-                                onClick={() => handleArchive(sd)}
-                                disabled={actionLoading}
-                                className="p-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md transition-colors shadow-sm"
-                                title="Archive"
-                              >
-                              Archive
-                              </button>
-                            ) : (
-                              <button
-                                onClick={() => handleUnarchive(sd)}
-                                disabled={actionLoading}
-                                className="p-2 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-md transition-colors shadow-sm"
-                                title="Restore"
-                              >
-                                ↩️Restore
-                              </button>
-                            )}
-                            <button
-                              onClick={() => handleDelete(sd)}
-                              disabled={actionLoading}
-                              className="p-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-md transition-colors shadow-sm"
-                              title="Delete"
-                            >
-                              🗑️Delete
-                            </button>
-                            {!sd.isArchived && (
-                              <select
-                                onChange={(e) =>
-                                  handleUpdateAction(sd, e.target.value)
-                                }
-                                defaultValue=""
-                                className="text-xs border rounded p-1 bg-gray-50 hover:bg-gray-100"
-                              >
-                                <option value="" disabled>
-                                  Action
-                                </option>
-                                <option value="A">A</option>
-                                <option value="B">B</option>
-                                <option value="C">C</option>
-                                <option value="D">D</option>
-                              </select>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <DcGroupedTables
+              items={filtered}
+              columns={COLUMNS}
+              renderRow={renderRow}
+              tableClassName="w-full min-w-[1100px] text-left text-sm"
+              scrollClassName="dc-table-scroll"
+              headerCellClassName="px-4 py-3"
+              allowArchive={filters.status !== "archived"}
+              onCopyAll={copyAll}
+              onArchiveAll={requestArchive}
+              busyKey={groupBusyKey}
+              disabled={loading}
+            />
           )}
-          {filteredSD.length > 0 && (
-            <div className="bg-gray-50 px-4 py-3 border-t">
-              <div className="text-sm text-gray-600">
-                Showing {filteredSD.length} of {shopDrawings.length} items
-              </div>
+
+          {!loading && !error && filtered.length === 0 ? (
+            <div className="dsd__empty">
+              <h2>{shopDrawings.length ? "No shop drawings match these filters" : "No shop drawings yet"}</h2>
+              <p>{shopDrawings.length ? "Loosen a filter, or reset them all." : "Requests raised by engineers appear here, grouped by project and department."}</p>
+              {filtersActive ? <button type="button" onClick={() => setFilters({ q: "", project: "all", department: "all", status: "active" })}>Reset filters</button> : null}
             </div>
-          )}
-        </div>
+          ) : null}
+
+          <p className="dsd__foot">{filtered.length} of {shopDrawings.length} {shopDrawings.length === 1 ? "record" : "records"} · sorted by serial number inside each table</p>
+        </section>
+        {archiveDialog}
       </div>
     </main>
   );

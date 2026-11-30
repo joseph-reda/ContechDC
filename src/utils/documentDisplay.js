@@ -11,6 +11,32 @@ function uniqueValues(...sources) {
     });
 }
 
+import { revisionOf } from "./documentNumber.js";
+
+/**
+ * The revision to show for a record: its own "IR Revision Number". Shop drawings
+ * keep a revision per sheet (typed on the sheet), so they list those values.
+ * Never the serial number.
+ */
+export function revisionLabel(item) {
+  if (item?.sdNo || Array.isArray(item?.sheets)) {
+    const values = [...new Set((item.sheets || []).map((sheet) => String(sheet?.sheetRevision ?? "").trim()).filter(Boolean))];
+    return values.length ? values.join(" · ") : "—";
+  }
+  return String(revisionOf(item));
+}
+
+/**
+ * The name of the revision field a record's own form uses: "IR Revision Number",
+ * "CPR Revision Number" or "TR Revision Number". Revision submissions follow the
+ * type of the document they revise.
+ */
+export function revisionNumberName(item) {
+  if (item?.sdNo) return "Sheet revision";
+  const type = String(item?.isRevision ? (item.parentRequestType || "IR") : (item?.requestType || (item?.isCPR ? "CPR" : "IR"))).toUpperCase();
+  return `${["IR", "CPR", "TR"].includes(type) ? type : "IR"} Revision Number`;
+}
+
 export function documentReferences(item) {
   return {
     irAttach: uniqueValues(item.tags?.engineer, item.irAttach, item.irAttatch),

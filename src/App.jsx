@@ -5,6 +5,9 @@ import { API_URL } from "./config.js";
 // Components
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import { FeedbackProvider } from "./components/Feedback.jsx";
+import AppLoading from "./components/AppLoading.jsx";
+import { RouteTransitionProvider } from "./components/RouteTransition.jsx";
+import { logout as endSession } from "./utils/session";
 
 // Pages
 const LoginPage = lazy(() => import("./pages/LoginPage.jsx"));
@@ -22,6 +25,20 @@ const DcTrPage = lazy(() => import("./pages/DcTrPage.jsx"));
 // NEW: Super Admin Panel (Replaces old admin pages)
 const SuperAdminPanel = lazy(() => import("./pages/SuperAdminPanel.jsx"));
 
+// Sign-in design directions and the unified records / reports screens
+const LoginDesignIndex = lazy(() => import("./pages/login-variants/LoginDesignIndex.jsx"));
+const LoginVariantA = lazy(() => import("./pages/login-variants/LoginVariantA.jsx"));
+const LoginVariantB = lazy(() => import("./pages/login-variants/LoginVariantB.jsx"));
+const LoginVariantC = lazy(() => import("./pages/login-variants/LoginVariantC.jsx"));
+const LoginVariantD = lazy(() => import("./pages/login-variants/LoginVariantD.jsx"));
+const EngineerDirectionB = lazy(() => import("./pages/login-variants/EngineerDirectionB.jsx"));
+const EngineerDirectionC = lazy(() => import("./pages/login-variants/EngineerDirectionC.jsx"));
+const RecordsWorkspace = lazy(() => import("./records/records-workspace.jsx"));
+const ReportsPage = lazy(() => import("./records/reports-page.jsx"));
+const AdminConceptA = lazy(() => import("./pages/admin-concepts/AdminConceptA.jsx"));
+const AdminConceptB = lazy(() => import("./pages/admin-concepts/AdminConceptB.jsx"));
+const AdminConceptC = lazy(() => import("./pages/admin-concepts/AdminConceptC.jsx"));
+
 // OLD ADMIN PAGES (Kept for reference/backup - remove from imports if not needed)
 // import AdminDashboard from "./pages/AdminDashboard.jsx";
 // import ProjectsAdmin from "./pages/ProjectsAdmin.jsx";
@@ -30,20 +47,6 @@ const SuperAdminPanel = lazy(() => import("./pages/SuperAdminPanel.jsx"));
 
 // Components
 import Navbar from "./components/Navbar.jsx";
-
-function AppLoading() {
-    return (
-        <div className="app-loading-screen">
-            <div className="app-loading-card" role="status" aria-live="polite">
-                <span className="app-loading-mark" aria-hidden="true">C</span>
-                <div>
-                    <p>Preparing your workspace</p>
-                    <span>Checking your secure local session…</span>
-                </div>
-            </div>
-        </div>
-    );
-}
 
 export default function App() {
     const location = useLocation();
@@ -81,10 +84,18 @@ export default function App() {
 
     // Handle logout
     const handleLogout = () => {
-        fetch(`${API_URL}/logout`, { method: "POST", credentials: "include" }).catch(() => {});
-        localStorage.removeItem("user");
         setUser(null);
+        endSession();
     };
+
+    // Pages that ship their own header (direction C): the app Navbar is hidden
+    // there so the screen does not show two navigations.
+    const chromelessRoutes = ["/engineer", "/dc/all", "/dc/ir", "/dc/cpr", "/dc/tr", "/dc/revision", "/dc/shopdrawings", "/dc-archive", "/dc/reports", "/engineer-records", "/engineer/reports"];
+    const useOwnChrome = chromelessRoutes.includes(location.pathname) || location.pathname.startsWith("/design");
+
+    // The administration screen ships its own direction C header, also when it
+    // is served from "/".
+    const adminOwnChrome = user?.role === "admin" && location.pathname === "/";
 
     // Handle login
     const handleLogin = (userData) => {
@@ -93,9 +104,10 @@ export default function App() {
     };
 
     return (
+        <RouteTransitionProvider>
         <FeedbackProvider>
             {/* Navbar - Show only when user is logged in and not on login page */}
-            {user && !["/admin", "/login"].includes(location.pathname) && <Navbar user={user} onLogout={handleLogout} />}
+            {user && !["/admin", "/login"].includes(location.pathname) && !useOwnChrome && !adminOwnChrome && <Navbar user={user} onLogout={handleLogout} />}
 
             <Suspense fallback={<AppLoading />}>
             <Routes>
@@ -104,8 +116,27 @@ export default function App() {
                 ============================= */}
                 <Route
                     path="/login"
-                    element={<LoginPage setUser={handleLogin} />}
+                    element={<LoginVariantC />}
                 />
+
+                {/* ============================
+                    SIGN-IN DESIGN DIRECTIONS — REVIEW ROUTES
+                    Public previews: /design, /design/a…d, and the records screens
+                ============================= */}
+                <Route path="/design" element={<LoginDesignIndex />} />
+                <Route path="/design/a" element={<LoginVariantA />} />
+                <Route path="/design/b" element={<LoginVariantB />} />
+                <Route path="/design/c" element={<LoginVariantC />} />
+                <Route path="/design/d" element={<LoginVariantD />} />
+                <Route path="/design/b/engineer" element={<EngineerDirectionB />} />
+                <Route path="/design/c/engineer" element={<EngineerDirectionC />} />
+                <Route path="/design/c/records" element={<ProtectedRoute allowedRoles={["engineer", "head"]}><RecordsWorkspace mode="mine" /></ProtectedRoute>} />
+                <Route path="/design/c/queue" element={<ProtectedRoute allowedRoles={["dc", "admin"]}><RecordsWorkspace mode="queue" /></ProtectedRoute>} />
+                <Route path="/design/c/archive" element={<ProtectedRoute allowedRoles={["dc", "admin"]}><RecordsWorkspace mode="archive" /></ProtectedRoute>} />
+                <Route path="/design/c/reports" element={<ProtectedRoute allowedRoles={["dc", "admin", "engineer", "head"]}><ReportsPage /></ProtectedRoute>} />
+                <Route path="/design/admin/a" element={<AdminConceptA />} />
+                <Route path="/design/admin/b" element={<AdminConceptB />} />
+                <Route path="/design/admin/c" element={<AdminConceptC />} />
 
                 {/* ============================
                     SUPER ADMIN PANEL - NEW SYSTEM (Replaces all old admin routes)
@@ -186,7 +217,7 @@ export default function App() {
                     path="/engineer-records"
                     element={
                         <ProtectedRoute allowedRoles={["engineer", "head"]}>
-                            <EngineerRecords />
+                            <RecordsWorkspace mode="mine" />
                         </ProtectedRoute>
                     }
                 />
@@ -195,7 +226,7 @@ export default function App() {
                     path="/engineer/reports"
                     element={
                         <ProtectedRoute allowedRoles={["engineer", "head"]}>
-                            <EngineerReportsPage />
+                            <ReportsPage />
                         </ProtectedRoute>
                     }
                 />
@@ -222,7 +253,7 @@ export default function App() {
                 />
 
                 <Route path="/dc/ir" element={<ProtectedRoute allowedRoles={["dc", "admin"]}><DcIrPage /></ProtectedRoute>} />
-                <Route path="/dc/all" element={<ProtectedRoute allowedRoles={["dc", "admin"]}><DcAllPage /></ProtectedRoute>} />
+                <Route path="/dc/all" element={<ProtectedRoute allowedRoles={["dc", "admin"]}><RecordsWorkspace mode="queue" /></ProtectedRoute>} />
 
                 <Route
                     path="/dc/cpr"
@@ -242,11 +273,13 @@ export default function App() {
                     }
                 />
 
+                <Route path="/dc/revision" element={<ProtectedRoute allowedRoles={["dc", "admin"]}><RecordsWorkspace mode="revision" /></ProtectedRoute>} />
+
                 <Route
                     path="/dc/reports"
                     element={
                         <ProtectedRoute allowedRoles={["dc", "admin"]}>
-                            <DcReportsPage />
+                            <ReportsPage />
                         </ProtectedRoute>
                     }
                 />
@@ -255,7 +288,7 @@ export default function App() {
                     path="/dc-archive"
                     element={
                         <ProtectedRoute allowedRoles={["dc", "admin"]}>
-                            <DcArchive />
+                            <RecordsWorkspace mode="archive" />
                         </ProtectedRoute>
                     }
                 />
@@ -306,5 +339,6 @@ export default function App() {
             </Routes>
             </Suspense>
         </FeedbackProvider>
+        </RouteTransitionProvider>
     );
 }

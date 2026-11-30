@@ -1,0 +1,143 @@
+/* Route-change screen — direction C. */
+
+.dcl {
+  --dcl-sand: #e6dac6;
+  --dcl-forest: #24382c;
+  --dcl-muted: #5b5344;
+  --dcl-line: #cbba9e;
+  --dcl-ochre: #a96a1c;
+
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: var(--dcl-sand);
+  color: var(--dcl-forest);
+  font-family: "Karla Variable", "Segoe UI", sans-serif;
+}
+
+.dcl__stage {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+.dcl__mark {
+  width: 62px;
+  height: 62px;
+  margin-bottom: 1.4rem;
+  color: var(--dcl-forest);
+}
+
+.dcl__frame {
+  stroke-dasharray: 224;
+  stroke-dashoffset: 224;
+  animation: dcl-draw 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.dcl__path {
+  stroke-dasharray: 62;
+  stroke-dashoffset: 62;
+  animation: dcl-draw 700ms 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.dcl__title {
+  margin: 0;
+  font-family: "Newsreader Variable", Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  letter-spacing: -0.02em;
+  animation: dcl-rise 700ms 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dcl__sub {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  color: var(--dcl-muted);
+  animation: dcl-rise 700ms 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dcl__rail {
+  position: relative;
+  display: block;
+  width: min(240px, 60vw);
+  height: 1px;
+  margin-top: 1.6rem;
+  background: var(--dcl-line);
+  overflow: hidden;
+}
+
+.dcl__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: var(--dcl-forest);
+  animation: dcl-sweep 1500ms cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+/* Held on route changes: the same screen, played faster to fit the short delay. */
+.dcl--quick {
+  animation: dcl-fade 90ms ease-out both;
+}
+
+.dcl--quick .dcl__frame {
+  animation-duration: 240ms;
+}
+
+.dcl--quick .dcl__path {
+  animation-duration: 200ms;
+  animation-delay: 60ms;
+}
+
+.dcl--quick .dcl__title,
+.dcl--quick .dcl__sub {
+  animation-duration: 220ms;
+  animation-delay: 40ms;
+}
+
+.dcl--quick .dcl__fill {
+  animation-duration: 560ms; /* the sweep crosses the rail inside ROUTE_TRANSITION_MS */
+}
+
+@keyframes dcl-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dcl-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes dcl-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes dcl-sweep {
+  0% { transform: translateX(-100%); }
+  60% { transform: translateX(150%); }
+  100% { transform: translateX(250%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dcl__frame,
+  .dcl__path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .dcl__title,
+  .dcl__sub,
+  .dcl--quick {
+    animation: none;
+  }
+
+  .dcl__fill {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
+  }
+}

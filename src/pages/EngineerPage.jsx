@@ -5,6 +5,10 @@ import SearchableInput from "../components/SearchableInput";
 import ReferenceDrawingsInput from "../components/ReferenceDrawingsInput";
 import { LoadingIndicator, useNotifications } from "../components/Feedback";
 import { API_URL } from "../config";
+import { logout } from "../utils/session";
+import { parseRevision } from "../utils/documentNumber";
+import { useRouteTransition } from "../components/RouteTransition";
+import "./engineer-c.css";
 import {
   checklistDepartmentDiagnostic,
   normalizeChecklistDepartment,
@@ -25,6 +29,7 @@ const FALLBACK_DESCRIPTIONS = {
 export default function EngineerPage({ fixedRequestType = "" }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { go } = useRouteTransition();
   const { notify: showToastMessage } = useNotifications();
 
   const requestedType = fixedRequestType.toLowerCase() || searchParams.get("type")?.toLowerCase() || "ir";
@@ -59,6 +64,9 @@ export default function EngineerPage({ fixedRequestType = "" }) {
   const [receivedDate, setReceivedDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [remarks, setRemarks] = useState("");
   const [refDrawings, setRefDrawings] = useState([]);
+  // "IR / CPR Revision Number *": whole number, 0 or more. It ends the cover name (…-0788-2).
+  const revisionName = requestType === "cpr" ? "CPR Revision Number" : "IR Revision Number";
+  const [irRevision, setIrRevision] = useState("0");
   const [refMethod, setRefMethod] = useState("");
 
   // حقل Survey Level (يظهر فقط للمساحين)
@@ -533,6 +541,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
     setDescriptionDraft("");
     setHasEditedFinalDesc(false);
     setReceivedDate(new Date().toISOString().slice(0, 10));
+    setIrRevision("0");
     setRemarks("");
     setRefDrawings([]);
     setRefMethod("");
@@ -662,6 +671,11 @@ export default function EngineerPage({ fixedRequestType = "" }) {
         showToastMessage("Please enter the received date", "error");
         return;
       }
+      const revisionValue = parseRevision(irRevision);
+      if (revisionValue === null) {
+        showToastMessage(`${revisionName} must be a whole number, 0 or more`, "error");
+        return;
+      }
       if (!numberPreview?.irNo || loadingNumberPreview) {
         showToastMessage("Wait until the server confirms the next request number", "error");
         return;
@@ -677,6 +691,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
         department: department,
         requestType: requestType.toUpperCase(),
         category: generalDesc,
+        revision: revisionValue,
         tags: { engineer: irTags },
         ...(requestType !== "cpr" ? { refDrawings, refMethod: refMethod.trim() } : {}),
         isEdited: hasEditedFinalDesc || isEditingFinalDesc,
@@ -722,10 +737,14 @@ export default function EngineerPage({ fixedRequestType = "" }) {
 
   const handleSaveRev = async () => {
     if (revisionSaveLock.current) return;
+    if (revText.trim() && parseRevision(revText) === null) {
+      showToastMessage(`${revisionName} must be a whole number, 0 or more`, "error");
+      return;
+    }
     if (!revProject || !revText.trim() || (REV_PARENT_SELECTION_ENABLED && !revParentId)) {
       showToastMessage(REV_PARENT_SELECTION_ENABLED
-        ? "Select a project, its parent request, and an IR Revision Number"
-        : "Select a project and enter the IR Revision Number", "error");
+        ? `Select a project, its parent request, and a ${revisionName}`
+        : `Select a project and enter the ${revisionName}`, "error");
       return;
     }
     let revisionType = "IR_REVISION";
@@ -843,7 +862,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
     return (
       <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4 shadow-sm">
         <p className="mb-1 flex items-center gap-2 text-sm font-medium text-blue-700">
-          <span>🔢</span> Next number will be:
+          Next number will be:
         </p>
         <p className="font-mono font-bold text-lg text-gray-800 break-all">
           {nextNumber}
@@ -860,7 +879,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
         <div className="mx-auto max-w-xl rounded-xl border border-amber-200 bg-white p-8 text-center shadow-sm">
           <h1 className="text-2xl font-bold text-slate-900">TR creation is not enabled for this account</h1>
           <p className="mt-3 text-sm text-slate-600">Ask an administrator to add TR to the engineer account's allowed request types.</p>
-          <button onClick={() => navigate("/engineer")} className="mt-6 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Return to engineer workspace</button>
+          <button onClick={() => go("/engineer")} className="mt-6 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Return to engineer workspace</button>
         </div>
       </div>
     );
@@ -870,66 +889,109 @@ export default function EngineerPage({ fixedRequestType = "" }) {
   const FLOOR_OPTIONS = ["GR", "1st", "2nd", "3rd", "4th", "Penthiuse"];
 
   return (
-    <main className="engineer-workspace min-h-screen pb-10">
-      <div className={`engineer-form-shell max-w-6xl mx-auto pt-8 px-4 ${requestType === "sd" ? "max-w-[1500px]" : ""}`}>
-        {/* Header */}
-        <header className="engineer-page-header flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-          <div>
-            <h1 className={`text-4xl font-bold ${
-              requestType === "cpr" ? "text-green-600" :
-              requestType === "sd" ? "text-cyan-700" : "text-blue-600"
-            }`}>
-              {requestType === "cpr" ? "🏗️ Concrete Pouring Request (CPR)" :
-               requestType === "sd" ? "📐 Shop Drawing" :
-               requestType === "ppir" ? "🧱 Post Pour Inspection Report (PPIR)" :
-               requestType === "tr" ? "🧪 Test Report (TR)" : "📋 Inspection Request (IR)"}
-            </h1>
-            <div className="flex items-center gap-3 mt-2">
-              <span className="text-gray-600">Logged in as:</span>
-              <span className={`font-bold text-lg px-3 py-1 rounded-full ${
-                requestType === "cpr" ? "bg-green-100 text-green-800" :
-                requestType === "sd" ? "bg-cyan-100 text-cyan-800" : "bg-blue-100 text-blue-800"
-              }`}>
-                {user.username}
-              </span>
-              <span className="text-gray-400">•</span>
-              <span className="text-gray-600">{department}</span>
+    <main className="ecp">
+      <header className="ecp__head">
+        <a className="ecp__brand" href="/engineer" aria-label="Contech home">
+          <svg className="ecp__mark" viewBox="0 0 28 28" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            <path d="M9.5 18.5v-9l9 9v-9" fill="none" stroke="currentColor" strokeWidth="1.8" />
+          </svg>
+          <span>Contech</span>
+        </a>
+
+        <nav className="ecp__nav" aria-label="Engineer sections">
+          <span className="ecp__navlink is-current" aria-current="page">
+            New request
+          </span>
+          <a className="ecp__navlink" href="/engineer-records">
+            My records
+          </a>
+          <a className="ecp__navlink" href="/engineer/reports">
+            Reports
+          </a>
+        </nav>
+
+        <span className="ecp__user">
+          <span className="ecp__avatar" aria-hidden="true">
+            {String(user?.username || "C").slice(0, 1).toUpperCase()}
+          </span>
+          <span className="ecp__who">
+            <strong>{user?.username || ""}</strong>
+            <small>{department}</small>
+          </span>
+          <button
+            type="button"
+            className="ecp__logout"
+            onClick={logout}
+          >
+            Logout
+          </button>
+        </span>
+      </header>
+
+      <div className="ecp__shell">
+        <div className="ecp__intro">
+          <h1 className="ecp__title">
+            {requestType === "cpr" ? "Concrete pouring request" :
+             requestType === "sd" ? "Shop drawing" :
+             requestType === "ppir" ? "Post pour inspection report" :
+             requestType === "tr" ? "Test report" : "Inspection request"}
+          </h1>
+          <p className="ecp__sub">
+            Raised by {user?.username || "you"} · {department} discipline
+          </p>
+
+          <div className="ecp__toolbar">
+            <div className="ecp__tabs" role="tablist" aria-label="Request type">
+              {allowedTypes.includes("ir") && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={requestType === "ir"}
+                  onClick={() => switchRequestType("IR")}
+                  className={`ecp__tab ${requestType === "ir" ? "is-active" : ""}`}
+                >
+                  IR
+                </button>
+              )}
+              {isCivilEngineer && allowedTypes.includes("cpr") && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={requestType === "cpr"}
+                  onClick={() => switchRequestType("CPR")}
+                  className={`ecp__tab ${requestType === "cpr" ? "is-active" : ""}`}
+                >
+                  CPR
+                </button>
+              )}
+              {allowedTypes.includes("sd") && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={requestType === "sd"}
+                  onClick={() => switchRequestType("SD")}
+                  className={`ecp__tab ${requestType === "sd" ? "is-active" : ""}`}
+                >
+                  Shop drawing
+                </button>
+              )}
+            </div>
+
+            <div className="ecp__actions">
+              <button type="button" className="ecp__action" onClick={() => go("/engineer/reports")}>
+                Reports
+              </button>
+              {["ir", "cpr"].includes(requestType) && (
+                <button type="button" className="ecp__action ecp__action--primary" onClick={openRevisionDialog}>
+                  Create revision
+                </button>
+              )}
             </div>
           </div>
+        </div>
 
-          <div className="engineer-type-switcher bg-white rounded-xl shadow-sm border p-1 flex flex-wrap">
-            {allowedTypes.includes("ir") && (
-              <button onClick={() => switchRequestType("IR")}
-                className={`px-6 py-2.5 rounded-lg font-medium transition-all ${
-                  requestType === "ir" ? "bg-blue-600 text-white shadow-md" : "hover:bg-gray-100 text-gray-600"
-                }`}>📝 IR</button>
-            )}
-            {isCivilEngineer && allowedTypes.includes("cpr") && (
-              <button onClick={() => switchRequestType("CPR")}
-                className={`px-6 py-2.5 rounded-lg font-medium transition-all ${
-                  requestType === "cpr" ? "bg-green-600 text-white shadow-md" : "hover:bg-gray-100 text-gray-600"
-                }`}>🏗️ CPR</button>
-            )}
-            {allowedTypes.includes("sd") && (
-              <button onClick={() => switchRequestType("SD")}
-                className={`px-6 py-2.5 rounded-lg font-medium transition-all ${
-                  requestType === "sd" ? "bg-cyan-700 text-white shadow-md" : "hover:bg-gray-100 text-gray-600"
-                }`}>📐 Shop Drawing</button>
-            )}
-          </div>
-
-          <button type="button" onClick={() => navigate("/engineer/reports")}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 font-semibold text-blue-800 transition-colors hover:bg-blue-100">
-            <span aria-hidden="true">▥</span> Reports &amp; Charts
-          </button>
-
-          {["ir", "cpr"].includes(requestType) && (
-            <button onClick={openRevisionDialog}
-              className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white px-6 py-2.5 rounded-lg font-bold shadow-md transition-all hover:-translate-y-0.5">
-              + Create Revision (REV)
-            </button>
-          )}
-        </header>
+        <div className="engineer-form-shell">
 
         {requestType === "sd" ? (
           /* نموذج Shop Drawing */
@@ -937,7 +999,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
             <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
               <h2 className="mb-6 flex items-center gap-2 text-xl font-bold text-cyan-700">
                 <span className="h-8 w-1.5 rounded-full bg-cyan-700"></span>
-                📐 Shop Drawing Details
+                Shop drawing details
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <SearchableInput
@@ -1128,7 +1190,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
               className={`w-full py-5 rounded-xl text-white font-bold text-lg shadow-xl transition-all transform hover:-translate-y-1 ${
                 saving || !selectedProject || !sdSubject ? "bg-gray-400 cursor-not-allowed" : "bg-blue-700 hover:bg-blue-800"
               }`}>
-              {saving ? <LoadingIndicator label="Submitting shop drawing…" compact inverse /> : "📐 Submit Shop Drawing"}
+              {saving ? <LoadingIndicator label="Submitting shop drawing…" compact inverse /> : "Submit shop drawing"}
             </button>
           </div>
         ) : (
@@ -1137,9 +1199,9 @@ export default function EngineerPage({ fixedRequestType = "" }) {
             <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
               <h2 className={`text-xl font-bold mb-6 flex items-center gap-2 ${requestType === "cpr" ? "text-green-600" : "text-blue-600"}`}>
                 <span className={`w-1.5 h-8 rounded-full ${requestType === "cpr" ? "bg-green-600" : "bg-blue-600"}`}></span>
-                {requestType === "cpr" ? "🏗️ Concrete Pouring Details" :
-                 requestType === "ppir" ? "🧱 Post Pour Inspection Details" :
-                 requestType === "tr" ? "🧪 Test Report Details" : "📍 Inspection Details"}
+                {requestType === "cpr" ? "Concrete pouring details" :
+                 requestType === "ppir" ? "Post pour inspection details" :
+                 requestType === "tr" ? "Test report details" : "Inspection details"}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <SearchableInput label="Project *" options={projects} value={selectedProject} onChange={setSelectedProject} placeholder="Select project..." loading={loadingProjects} disabled={loadingProjects} />
@@ -1158,11 +1220,27 @@ export default function EngineerPage({ fixedRequestType = "" }) {
                     <SearchableInput label="Floor (optional)" options={floors} value={selectedFloor} onChange={setSelectedFloor} placeholder="Select floor (optional)..." loading={loadingDescriptions} disabled={!selectedProject || loadingDescriptions} noOptionsMessage="No floors configured" />
                   </>
                 )}
+                <label className="block text-sm font-medium text-gray-700" htmlFor="irRevisionNumber">
+                  {revisionName} *
+                  <input
+                    id="irRevisionNumber"
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    step="1"
+                    required
+                    value={irRevision}
+                    onChange={(event) => setIrRevision(event.target.value)}
+                    className="mt-1 w-full rounded-lg border bg-white p-3 focus:ring-2 focus:ring-blue-500"
+                    aria-describedby="irRevisionHint"
+                  />
+                  <span id="irRevisionHint" className="mt-1 block text-xs font-normal text-gray-500">Whole number, 0 for the first issue. It is printed at the end of the cover name.</span>
+                </label>
               </div>
 
               {descriptionNotice && (
                 <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                  ⚠️ {descriptionNotice}
+                  {descriptionNotice}
                 </div>
               )}
 
@@ -1207,7 +1285,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
               )}
 
               {requestType === "cpr" && !isCivilEngineer && (
-                <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg"><p className="text-red-700 font-medium flex items-center gap-2"><span>⚠️</span>CPR requests are only available for Civil engineers.</p></div>
+                <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg"><p className="text-red-700 font-medium flex items-center gap-2">CPR requests are only available for Civil engineers.</p></div>
               )}
               {loadingData && (
                 <div className="mt-4 flex items-center justify-center p-4"><div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div><span className="ml-2 text-sm text-gray-600">Loading data...</span></div>
@@ -1228,7 +1306,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
                   </div>
                   <div className="flex flex-wrap gap-2 min-h-[40px] p-2 bg-gray-50 rounded-lg">
                     {irTags.length === 0 ? <span className="text-sm text-gray-400 italic">No IR attachments added</span> : irTags.map((tag, idx) => (
-                      <span key={idx} className="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-full text-sm flex items-center gap-1 shadow-sm">📎 {tag}<button onClick={() => removeTag(idx, setIrTags)} className="text-blue-600 hover:text-blue-800 ml-1 font-bold">×</button></span>
+                      <span key={idx} className="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-full text-sm flex items-center gap-1 shadow-sm">{tag}<button onClick={() => removeTag(idx, setIrTags)} className="text-blue-600 hover:text-blue-800 ml-1 font-bold">×</button></span>
                     ))}
                   </div>
                 </div>
@@ -1273,16 +1351,16 @@ export default function EngineerPage({ fixedRequestType = "" }) {
             <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
               <div className="flex justify-between items-center mb-4">
                 <h2 className={`text-xl font-bold flex items-center gap-2 ${requestType === "cpr" ? "text-green-600" : "text-blue-600"}`}>
-                  <span className={`w-1.5 h-8 rounded-full ${requestType === "cpr" ? "bg-green-600" : "bg-blue-600"}`}></span>📝 Final Description
+                  <span className={`w-1.5 h-8 rounded-full ${requestType === "cpr" ? "bg-green-600" : "bg-blue-600"}`}></span>Final description
                 </h2>
                 <div className="flex items-center gap-3">
                   <span className={`px-3 py-1.5 rounded-lg text-sm font-bold ${requestType === "cpr" ? "bg-green-100 text-green-800" : "bg-blue-100 text-blue-800"}`}>{requestType.toUpperCase()}</span>
                   {!isEditingFinalDesc ? (
-                    <button onClick={() => { setDescriptionDraft(finalDescription); setIsEditingFinalDesc(true); }} className="px-4 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-medium transition">✏️ Edit</button>
+                    <button onClick={() => { setDescriptionDraft(finalDescription); setIsEditingFinalDesc(true); }} className="px-4 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-medium transition">Edit</button>
                   ) : (
                     <div className="flex gap-1">
-                      <button onClick={() => { setFinalDescription(descriptionDraft); setHasEditedFinalDesc(true); setIsEditingFinalDesc(false); }} disabled={!descriptionDraft.trim()} className="px-4 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium transition disabled:opacity-50">💾 Save</button>
-                      <button onClick={() => setIsEditingFinalDesc(false)} className="px-4 py-1.5 bg-gray-500 hover:bg-gray-600 text-white rounded-lg text-sm font-medium transition">❌ Cancel</button>
+                      <button onClick={() => { setFinalDescription(descriptionDraft); setHasEditedFinalDesc(true); setIsEditingFinalDesc(false); }} disabled={!descriptionDraft.trim()} className="px-4 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium transition disabled:opacity-50">Save</button>
+                      <button onClick={() => setIsEditingFinalDesc(false)} className="px-4 py-1.5 bg-gray-500 hover:bg-gray-600 text-white rounded-lg text-sm font-medium transition">Cancel</button>
                     </div>
                   )}
                 </div>
@@ -1304,9 +1382,9 @@ export default function EngineerPage({ fixedRequestType = "" }) {
                 requestType === "tr" ? "bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700" :
                 "bg-blue-700 hover:bg-blue-800"
               }`}>
-              {saving ? <LoadingIndicator label="Submitting request…" compact inverse /> : requestType === "cpr" ? "🏗️ Submit CPR Request" :
-               requestType === "ppir" ? "🧱 Submit PPIR" :
-               requestType === "tr" ? "🧪 Submit Test Report" : "📋 Submit Inspection Request"}
+              {saving ? <LoadingIndicator label="Submitting request…" compact inverse /> : requestType === "cpr" ? "Submit CPR request" :
+               requestType === "ppir" ? "Submit PPIR" :
+               requestType === "tr" ? "Submit test report" : "Submit inspection request"}
             </button>
           </div>
         )}
@@ -1333,8 +1411,8 @@ export default function EngineerPage({ fixedRequestType = "" }) {
                   </select>
                 </label>
                 <div>
-                  <label className="block font-medium text-gray-700 mb-2">IR Revision Number *</label>
-                  <input type="text" value={revText} onChange={(e) => setRevText(e.target.value)} className="w-full border-2 border-gray-200 rounded-xl p-3" placeholder="e.g., REV-001" />
+                  <label className="block font-medium text-gray-700 mb-2">{revisionName} *</label>
+                  <input type="number" inputMode="numeric" min="0" step="1" value={revText} onChange={(e) => setRevText(e.target.value)} className="w-full border-2 border-gray-200 rounded-xl p-3" placeholder="e.g., 1" />
                 </div>
                 <label className="block font-medium text-gray-700">
                   Checklist <span className="text-sm font-normal text-gray-400">(optional)</span>
@@ -1350,6 +1428,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* أنماط إضافية لضمان ظهور القائمة المنسدلة */}

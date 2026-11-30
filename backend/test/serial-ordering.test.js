@@ -100,7 +100,7 @@ test("IR, CPR and TR serial edits are atomic, scoped and deterministically order
     const e = recordId(type, "e");
     const f = recordId(type, "f");
 
-    const larger = await updateSerial(baseUrl, cookie, a, 4, {
+    const larger = await updateSerial(baseUrl, cookie, a, 5, {
       project: "MALICIOUS-PROJECT",
       requestType: type === "IR" ? "CPR" : "IR",
       department: "ELECT",
@@ -115,8 +115,8 @@ test("IR, CPR and TR serial edits are atomic, scoped and deterministically order
     let queueResponse = await request(baseUrl, `/dc/queue?project=SERIAL-A&type=${type}&pageSize=100`, { headers: { Cookie: cookie } });
     assert.equal(queueResponse.status, 200);
     let queue = await queueResponse.json();
-    assert.deepEqual(scopedIds(queue.items, "SERIAL-A", type), [b, c, e, f, a, d]);
-    assert.deepEqual(queue.items.map((item) => item.serialNumber), [2, 3, 3, 3, 4, 4]);
+    assert.deepEqual(scopedIds(queue.items, "SERIAL-A", type), [b, c, e, f, d, a]);
+    assert.deepEqual(queue.items.map((item) => item.serialNumber), [2, 3, 3, 3, 4, 5]);
 
     const smaller = await updateSerial(baseUrl, cookie, d, 1);
     assert.equal(smaller.status, 200);
@@ -124,6 +124,7 @@ test("IR, CPR and TR serial edits are atomic, scoped and deterministically order
     queue = await queueResponse.json();
     assert.deepEqual(scopedIds(queue.items, "SERIAL-A", type), [d, b, c, e, f, a]);
 
+    // The same serial may be used by more than one record; the response warns about it.
     const duplicate = await updateSerial(baseUrl, cookie, a, 2);
     assert.equal(duplicate.status, 200);
     const duplicateBody = await duplicate.json();

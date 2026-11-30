@@ -5,9 +5,17 @@ import { fileURLToPath } from "node:url";
 import { checklistLocationCode, validateChecklistSelection } from "./checklists.js";
 import { decodeXml, encodeXml, readZipEntries, writeZipEntries } from "./office-zip.js";
 import { normalizeChecklistDepartment } from "../src/utils/checklistDepartments.js";
+import { coverName } from "../src/utils/documentNumber.js";
+import { isSerialOrderedRecord } from "../src/utils/serialOrdering.js";
 
 const backendDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectDirectory = path.resolve(backendDirectory, "..");
+
+// Page order of an exported IR, CPR or TR. Every entry starts on a new page.
+// Change the order, or repeat an entry, here and nowhere else.
+export const EXPORT_SECTION_ORDER = ["cover", "cover", "checklist"];
+// Other documents (shop drawings, revisions) keep a single cover.
+const SINGLE_COVER_SECTION_ORDER = ["cover", "checklist"];
 
 const requestTitles = {
   IR: "INSPECTION REQUEST (IR)",
@@ -143,7 +151,7 @@ function contextFor(item, title) {
   const refSD = omitReferences ? "" : refSdText(item);
   const referenceMethod = omitReferences ? "" : referenceText(item.refMethod || item.RefMethod);
   return {
-    irno: item.irNo || item.revNo || "",
+    irno: coverName(item) || item.irNo || item.revNo || "",
     irnoshort: item.serialNumber ? String(item.serialNumber).padStart(3, "0") : "",
     sdno: item.sdNo || "",
     projectname: item.project || "",
@@ -471,7 +479,44 @@ function nextPageSection(sectionXml) {
   return sectionXml.replace(/<w:sectPr\b[^>]*>/, (opening) => `${opening}<w:type w:val="nextPage"/>`);
 }
 
-function mergeChecklistDocument(baseEntries, checklistEntries, namespace) {
+// Repeated sections must not reuse drawing ids or bookmark names, or Word may
+// repair the file. The first occurrence of a section is left untouched.
+function renumberRepeatedSection(content, occurrence) {
+  if (occurrence === 0) return content;
+  const offset = occurrence * 100000;
+  return content
+    .replace(/(<wp:docPr\b[^>]*\bid=")(\d+)(")/g, (_whole, head, id, tail) => `${head}${Number(id) + offset}${tail}`)
+    .replace(/(<w:bookmark(?:Start|End)\b[^>]*\bw:id=")(\d+)(")/g, (_whole, head, id, tail) => `${head}${Number(id) + offset}${tail}`)
+    .replace(/(<w:bookmarkStart\b[^>]*\bw:name=")([^"]*)(")/g, (_whole, head, name, tail) => `${head}${name}_${occurrence}${tail}`);
+}
+
+// Joins the body parts in the requested order. Each part's own section
+// properties are forced to "next page" so it starts on a new page; the last
+// part's properties stay at body level, as Word requires.
+function assembleSections(order, sources) {
+  const seen = new Map();
+  return order.map((name, index) => {
+    const source = sources[name];
+    if (!source) throw new Error(`Unknown export section: ${name}`);
+    const occurrence = seen.get(name) || 0;
+    seen.set(name, occurrence + 1);
+    const content = renumberRepeatedSection(source.content, occurrence);
+    const section = nextPageSection(source.section);
+    return index === order.length - 1 ? `${content}${section}` : `${content}<w:p><w:pPr>${section}</w:pPr></w:p>`;
+  }).join("");
+}
+
+// Cover pages only (no checklist selected): repeat the rendered cover.
+function repeatCoverDocument(baseEntries, sectionOrder) {
+  const outputEntries = baseEntries.map((entry) => ({ ...entry, data: Buffer.from(entry.data) }));
+  const baseDocument = entryXml(outputEntries, "word/document.xml");
+  const baseBody = removeFinalSectionProperties(extractBody(baseDocument));
+  const combinedBody = assembleSections(sectionOrder, { cover: baseBody });
+  setEntry(outputEntries, "word/document.xml", baseDocument.replace(/(<w:body\b[^>]*>)[\s\S]*?(<\/w:body>)/, `$1${combinedBody}$2`));
+  return outputEntries;
+}
+
+function mergeChecklistDocument(baseEntries, checklistEntries, namespace, sectionOrder) {
   const outputEntries = baseEntries.map((entry) => ({ ...entry, data: Buffer.from(entry.data) }));
   let baseDocument = entryXml(outputEntries, "word/document.xml");
   const checklistDocument = entryXml(checklistEntries, "word/document.xml");
@@ -531,7 +576,7 @@ function mergeChecklistDocument(baseEntries, checklistEntries, namespace) {
   const copiedChecklist = removeFinalSectionProperties(copiedParts.checklistBody);
 
   baseDocument = mergeRootNamespaces(baseDocument, checklistDocument, "w:document");
-  const combinedBody = `${baseBody.content}<w:p><w:pPr>${nextPageSection(baseBody.section)}</w:pPr></w:p>${copiedChecklist.content}${copiedChecklist.section}`;
+  const combinedBody = assembleSections(sectionOrder, { cover: baseBody, checklist: copiedChecklist });
   baseDocument = baseDocument.replace(/(<w:body\b[^>]*>)[\s\S]*?(<\/w:body>)/, `$1${combinedBody}$2`);
   setEntry(outputEntries, "word/document.xml", baseDocument);
   setEntry(outputEntries, "word/_rels/document.xml.rels", documentRels);
@@ -572,6 +617,7 @@ export async function createWordDocument(item, title = "Contech Document", part 
   const context = contextFor(item, title);
   const omitReferences = ["CPR", "TR"].includes(String(item.requestType || (item.isCPR ? "CPR" : "IR")).toUpperCase());
   let entries = renderTemplateEntries(template.path, context, omitReferences);
+  const sectionOrder = isSerialOrderedRecord(item) ? EXPORT_SECTION_ORDER : SINGLE_COVER_SECTION_ORDER;
   let checklist;
   if (item.checklistId) {
     checklist = validateChecklistSelection({
@@ -582,7 +628,11 @@ export async function createWordDocument(item, title = "Contech Document", part 
       requireConfigured: false,
     });
     const checklistEntries = renderTemplateEntries(checklist.templatePath, context, false);
-    entries = mergeChecklistDocument(entries, checklistEntries, checklist.id.replace(/[^a-z0-9_-]/gi, "_"));
+    entries = mergeChecklistDocument(entries, checklistEntries, checklist.id.replace(/[^a-z0-9_-]/gi, "_"), sectionOrder);
+  } else {
+    // No checklist selected: the checklist section is skipped, covers remain.
+    const coverOrder = sectionOrder.filter((name) => name === "cover");
+    if (coverOrder.length > 1) entries = repeatCoverDocument(entries, coverOrder);
   }
   const output = writeZipEntries(entries);
   output.templateName = checklist ? `${template.name} + ${checklist.sourceName}` : template.name;

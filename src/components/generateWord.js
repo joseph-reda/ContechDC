@@ -2,6 +2,7 @@
 //    GENERATE WORD FILE
 // -------------------------
 import { API_URL } from "../config";
+import { documentFileBase } from "../utils/documentNumber";
 
 export async function downloadWord(ir) {
   try {
@@ -43,7 +44,7 @@ export async function downloadWord(ir) {
     const a = document.createElement("a");
     a.href = url;
     
-    const filename = ir.irNo || `${payload.requestType}-document`;
+    const filename = documentFileBase(payload) || `${payload.requestType}-document`;
     a.download = `${filename}.docx`;
     
     document.body.appendChild(a);
