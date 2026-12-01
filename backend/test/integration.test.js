@@ -917,7 +917,10 @@ test("account, project and request workflow works without external services", as
   assert.match(cprWord.headers.get("x-contech-template"), /^CPR\.docx \+ 1-Checklist for Concrete Pouring Request\.docx$/);
   const cprParts = readZipEntries(Buffer.from(await cprWord.arrayBuffer()));
   const cprDocumentXml = cprParts.find((entry) => entry.name === "word/document.xml").data.toString("utf8");
-  assert.match(cprDocumentXml, /Ground Floor/);
+  // The floor is a separate field; the export must not append it to the description.
+  assert.match(cprDocumentXml, /Concrete pouring/);
+  assert.doesNotMatch(cprDocumentXml, /Concrete pouring - Ground Floor/);
+  assert.doesNotMatch(cprDocumentXml, /Ground Floor/);
   assert.match(cprDocumentXml, /<w:sectPr\b[\s\S]*<w:sectPr\b/);
   assert.match(cprDocumentXml, new RegExp(formatWordDate(cpr.receivedDate || cpr.sentAt || cpr.createdAt).replaceAll("/", "\\/")));
   assert.match(cprParts.find((entry) => entry.name === "word/styles.xml").data.toString("utf8"), /w:ascii="Calibri"/);

@@ -140,11 +140,10 @@ function contextFor(item, title) {
   const protoTypes = Array.isArray(item.protoTypes)
     ? item.protoTypes.map((entry) => entry?.type || entry).filter(Boolean).join(", ")
     : String(item.protoTypesText || "");
-  const baseDescription = String(item.desc || item.revNote || item.subject || "");
-  const floorInput = String(item.floorInput || "").trim();
-  const description = requestType === "CPR" && floorInput && !baseDescription.toLowerCase().includes(floorInput.toLowerCase())
-    ? `${baseDescription} - ${floorInput}`
-    : baseDescription;
+  // The description is exported exactly as the engineer finalized it. The floor
+  // is already part of the generated CPR description, and it must never be
+  // appended again here (that produced text the engineer did not enter).
+  const description = String(item.desc || item.revNote || item.subject || "");
   // New records use refDrawings. Legacy aliases remain read-compatible so
   // existing IRs still render their references without a database rewrite.
   const omitReferences = requestType === "CPR" || requestType === "TR";
