@@ -1974,7 +1974,7 @@ if (fs.existsSync(frontendDirectory)) {
     if (req.method !== "GET" || req.path.startsWith("/api")) return next();
     // The app shell is never cached or kept in the back/forward cache, so Back
     // after logout cannot show a protected page again.
-    res.set("Cache-Control", "no-store");
+    res.set({ "Cache-Control": "no-store" });
     res.sendFile(path.join(frontendDirectory, "index.html"));
   });
 }
