@@ -122,7 +122,6 @@
 .admin-shell { min-height: 100vh; background: var(--admin-canvas); color: var(--admin-ink); font-family: var(--ui-font-sans); }
 .admin-topbar { background: linear-gradient(112deg, #0d1a30, #17335d 63%, #15566b); border-color: rgba(255,255,255,.13); box-shadow: 0 4px 24px rgba(13, 26, 48, .18); }
 .admin-topbar__inner { min-height: 60px; }
-.admin-brandmark { border: 1px solid rgba(255,255,255,.32); box-shadow: 0 8px 18px rgba(22,184,212,.25); }
 .admin-layout { align-items: start; padding-top: 28px; padding-bottom: 44px; }
 .admin-nav { border: 1px solid var(--admin-line); box-shadow: 0 12px 30px rgba(17, 45, 78, .06); }
 .admin-nav button { border: 0; background: transparent; color: #526077; cursor: pointer; }
@@ -202,7 +201,7 @@
 .admin-dashboard__attention-action { color: var(--ui-info); font-size: .78rem; font-weight: 750; }
 .admin-dashboard__empty { display: grid; gap: 4px; margin-top: 18px; border-radius: 10px; background: var(--ui-surface-subtle); color: var(--ui-text-secondary); padding: 16px; }
 .admin-dashboard__empty span { color: var(--ui-muted); font-size: .875rem; }
-.admin-dashboard__metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--ui-line); }
+.admin-dashboard__metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-block: 1px solid var(--ui-line); }
 .admin-dashboard__metric { display: grid; gap: 4px; min-width: 0; padding: 18px clamp(12px, 2vw, 24px); }
 .admin-dashboard__metric + .admin-dashboard__metric { border-inline-start: 1px solid var(--ui-line); }
 .admin-dashboard__metric > span { color: var(--ui-text-secondary); font-size: .78rem; font-weight: 700; }
@@ -296,7 +295,6 @@
 .login-intro::before { top: -26%; right: -22%; box-shadow: 0 0 0 52px rgba(86, 200, 224, .045), 0 0 0 104px rgba(86, 200, 224, .025); }
 .login-intro::after { bottom: -35%; left: -26%; background: radial-gradient(circle, rgba(35, 190, 201, .18), transparent 67%); }
 .login-brand { display: inline-flex; align-items: center; gap: 10px; width: fit-content; color: #fff; font-size: .95rem; font-weight: 800; letter-spacing: .16em; }
-.login-brandmark { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgba(255,255,255,.52); border-radius: 10px; background: rgba(255,255,255,.09); color: #83e4f1; font-size: 1.1rem; letter-spacing: 0; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
 .login-intro-copy { max-width: 645px; }
 .login-eyebrow { margin: 0 0 14px; color: #0e6f8a; font-size: .7rem; font-weight: 800; letter-spacing: .15em; line-height: 1.35; }
 .login-intro .login-eyebrow { color: #86e7f2; }
@@ -372,33 +370,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @keyframes contech-loading-pulse { 50% { opacity: .62; transform: scale(.94); } }
 
 /* Main navigation */
-.app-navigation { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid rgb(255 255 255 / .12); background: linear-gradient(105deg, #0c1d34 0%, #123660 58%, #0b6475 100%); box-shadow: 0 5px 22px rgb(10 31 57 / .17); color: #fff; }
-.app-nav-container { display: flex; min-height: 68px; max-width: 1600px; align-items: center; gap: 22px; padding: 0 28px; margin: 0 auto; }
-.app-nav-brand-group { display: flex; min-width: max-content; align-items: center; gap: 11px; }
-.app-nav-brand { display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; }
-.app-nav-brand img { width: 35px; height: 35px; object-fit: cover; border: 1px solid rgb(178 233 247 / .45); border-radius: 10px; box-shadow: 0 5px 14px rgb(0 0 0 / .18); }
-.app-nav-brand strong, .app-nav-brand small, .app-nav-identity strong, .app-nav-identity small, .app-nav-drawer-user strong, .app-nav-drawer-user small { display: block; }
-.app-nav-brand strong { font-size: .84rem; letter-spacing: .13em; }
-.app-nav-brand small, .app-nav-identity small { margin-top: 2px; color: #a9c5df; font-size: .68rem; }
-.app-nav-toggle { display: none; width: 38px; height: 38px; border: 1px solid rgb(255 255 255 / .2); border-radius: 9px; background: rgb(255 255 255 / .08); color: #fff; font-size: 1.25rem; line-height: 1; }
-.app-nav-links { display: flex; flex: 1; align-items: center; justify-content: center; gap: 3px; min-width: 0; }
-.app-nav-link { display: inline-flex; align-items: center; gap: 7px; padding: 8px 10px; border-radius: 8px; color: #d9e8f5; font-size: .78rem; font-weight: 700; text-decoration: none; transition: color .15s ease, background-color .15s ease; white-space: nowrap; }
-.app-nav-link:hover, .app-nav-link.is-active { background: rgb(255 255 255 / .12); color: #fff; }
-.app-nav-link.is-active { box-shadow: inset 0 -2px 0 #6fe2f2; }
-.app-nav-link-mark { display: inline-grid; min-width: 20px; height: 20px; place-items: center; border: 1px solid rgb(151 222 239 / .35); border-radius: 5px; color: #9de8f4; font-size: .56rem; font-weight: 800; letter-spacing: .02em; }
-.app-nav-account { display: flex; align-items: center; gap: 9px; min-width: max-content; padding-left: 16px; border-left: 1px solid rgb(255 255 255 / .16); }
-.app-nav-avatar { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: #16bad3; color: #09213b; font-size: .75rem; font-weight: 900; }
-.app-nav-identity strong { font-size: .78rem; }
-.app-nav-logout, .app-nav-drawer-logout { border: 1px solid rgb(255 255 255 / .25); border-radius: 8px; background: rgb(255 255 255 / .94); color: #19314e; font-size: .75rem; font-weight: 800; padding: 8px 10px; transition: background-color .15s ease, transform .15s ease; }
-.app-nav-logout:hover, .app-nav-drawer-logout:hover { background: #fff; transform: translateY(-1px); }
-.app-nav-drawer-backdrop { position: fixed; inset: 68px 0 0; z-index: 35; background: rgb(5 15 29 / .54); }
-.app-nav-drawer { width: min(360px, calc(100vw - 24px)); min-height: calc(100vh - 68px); padding: 18px; padding-bottom: max(18px, env(safe-area-inset-bottom)); border-right: 1px solid rgb(255 255 255 / .14); background: #102944; box-shadow: 14px 0 38px rgb(4 15 29 / .32); color: #fff; }
-.app-nav-drawer-user { display: flex; align-items: center; gap: 11px; padding: 13px; border: 1px solid rgb(171 225 239 / .17); border-radius: 12px; background: rgb(255 255 255 / .06); }
-.app-nav-drawer-user small { margin-top: 3px; color: #a9c5df; font-size: .72rem; }
-.app-nav-mobile-links { display: grid; gap: 4px; margin: 18px 0; }
-.app-nav-mobile-link { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 9px; color: #dceaf5; font-size: .87rem; font-weight: 700; text-decoration: none; }
-.app-nav-mobile-link:hover, .app-nav-mobile-link.is-active { background: rgb(255 255 255 / .12); color: #fff; }
-.app-nav-drawer-logout { width: 100%; margin-top: 12px; background: transparent; color: #f5fbff; }
 
 /* DC workspaces: tables, archive, reporting and shop drawings */
 .dc-workspace { min-height: 100vh; background: radial-gradient(circle at 93% -9%, #d9f4f8 0, transparent 23rem), var(--contech-canvas); color: var(--contech-ink); }
@@ -521,25 +492,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .records-workspace .bg-gradient-to-br { background-image: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-navigation *, .engineer-workspace *, .records-workspace *, .dc-workspace * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
   .app-loading__spinner { animation: none; border-top-color: #1769d1; }
 }
 @media (max-width: 1250px) {
-  .app-nav-links { justify-content: flex-start; overflow-x: auto; scrollbar-width: thin; }
-  .app-nav-account { padding-left: 11px; }
-  .app-nav-identity { display: none; }
 }
 @media (max-width: 900px) {
-  .app-nav-container { min-height: 62px; padding: 0 16px; }
-  .app-nav-toggle { display: grid; place-items: center; }
-  .app-nav-links, .app-nav-account { display: none; }
-  .app-nav-brand small { display: none; }
-  .app-nav-drawer-backdrop { inset: 62px 0 0; }
-  .app-nav-drawer { min-height: calc(100vh - 62px); }
   .engineer-page-header, .records-page-header, .shop-drawings-header { padding: 19px; border-radius: 14px; }
 }
 @media (max-width: 640px) {
-  .app-nav-brand strong { font-size: .76rem; }
   .engineer-form-shell { padding-right: 12px; padding-left: 12px; }
   .engineer-page-header h1 { font-size: 1.85rem; }
   .dc-workspace > div { padding-right: 14px !important; padding-left: 14px !important; }

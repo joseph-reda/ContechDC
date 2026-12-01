@@ -1,216 +1,209 @@
-/* TR creation form on the Document Control TR page (direction C). */
+/* TR creation form on the Document Control TR page (direction C).
+   It follows the engineer request form: cards on the sand page, a two-column
+   grid of fields, a "next number" box, a "Final description" card and one
+   full-width submit button. */
 
-.tre {
-  --tre-paper: #f7f0e1;
-  --tre-field: #fffcf4;
-  --tre-forest: #24382c;
-  --tre-ink: #22302a;
-  --tre-muted: #5b5344;
-  --tre-line: #cbba9e;
-  --tre-ochre: #a96a1c;
-  --tre-ochre-text: #8a5312;
-  margin-bottom: 1.5rem;
-  border: 1px solid var(--tre-line);
-  border-radius: 10px;
-  background: var(--tre-paper);
-  color: var(--tre-ink);
-  overflow: hidden;
+.trf {
+  --trf-paper: #f7f0e1;
+  --trf-paper-2: #f1e8d7;
+  --trf-field: #fffcf4;
+  --trf-forest: #24382c;
+  --trf-forest-soft: #3d5344;
+  --trf-ink: #22302a;
+  --trf-muted: #5b5344;
+  --trf-line: #cbba9e;
+  --trf-ochre: #a96a1c;
+  --trf-ochre-text: #8a5312;
+  --trf-tint: #eef1e6;
+
+  /* The shared combobox (SearchableInput) reads the --ui-* tokens: point them at this palette. */
+  --ui-ink: var(--trf-ink);
+  --ui-text-secondary: #3b4337;
+  --ui-muted: #7c7263;
+  --ui-paper: var(--trf-field);
+  --ui-surface-subtle: #f3ead9;
+  --ui-control-border: #c9b998;
+  --ui-control-focus-ring: 0 0 0 3px rgba(36, 56, 44, 0.16);
+  --ui-blue: var(--trf-forest);
+  --ui-info: var(--trf-forest-soft);
+  --ui-info-soft: #e8eddf;
+
+  display: grid;
+  gap: 1.5rem;
+  /* the same form width as the engineer request form (1180px) */
+  max-width: 1180px;
+  margin: 0 auto 1.5rem;
+  color: var(--trf-ink);
 }
 
-.tre__toggle {
+.trf__card {
+  padding: 1.5rem;
+  border: 1px solid var(--trf-line);
+  border-radius: 12px;
+  background: var(--trf-paper);
+  box-shadow: 0 18px 40px -32px rgba(36, 56, 44, 0.55);
+}
+
+.trf__heading {
+  margin: 0;
+  font-family: "Newsreader Variable", Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--trf-forest);
+}
+
+.trf__card > .trf__heading {
+  margin-bottom: 1.5rem;
+}
+
+.trf__cardhead {
   display: flex;
-  width: 100%;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.05rem 1.35rem;
-  border: 0;
-  border-bottom: 1px solid var(--tre-line);
-  background: var(--tre-forest);
-  color: var(--tre-paper);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+  margin-bottom: 1rem;
 }
 
-.tre__toggle:focus-visible,
-.tre__submit:focus-visible,
-.tre__field select:focus-visible {
-  outline: 2px solid var(--tre-ochre);
-  outline-offset: 2px;
-}
-
-.tre__toggle > span:first-child {
-  display: grid;
-  gap: 0.2rem;
-}
-
-.tre__eyebrow {
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--tre-ochre-text);
-}
-
-.tre__toggle .tre__eyebrow {
-  color: #e3c58f;
-}
-
-.tre__title {
-  font-family: "Newsreader Variable", Georgia, serif;
-  font-size: 1.4rem;
-  font-weight: 600;
-  line-height: 1.15;
-}
-
-.tre__hint {
-  font-size: 0.82rem;
-  color: #e9dfc9;
-}
-
-.tre__chip {
-  flex: none;
-  padding: 0.3rem 0.7rem;
-  border: 1px solid rgb(247 240 225 / 0.45);
-  border-radius: 999px;
-  font-size: 0.76rem;
+.trf__badge {
+  padding: 0.35rem 0.75rem;
+  border-radius: 8px;
+  background: var(--trf-tint);
+  color: var(--trf-forest);
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
-.tre__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr);
-  gap: 1.25rem;
-  padding: 1.35rem;
-}
-
-.tre__grid {
+.trf__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem 1.15rem;
-  align-content: start;
+  gap: 1.5rem;
 }
 
-.tre__field {
-  display: grid;
-  gap: 0.4rem;
-}
-
-.tre__field > span {
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--tre-muted);
-}
-
-.tre__field select,
-.tre__field input {
-  min-height: 44px;
-  width: 100%;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--tre-line);
-  border-radius: 6px;
-  background: var(--tre-field);
-  color: var(--tre-ink);
-  font: inherit;
-  font-size: 0.92rem;
+/* labels and fields, as on the engineer form */
+.trf .searchable-input__label {
+  color: var(--trf-forest-soft);
   font-weight: 600;
 }
 
-.tre__field input:focus-visible {
-  outline: 2px solid var(--tre-ochre);
+.trf .searchable-input__field {
+  border-radius: 8px;
+  background: var(--trf-field);
+  color: var(--trf-ink);
+}
+
+.trf .searchable-input__field::placeholder {
+  color: #8c8272;
+}
+
+.trf .searchable-input__field:disabled {
+  background: #f3ead9;
+  color: var(--trf-muted);
+}
+
+.trf .searchable-input__field:focus-visible,
+.trf .searchable-input__toggle:focus-visible {
+  outline: 2px solid var(--trf-ochre);
   outline-offset: 2px;
 }
 
-.tre__field select:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.trf .searchable-input__menu {
+  box-shadow: 0 12px 28px rgba(36, 56, 44, 0.18);
 }
 
-.tre__preview {
-  display: flex;
-  flex-direction: column;
-  gap: 0.7rem;
-  padding: 1rem 1.1rem;
-  border: 1px solid var(--tre-line);
-  background: var(--tre-field);
+.trf__preview {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--trf-line);
+  border-radius: 8px;
+  background: var(--trf-tint);
 }
 
-.tre__preview dl {
-  display: grid;
-  gap: 0.6rem;
+.trf__preview p {
   margin: 0;
 }
 
-.tre__preview dt {
-  font-size: 0.66rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--tre-muted);
+.trf__previewlabel {
+  margin-bottom: 0.25rem !important;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--trf-forest-soft);
 }
 
-.tre__preview dd {
-  margin: 0.1rem 0 0;
-  font-weight: 800;
-  color: var(--tre-forest);
-  overflow-wrap: anywhere;
-}
-
-.tre__mono {
+.trf__previewvalue {
   font-family: "IBM Plex Mono", ui-monospace, monospace;
-  font-size: 0.84rem;
-}
-
-.tre__description {
-  flex: 1;
-  margin: 0;
-  font-size: 0.92rem;
-  line-height: 1.55;
-  color: var(--tre-muted);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--trf-ink);
   overflow-wrap: anywhere;
 }
 
-.tre__submit {
-  align-self: flex-start;
-  min-height: 44px;
-  padding: 0.6rem 1.35rem;
-  border: 1px solid var(--tre-forest);
-  border-radius: 6px;
-  background: var(--tre-forest);
-  color: var(--tre-paper);
+.trf__previewmeta {
+  margin-top: 0.5rem !important;
+  font-size: 0.82rem;
+  color: var(--trf-muted);
+}
+
+.trf__previewmeta span {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-weight: 600;
+  color: var(--trf-ink);
+  overflow-wrap: anywhere;
+}
+
+.trf__final {
+  padding: 1rem;
+  border: 2px dashed var(--trf-line);
+  border-radius: 12px;
+  background: var(--trf-paper-2);
+  color: var(--trf-ink);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.trf__submit {
+  width: 100%;
+  min-height: 56px;
+  padding: 1.1rem 1.25rem;
+  border: 0;
+  border-radius: 12px;
+  background: var(--trf-forest);
+  color: var(--trf-paper);
   font: inherit;
-  font-size: 0.9rem;
-  font-weight: 800;
+  font-size: 1.125rem;
+  font-weight: 700;
+  box-shadow: 0 18px 36px -26px rgba(36, 56, 44, 0.8);
   cursor: pointer;
 }
 
-.tre__submit:hover:not(:disabled) {
-  background: #3d5344;
+.trf__submit:hover:not(:disabled) {
+  background: #1a2a20;
 }
 
-.tre__submit:disabled {
-  opacity: 0.5;
+.trf__submit:focus-visible {
+  outline: 2px solid var(--trf-ochre);
+  outline-offset: 3px;
+}
+
+.trf__submit:disabled {
+  background: #a8a08e;
+  box-shadow: none;
   cursor: not-allowed;
 }
 
-.tre__note {
-  grid-column: 1 / -1;
-  margin: 0;
+.trf__note {
+  margin: 1rem 0 0;
   padding: 0.7rem 0.9rem;
-  border: 1px solid var(--tre-line);
-  border-radius: 6px;
+  border: 1px solid var(--trf-line);
+  border-radius: 8px;
   font-size: 0.88rem;
   font-weight: 700;
 }
 
-.tre__note--success { border-color: #8aa88f; background: #e6efe3; color: #1f4a2c; }
-.tre__note--warning { border-color: #d3b06a; background: #f6e8c9; color: #6f4a0c; }
-.tre__note--error { border-color: #d19a8d; background: #f6e0da; color: #7d2a1a; }
+.trf__note--warning { border-color: #d3b06a; background: #f6e8c9; color: #6f4a0c; }
+.trf__note--error { border-color: #d19a8d; background: #f6e0da; color: #7d2a1a; }
 
-.tre__note button {
+.trf__note button {
   margin-left: 0.75rem;
   border: 0;
   background: none;
@@ -221,7 +214,19 @@
   cursor: pointer;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .trf__submit {
+    transition: background-color 140ms ease;
+  }
+}
+
 @media (max-width: 760px) {
-  .tre__body { grid-template-columns: 1fr; }
-  .tre__grid { grid-template-columns: 1fr; }
+  .trf__card {
+    padding: 1.1rem;
+  }
+
+  .trf__grid {
+    grid-template-columns: 1fr;
+    gap: 1.1rem;
+  }
 }

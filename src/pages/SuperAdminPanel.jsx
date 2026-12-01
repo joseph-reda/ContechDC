@@ -8,6 +8,7 @@ import DataManagementTab from "../components/admin/DataManagementTab";
 import DCModeTab from "../components/admin/DCModeTab";
 import { API_URL } from "../config";
 import AppLoading from "../components/AppLoading";
+import AppHeader from "../components/AppHeader";
 import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/karla/wght.css";
 import "../components/dc/dc-workspace-c.css";
@@ -43,7 +44,6 @@ export default function SuperAdminPanel({ onLogout }) {
   const location = useLocation();
   const requestedTab = location.hash.replace("#", "");
   const activeTab = TABS.some((tab) => tab.id === requestedTab) ? requestedTab : "dashboard";
-  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [systemInfo, setSystemInfo] = useState(null);
   const [toast, setToast] = useState({ show: false, message: "", type: "" });
@@ -61,7 +61,6 @@ export default function SuperAdminPanel({ onLogout }) {
       navigate(storedUser.role === "dc" ? "/dc/all" : "/engineer");
       return;
     }
-    setUser(storedUser);
 
     fetch(`${API_URL}/admin/system-info`, { credentials: "include" })
       .then(async (response) => {
@@ -97,45 +96,12 @@ export default function SuperAdminPanel({ onLogout }) {
     <main className="dwc admin-c admin-shell">
       <Toast toast={toast} onClose={() => setToast({ show: false, message: "", type: "" })} />
 
-      <header className="dwc__head">
-        <a className="dwc__brand" href="/admin" aria-label="Contech administration">
-          <svg className="dwc__mark" viewBox="0 0 28 28" aria-hidden="true">
-            <rect x="2.5" y="2.5" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" />
-            <path d="M9.5 18.5v-9l9 9v-9" fill="none" stroke="currentColor" strokeWidth="1.8" />
-          </svg>
-          <span>Contech</span>
-        </a>
-
-        <nav className="dwc__nav" aria-label="Admin sections">
-          {TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              className={`dwc__navlink admin-c__tab ${activeTab === tab.id ? "is-current" : ""}`}
-              aria-current={activeTab === tab.id ? "page" : undefined}
-              onClick={() => selectTab(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </nav>
-
-        <span className="dwc__user">
-          <span className="dwc__avatar" aria-hidden="true">
-            {String(user?.username || "A").slice(0, 1).toUpperCase()}
-          </span>
-          <span className="dwc__who">
-            <strong>{user?.username}</strong>
-            <small>Administrator</small>
-          </span>
-          <button type="button" className="dwc__logout" onClick={() => navigate("/dc/all")} aria-label="Open DC view">
-            DC view
-          </button>
-          <button type="button" className="dwc__logout" onClick={handleLogout}>
-            Logout
-          </button>
-        </span>
-      </header>
+      <AppHeader
+        navLabel="Admin sections"
+        items={TABS.map((tab) => ({ key: tab.id, label: tab.label, current: activeTab === tab.id, onClick: () => selectTab(tab.id) }))}
+        actions={[{ label: "DC view", ariaLabel: "Open DC view", onClick: () => navigate("/dc/all") }]}
+        onLogout={handleLogout}
+      />
 
       <div className="dwc__shell">
         <div className="dwc__intro admin-c__intro">

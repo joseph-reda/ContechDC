@@ -1,0 +1,31 @@
+/* Completed IR, CPR and TR rows (revisions included, archive included): the whole
+   row takes a low-saturation green. Ink and muted text keep at least 4.5:1 on it
+   (ink #22302a on #e3ecd6 is about 11:1; muted #5b5344 on the hover green about
+   5.7:1). Completion is also written in the table (the Completed label, the
+   "completed" count in the table header), so colour is never the only cue.
+
+   !important and the doubled .row-done: several screens re-colour rows with their
+   own, more specific rules (the yellow revision row, the zebra rule
+   ".dwc .dc-table-scroll tbody tr:nth-child(2n)", the admin Tailwind remap, hover
+   tints). A completed row must win over all of them, also on hover. */
+table tbody tr.row-done.row-done[data-complete] {
+  --row-done: #e3ecd6;
+  --row-done-hover: #d5e4c6;
+  background: var(--row-done) !important;
+}
+
+table tbody tr.row-done.row-done[data-complete] > td,
+table tbody tr.row-done.row-done[data-complete]:hover > td {
+  background: transparent !important;
+}
+
+table tbody tr.row-done.row-done[data-complete]:hover {
+  background: var(--row-done-hover) !important;
+}
+
+/* Keyboard focus anywhere in the row: a clear ochre frame, drawn inside the row. */
+table tbody tr.row-done.row-done[data-complete]:focus-within {
+  background: var(--row-done-hover) !important;
+  outline: 2px solid #a96a1c;
+  outline-offset: -2px;
+}

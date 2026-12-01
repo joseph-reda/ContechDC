@@ -32,128 +32,6 @@
 
 /* ---------- page chrome ---------- */
 
-.ecp__head {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  max-width: 1180px;
-  margin-inline: auto;
-  padding: 1rem clamp(1rem, 3vw, 2.25rem);
-  border-bottom: 1px solid var(--ecp-line);
-  flex-wrap: wrap;
-}
-
-.ecp__brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  color: var(--ecp-forest);
-  text-decoration: none;
-  font-weight: 800;
-  font-size: 1.02rem;
-}
-
-.ecp__brand:focus-visible {
-  outline: 2px solid var(--ecp-ochre);
-  outline-offset: 3px;
-}
-
-.ecp__mark {
-  width: 23px;
-  height: 23px;
-  flex: none;
-}
-
-.ecp__nav {
-  display: flex;
-  gap: 0.25rem;
-  flex-wrap: wrap;
-}
-
-.ecp__navlink {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--ecp-muted);
-  padding: 0.4rem 0.65rem;
-  border-radius: 6px;
-  text-decoration: none;
-  background: none;
-  border: 0;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.ecp__navlink:hover {
-  color: var(--ecp-forest);
-}
-
-.ecp__navlink:focus-visible {
-  outline: 2px solid var(--ecp-ochre);
-  outline-offset: 2px;
-}
-
-.ecp__navlink.is-current {
-  background: var(--ecp-paper);
-  color: var(--ecp-forest);
-  border: 1px solid var(--ecp-line);
-}
-
-.ecp__user {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-}
-
-.ecp__avatar {
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--ecp-forest);
-  color: var(--ecp-paper);
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.ecp__who {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.1;
-}
-
-.ecp__who strong {
-  font-size: 0.82rem;
-}
-
-.ecp__who small {
-  font-size: 0.72rem;
-  color: var(--ecp-muted);
-}
-
-.ecp__logout {
-  margin-left: 0.35rem;
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--ecp-forest);
-  background: transparent;
-  border: 1px solid var(--ecp-line);
-  border-radius: 6px;
-  padding: 0.3rem 0.6rem;
-  cursor: pointer;
-}
-
-.ecp__logout:hover {
-  border-color: var(--ecp-forest-soft);
-}
-
-.ecp__logout:focus-visible {
-  outline: 2px solid var(--ecp-ochre);
-  outline-offset: 2px;
-}
-
 .ecp__shell {
   max-width: 1180px;
   margin-inline: auto;
@@ -635,10 +513,6 @@
 }
 
 @media (max-width: 720px) {
-  .ecp__head {
-    gap: 0.6rem;
-  }
-
   .ecp__actions {
     margin-left: 0;
     width: 100%;

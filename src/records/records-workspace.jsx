@@ -4,14 +4,14 @@ import { API_URL } from "../config";
 import { copyAllRows, copyRow } from "../excelClipboardService";
 import { documentFileBase } from "../utils/documentNumber";
 import { DEFAULT_SORT_ORDER, SORT_NEWEST, SORT_OLDEST } from "../utils/serialOrdering";
-import { revisionLabel, revisionNumberName } from "../utils/documentDisplay";
+import { isCompletedDocument, revisionLabel, revisionNumberName } from "../utils/documentDisplay";
 import DocumentReferences from "../components/dc/DocumentReferences";
-import { DC_HOME, dcNavItems } from "../utils/dcNav";
-import { logout } from "../utils/session";
+import AppHeader from "../components/AppHeader";
 import DcGroupedTables from "../components/dc/DcGroupedTables";
 import useGroupActions from "../components/dc/useGroupActions";
 import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/karla/wght.css";
+import "../components/completed-rows.css";
 import "./records-workspace.css";
 
 const PAGE_SIZE = 25;
@@ -100,7 +100,12 @@ const EMPTY_FILTERS = {
   dateTo: "",
 };
 
-const TYPE_OPTIONS = ["IR", "CPR", "PPIR", "TR", "SD", "REVISION"];
+// SD hidden per request: "SD" is left out of the filter. To restore, add it back after "TR".
+const TYPE_OPTIONS = ["IR", "CPR", "PPIR", "TR", /* "SD", */ "REVISION"];
+
+// The Archive page shows fewer columns. The data is untouched; the grouped tables
+// still carry Type > Project > Department in their headers.
+const ARCHIVE_HIDDEN_COLUMNS = new Set(["revision", "type", "project", "department", "location", "status"]);
 const STATUS_OPTIONS = ["Pending", "Completed"];
 const ACTION_OPTIONS = ["A", "B", "C", "D"];
 
@@ -435,14 +440,15 @@ export default function RecordsWorkspace({ mode = "mine" }) {
     }
     if (config.withAction || config.readonlyAction) list.push({ key: "action", label: "Action" });
     if (config.withRowActions && !config.withAction) list.push({ key: "actions", label: "Actions" });
-    return list;
+    return mode === "archive" ? list.filter((column) => !ARCHIVE_HIDDEN_COLUMNS.has(column.key)) : list;
   }, [config.dateLabel, config.readonlyAction, config.showPeople, config.withAction, config.withRowActions, mode]);
 
   const renderRow = (item) => {
     const id = item.uniqueId || item.id || numberFor(item);
     const status = statusOf(item);
+    const completed = isCompletedDocument(item);
     return (
-      <tr key={id}>
+      <tr key={id} className={completed ? "row-done" : undefined} data-complete={completed ? "true" : undefined}>
         {mode === "mine" ? (
           <>
             <td data-label="Document">
@@ -514,13 +520,17 @@ export default function RecordsWorkspace({ mode = "mine" }) {
             {item.isRevision ? `Revision of ${item.parentDocumentNumber || "parent"}` : null}
           </span>
         </td>
-        <td data-label="Revision" className="rc__revision" title={revisionNumberName(item)}>{revisionLabel(item)}</td>
-        <td data-label="Type">
-          <span className={`rc__type rc__type--${shownType(item).toLowerCase()}`}>{shownType(item)}</span>
-        </td>
-        <td data-label="Project">{item.project || "—"}</td>
-        <td data-label="Discipline">{item.department || "—"}</td>
-        <td data-label="Location" className="rc__cell--muted">{item.location || item.floor || "—"}</td>
+        {mode !== "archive" ? (
+          <>
+            <td data-label="Revision" className="rc__revision" title={revisionNumberName(item)}>{revisionLabel(item)}</td>
+            <td data-label="Type">
+              <span className={`rc__type rc__type--${shownType(item).toLowerCase()}`}>{shownType(item)}</span>
+            </td>
+            <td data-label="Project">{item.project || "—"}</td>
+            <td data-label="Discipline">{item.department || "—"}</td>
+            <td data-label="Location" className="rc__cell--muted">{item.location || item.floor || "—"}</td>
+          </>
+        ) : null}
         <td
           data-label="Description"
           className="rc__desccell"
@@ -530,9 +540,11 @@ export default function RecordsWorkspace({ mode = "mine" }) {
           <DocumentReferences item={item} />
         </td>
         <td data-label={config.dateLabel} className="rc__cell--muted">{shortDate(dateFor(item, mode))}</td>
-        <td data-label="Status">
-          <span className={`rc__status rc__status--${status.tone}`}>{status.label}</span>
-        </td>
+        {mode !== "archive" ? (
+          <td data-label="Status">
+            <span className={`rc__status rc__status--${status.tone}`}>{status.label}</span>
+          </td>
+        ) : null}
 
         {config.showPeople ? (
           <>
@@ -652,18 +664,6 @@ export default function RecordsWorkspace({ mode = "mine" }) {
     );
   };
 
-  const nav = mode === "mine"
-    ? [
-        { label: "New request", href: "/engineer" },
-        { label: "My records", href: "/engineer-records", current: true },
-        { label: "Reports", href: "/engineer/reports" },
-      ]
-    : dcNavItems(config.navKey);
-
-  const homeHref = mode === "mine"
-    ? "/engineer"
-    : user?.role === "admin" ? "/admin" : DC_HOME;
-
   return (
     <main className="rc">
       {toast.show ? (
@@ -682,44 +682,9 @@ export default function RecordsWorkspace({ mode = "mine" }) {
         </div>
       ) : null}
 
-      <header className="rc__head">
-        <a className="rc__brand" href={homeHref}>
-          <svg className="rc__mark" viewBox="0 0 28 28" aria-hidden="true">
-            <rect x="2.5" y="2.5" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" />
-            <path d="M9.5 18.5v-9l9 9v-9" fill="none" stroke="currentColor" strokeWidth="1.8" />
-          </svg>
-          <span>Contech</span>
-        </a>
+      <AppHeader current={mode === "mine" ? "records" : config.navKey} />
 
-        <nav className="rc__nav" aria-label="Sections">
-          {nav.map((item) =>
-            item.current ? (
-              <span key={item.label} className="rc__navlink is-current" aria-current="page">
-                {item.label}
-              </span>
-            ) : (
-              <a key={item.label} className="rc__navlink" href={item.href}>
-                {item.label}
-              </a>
-            ),
-          )}
-        </nav>
-
-        <span className="rc__user">
-          <span className="rc__avatar" aria-hidden="true">
-            {(user?.username || "C").slice(0, 1).toUpperCase()}
-          </span>
-          <span className="rc__who">
-            <strong>{user?.username || "civil"}</strong>
-            <small>{user?.department || "Civil"}</small>
-          </span>
-          <button type="button" className="rc__logout" onClick={logout}>
-            Logout
-          </button>
-        </span>
-      </header>
-
-      <div className="rc__page">
+      <div className={mode === "mine" ? "rc__page" : "rc__page rc__page--dc"}>
         <div className="rc__intro">
           <h1 className="rc__title">{config.title}</h1>
           <p className="rc__sub">{config.subtitle}</p>

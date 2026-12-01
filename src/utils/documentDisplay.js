@@ -27,6 +27,16 @@ export function revisionLabel(item) {
 }
 
 /**
+ * True for an IR, CPR or TR record (or a revision of one) that is marked
+ * complete. Its table row is painted light green (see "row-done" in src/components/completed-rows.css).
+ */
+export function isCompletedDocument(item) {
+  if (!item?.isDone || item?.sdNo || Array.isArray(item?.sheets)) return false;
+  const type = String(item.baseType || (item.isRevision ? (item.parentRequestType || "IR") : (item.requestType || (item.isCPR ? "CPR" : "IR")))).toUpperCase();
+  return ["IR", "CPR", "TR"].includes(type);
+}
+
+/**
  * The name of the revision field a record's own form uses: "IR Revision Number",
  * "CPR Revision Number" or "TR Revision Number". Revision submissions follow the
  * type of the document they revise.

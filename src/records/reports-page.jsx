@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Combobox } from "./combobox";
 import { API_URL } from "../config";
-import { DC_HOME, dcNavItems } from "../utils/dcNav";
-import { logout } from "../utils/session";
-import { revisionLabel, revisionNumberName } from "../utils/documentDisplay";
+import AppHeader from "../components/AppHeader";
+import { isCompletedDocument, revisionLabel, revisionNumberName } from "../utils/documentDisplay";
 import DocumentReferences from "../components/dc/DocumentReferences";
 import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/karla/wght.css";
+import "../components/completed-rows.css";
 import "./records-workspace.css";
 import "./reports-page.css";
 
@@ -25,7 +25,8 @@ const EMPTY_FILTERS = {
   dateTo: "",
 };
 
-const TYPE_OPTIONS = ["IR", "CPR", "PPIR", "TR", "SD", "REVISION"];
+// SD hidden per request: "SD" is left out of the filter. To restore, add it back after "TR".
+const TYPE_OPTIONS = ["IR", "CPR", "PPIR", "TR", /* "SD", */ "REVISION"];
 const STATUS_OPTIONS = ["Pending", "Completed"];
 const ACTION_OPTIONS = ["A", "B", "C", "D"];
 const ACTION_LABEL = { A: "Approved", B: "Approved as noted", C: "Revise and resubmit", D: "Rejected" };
@@ -221,56 +222,11 @@ export default function ReportsPage() {
 
   const isEngineer = user?.role === "engineer" || user?.role === "head";
 
-  const nav = isEngineer
-    ? [
-        { label: "New request", href: "/engineer" },
-        { label: "My records", href: "/engineer-records" },
-        { label: "Reports", href: "/engineer/reports", current: true },
-      ]
-    : dcNavItems("report");
-
-  const homeHref = isEngineer ? "/engineer" : user?.role === "admin" ? "/admin" : DC_HOME;
-
   return (
     <main className="rc">
-      <header className="rc__head">
-        <a className="rc__brand" href={homeHref}>
-          <svg className="rc__mark" viewBox="0 0 28 28" aria-hidden="true">
-            <rect x="2.5" y="2.5" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" />
-            <path d="M9.5 18.5v-9l9 9v-9" fill="none" stroke="currentColor" strokeWidth="1.8" />
-          </svg>
-          <span>Contech</span>
-        </a>
+      <AppHeader current={isEngineer ? "reports" : "report"} />
 
-        <nav className="rc__nav" aria-label="Sections">
-          {nav.map((item) =>
-            item.current ? (
-              <span key={item.label} className="rc__navlink is-current" aria-current="page">
-                {item.label}
-              </span>
-            ) : (
-              <a key={item.label} className="rc__navlink" href={item.href}>
-                {item.label}
-              </a>
-            ),
-          )}
-        </nav>
-
-        <span className="rc__user">
-          <span className="rc__avatar" aria-hidden="true">
-            {(user?.username || "C").slice(0, 1).toUpperCase()}
-          </span>
-          <span className="rc__who">
-            <strong>{user?.username || "—"}</strong>
-            <small>{user?.department || ""}</small>
-          </span>
-          <button type="button" className="rc__logout" onClick={logout}>
-            Logout
-          </button>
-        </span>
-      </header>
-
-      <div className="rc__page">
+      <div className={isEngineer ? "rc__page" : "rc__page rc__page--dc"}>
         <div className="rc__intro">
           <h1 className="rc__title">Reports</h1>
           <p className="rc__sub">
@@ -392,7 +348,7 @@ export default function ReportsPage() {
                           </tr>
                         ))
                       : rows.map((item) => (
-                          <tr key={item.uniqueId || item.id}>
+                          <tr key={item.uniqueId || item.id} className={isCompletedDocument(item) ? "row-done" : undefined} data-complete={isCompletedDocument(item) ? "true" : undefined}>
                             <td data-label="Document">
                               <span className="rc__docnum">{item.irNo || item.revNo || item.sdNo || "—"}</span>
                             </td>

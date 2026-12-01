@@ -1,4 +1,4 @@
-import { Navigate, Routes, Route, useLocation } from "react-router-dom";
+import { Navigate, Routes, Route } from "react-router-dom";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { API_URL } from "./config.js";
 
@@ -13,7 +13,8 @@ import { logout as endSession } from "./utils/session";
 const LoginPage = lazy(() => import("./pages/LoginPage.jsx"));
 const EngineerPage = lazy(() => import("./pages/EngineerPage.jsx"));
 const DcIrPage = lazy(() => import("./pages/DcIrPage.jsx"));
-const DCShopDrawingsPage = lazy(() => import("./pages/DCShopDrawingsPage.jsx"));
+// SD hidden per request: the Shop Drawings page is not loaded. To restore, uncomment this line and the route below.
+// const DCShopDrawingsPage = lazy(() => import("./pages/DCShopDrawingsPage.jsx"));
 const DcCprPage = lazy(() => import("./pages/DcCprPage.jsx"));
 const DcTrPage = lazy(() => import("./pages/DcTrPage.jsx"));
 
@@ -40,11 +41,7 @@ const AdminConceptC = lazy(() => import("./pages/admin-concepts/AdminConceptC.js
 // import UsersAdminPage from "./pages/UsersAdminPage.jsx";
 // import AdminSettings from "./pages/AdminSettings.jsx";
 
-// Components
-import Navbar from "./components/Navbar.jsx";
-
 export default function App() {
-    const location = useLocation();
     const [user, setUser] = useState(undefined);
     const [loading, setLoading] = useState(true);
 
@@ -83,15 +80,6 @@ export default function App() {
         endSession();
     };
 
-    // Pages that ship their own header (direction C): the app Navbar is hidden
-    // there so the screen does not show two navigations.
-    const chromelessRoutes = ["/engineer", "/dc/all", "/dc/ir", "/dc/cpr", "/dc/tr", "/dc/revision", "/dc/shopdrawings", "/dc-archive", "/dc/reports", "/engineer-records", "/engineer/reports"];
-    const useOwnChrome = chromelessRoutes.includes(location.pathname) || location.pathname.startsWith("/design");
-
-    // The administration screen ships its own direction C header, also when it
-    // is served from "/".
-    const adminOwnChrome = user?.role === "admin" && location.pathname === "/";
-
     // Handle login
     const handleLogin = (userData) => {
         localStorage.setItem("user", JSON.stringify(userData));
@@ -101,9 +89,7 @@ export default function App() {
     return (
         <RouteTransitionProvider>
         <FeedbackProvider>
-            {/* Navbar - Show only when user is logged in and not on login page */}
-            {user && !["/admin", "/login"].includes(location.pathname) && !useOwnChrome && !adminOwnChrome && <Navbar user={user} onLogout={handleLogout} />}
-
+            {/* Every signed-in page renders the shared sticky AppHeader itself. */}
             <Suspense fallback={<AppLoading />}>
             <Routes>
                 {/* ============================
@@ -238,14 +224,16 @@ export default function App() {
                     }
                 />
 
+                {/* SD hidden per request. To restore, uncomment this route and the import above.
                 <Route
-                    path="/dc/shopdrawings" // ✅ مسار جديد لصفحة Shop Drawings الخاصة بالـ DC
+                    path="/dc/shopdrawings"
                     element={
                         <ProtectedRoute allowedRoles={["dc", "admin"]}>
                             <DCShopDrawingsPage />
                         </ProtectedRoute>
                     }
                 />
+                */}
 
                 <Route path="/dc/ir" element={<ProtectedRoute allowedRoles={["dc", "admin"]}><DcIrPage /></ProtectedRoute>} />
                 <Route path="/dc/all" element={<ProtectedRoute allowedRoles={["dc", "admin"]}><RecordsWorkspace mode="queue" /></ProtectedRoute>} />

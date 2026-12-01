@@ -9,7 +9,7 @@ import { copyRow } from "../excelClipboardService";
 import { LoadingIndicator, useNotifications } from "../components/Feedback";
 import DocumentReferences from "../components/dc/DocumentReferences";
 import DcGroupedTables from "../components/dc/DcGroupedTables";
-import DcHeader from "../components/dc/DcHeader";
+import AppHeader from "../components/AppHeader";
 import useGroupActions from "../components/dc/useGroupActions";
 import { displayTimestamp, revisionLabel } from "../utils/documentDisplay";
 import "@fontsource-variable/newsreader/opsz.css";
@@ -292,7 +292,7 @@ export default function DCShopDrawingsPage() {
 
   return (
     <main className="dwc dsd">
-      <DcHeader current="sd" />
+      <AppHeader current="sd" />
 
       <div className="dwc__shell">
         <div className="dwc__intro">

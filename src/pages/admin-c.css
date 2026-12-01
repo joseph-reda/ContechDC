@@ -55,28 +55,6 @@
   --admin-radius: var(--ui-radius);
 }
 
-/* ---------- header tabs ---------- */
-
-.admin-c button.admin-c__tab {
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  min-height: 38px;
-  padding: 0.4rem 0.75rem;
-  background: transparent;
-  border: 1px solid transparent;
-  cursor: pointer;
-}
-
-.admin-c button.admin-c__tab.is-current {
-  background: var(--dwc-paper);
-  border-color: var(--dwc-line);
-}
-
-.admin-c button.dwc__logout {
-  min-height: 34px;
-}
-
 /* ---------- intro ---------- */
 
 .admin-c__intro {
@@ -448,8 +426,7 @@
   border-color: var(--dwc-forest);
 }
 
-.admin-c .admin-content :focus-visible,
-.admin-c .dwc__head :focus-visible {
+.admin-c .admin-content :focus-visible {
   outline: 2px solid var(--dwc-ochre);
   outline-offset: 2px;
 }
@@ -628,26 +605,9 @@
 
 /* ---------- small screens ---------- */
 
-@media (max-width: 900px) {
-  .admin-c .dwc__nav {
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    scrollbar-width: thin;
-  }
-
-  .admin-c button.admin-c__tab {
-    white-space: nowrap;
-    min-height: 44px;
-  }
-}
-
 @media (max-width: 640px) {
   .admin-c .admin-c__content {
     padding: 0.9rem;
-  }
-
-  .admin-c button.dwc__logout {
-    min-height: 44px;
   }
 
   .admin-c .admin-content th,

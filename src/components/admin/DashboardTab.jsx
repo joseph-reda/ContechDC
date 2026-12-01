@@ -108,7 +108,8 @@ export default function DashboardTab() {
       metrics: [
         { label: "Open requests", value: activeIrs.length, detail: `${pendingIrs.length} awaiting action` },
         { label: "Open revisions", value: data.revs.filter((item) => !item.isArchived).length, detail: `${pendingRevisions.length} awaiting action` },
-        { label: "Shop drawings", value: activeShopDrawings.length, detail: `${pendingShopDrawings.length} awaiting action` },
+        // SD hidden per request
+        // { label: "Shop drawings", value: activeShopDrawings.length, detail: `${pendingShopDrawings.length} awaiting action` },
         { label: "Projects", value: Object.keys(data.projects).length, detail: `${data.users.length} managed accounts` },
       ],
     };
@@ -117,7 +118,8 @@ export default function DashboardTab() {
   const attentionItems = [
     { label: "Inspection requests", count: model.pendingIrs.length, detail: "Open the DC workspace to review pending requests.", to: "#dc" },
     { label: "Revisions", count: model.pendingRevisions.length, detail: "Review revisions that have not been completed.", to: "#dc" },
-    { label: "Shop drawings", count: model.pendingShopDrawings.length, detail: "Check drawings that are still awaiting action.", to: "#dc" },
+    // SD hidden per request
+    // { label: "Shop drawings", count: model.pendingShopDrawings.length, detail: "Check drawings that are still awaiting action.", to: "#dc" },
   ].filter((item) => item.count > 0);
 
   return (

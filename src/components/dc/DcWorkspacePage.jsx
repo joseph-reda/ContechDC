@@ -5,14 +5,15 @@ import { LoadingIndicator, useNotifications } from "../Feedback";
 import { copyRow, displayedDescription } from "../../excelClipboardService";
 import { displayTimestamp } from "../../utils/documentDisplay";
 import { documentFileBase, revisionOf } from "../../utils/documentNumber";
-import { revisionNumberName } from "../../utils/documentDisplay";
-import DcHeader from "./DcHeader";
+import { isCompletedDocument, revisionNumberName } from "../../utils/documentDisplay";
+import AppHeader from "../AppHeader";
 import DcRequestForm from "./DcRequestForm";
 import DcGroupedTables from "./DcGroupedTables";
 import useGroupActions from "./useGroupActions";
 import DocumentReferences from "./DocumentReferences";
 import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/karla/wght.css";
+import "../completed-rows.css";
 import "./dc-workspace-c.css";
 
 const typeStyles = {
@@ -291,7 +292,8 @@ export default function DcWorkspacePage({ fixedType = "", creationType = "", sec
     const busyOperation = busy[id];
     const isBusy = Boolean(busyOperation);
     const submitted = displayTimestamp(item.sentAt || item.createdAt || item.receivedDate);
-    return <tr key={id} className={`align-top ${isRevisionRow(item) ? "dc-row--revision" : "hover:bg-slate-50"}`} data-kind={isRevisionRow(item) ? "revision" : "normal"}>
+    const completed = isCompletedDocument(item);
+    return <tr key={id} className={`align-top ${isRevisionRow(item) ? "dc-row--revision" : "hover:bg-slate-50"}${completed ? " row-done" : ""}`} data-kind={isRevisionRow(item) ? "revision" : "normal"} data-complete={completed ? "true" : undefined}>
       <td className="px-4 py-4">
         {editingId === id ? <div className="flex items-center gap-2"><input autoFocus value={serialDraft} onChange={(event) => setSerialDraft(event.target.value)} aria-label={`Edit serial for ${numberFor(item)}`} className="w-24 rounded border px-2 py-1 font-mono text-xs" /><button type="button" onClick={() => saveSerial(item)} className="text-xs font-bold text-blue-700">Save</button><button type="button" onClick={() => setEditingId("")} className="text-xs text-slate-500">Cancel</button></div>
           : <div><div className="max-w-[260px] break-words font-mono text-xs font-bold text-slate-900">{numberFor(item)}</div><div className="mt-2 flex flex-wrap items-center gap-2"><span className="dc-revision" title={revisionNumberName(item)}>Rev {revisionOf(item)}</span>{!item.isRevision && <button onClick={() => { setEditingId(id); setSerialDraft(String(item.serialNumber || numberFor(item).match(/\d+$/)?.[0] || "")); }} className="text-xs font-semibold text-blue-700 hover:underline">Edit serial</button>}</div></div>}
@@ -306,7 +308,7 @@ export default function DcWorkspacePage({ fixedType = "", creationType = "", sec
 
   return (
     <main className="dwc">
-      <DcHeader current={section} />
+      <AppHeader current={section} />
 
       <div className="dwc__shell">
         <div className="dwc__intro">

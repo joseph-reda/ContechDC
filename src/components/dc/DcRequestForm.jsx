@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { API_URL } from "../../config";
-import { coverName, parseRevision } from "../../utils/documentNumber";
+import SearchableInput from "../SearchableInput";
+import { LoadingIndicator, useNotifications } from "../Feedback";
+import { coverName } from "../../utils/documentNumber";
 import "./dc-tr-form.css";
 
 // TR reports are always Civil (ST) and the server builds the final description.
@@ -16,8 +18,12 @@ async function readJson(path, signal) {
   return data;
 }
 
+// The TR form no longer asks for a revision number: new TRs are stored with revision 0, the
+// server default (the same rule as the engineer IR / CPR form). The cover name is built with 0.
+const TR_REVISION = 0;
+
 export default function DcRequestForm({ onCreated }) {
-  const [open, setOpen] = useState(true);
+  const { notify } = useNotifications();
   const [projects, setProjects] = useState([]);
   const [locations, setLocations] = useState([]);
   const [descriptions, setDescriptions] = useState([]);
@@ -28,8 +34,7 @@ export default function DcRequestForm({ onCreated }) {
   const [projectError, setProjectError] = useState("");
   const [reloadToken, setReloadToken] = useState(0);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState(null);
-  const [form, setForm] = useState({ project: "", location: "", category: "", testAge: "", revision: "0" });
+  const [form, setForm] = useState({ project: "", location: "", category: "", testAge: "" });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -93,8 +98,8 @@ export default function DcRequestForm({ onCreated }) {
 
   // The name the cover will carry, built with the shared cover-name rule.
   const nextCoverName = useMemo(() => (nextNumber
-    ? coverName({ project: form.project, requestType: REQUEST_TYPE, department: TR_DEPARTMENT, serialNumber: nextNumber.serialNumber, revision: parseRevision(form.revision) ?? 0 })
-    : ""), [form.project, form.revision, nextNumber]);
+    ? coverName({ project: form.project, requestType: REQUEST_TYPE, department: TR_DEPARTMENT, serialNumber: nextNumber.serialNumber, revision: TR_REVISION })
+    : ""), [form.project, nextNumber]);
 
   const update = (key, value) => {
     setForm((current) => ({ ...current, [key]: value, ...(key === "project" ? { location: "" } : {}) }));
@@ -103,13 +108,8 @@ export default function DcRequestForm({ onCreated }) {
   const submit = async (event) => {
     event.preventDefault();
     if (saving) return;
-    setMessage(null);
-    if (parseRevision(form.revision) === null) {
-      setMessage({ tone: "error", text: "TR Revision Number must be a whole number, 0 or more." });
-      return;
-    }
     if (catalogLoading || !projects.includes(form.project) || !locations.includes(form.location) || !descriptions.includes(form.category) || !TEST_AGES.includes(form.testAge)) {
-      setMessage({ tone: "error", text: "Complete all four fields before saving." });
+      notify("Complete all four fields before saving.", "error");
       return;
     }
     setSaving(true);
@@ -124,7 +124,6 @@ export default function DcRequestForm({ onCreated }) {
           location: form.location,
           category: form.category.trim(),
           testAge: form.testAge,
-          revision: parseRevision(form.revision),
           // The server refuses the save when another request took this number meanwhile.
           ...(nextNumber?.irNo ? { expectedIrNo: nextNumber.irNo } : {}),
         }),
@@ -137,94 +136,99 @@ export default function DcRequestForm({ onCreated }) {
       if (!response.ok) throw new Error(data.error || "The TR could not be created");
       const duplicates = data.duplicateSerialRequests || [];
       const created = coverName(data.item) || data.item.irNo;
-      setMessage({
-        tone: duplicates.length ? "warning" : "success",
-        text: duplicates.length
+      notify(
+        duplicates.length
           ? `${created} created. Warning: serial ${data.item.serialNumber} is also used by ${duplicates.map((other) => other.irNo).join(", ")}.`
           : `${created} created and added to the TR register below.`,
-      });
-      setForm((current) => ({ ...current, location: "", category: "", testAge: "", revision: "0" }));
+        duplicates.length ? "warning" : "success",
+      );
+      setForm((current) => ({ ...current, location: "", category: "", testAge: "" }));
       // Pick up the next free number for the same project.
       setReloadToken((value) => value + 1);
       onCreated?.(data.item);
     } catch (error) {
-      setMessage({ tone: "error", text: error.message });
+      notify(error.message, "error");
     } finally {
       setSaving(false);
     }
   };
 
   const locked = !form.project || catalogLoading || Boolean(catalogError);
+  const submitDisabled = saving || catalogLoading || !description;
 
   return (
-    <section className="tre" aria-labelledby="tr-entry-title">
-      <button type="button" className="tre__toggle" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-        <span>
-          <span className="tre__eyebrow">01 · New test report</span>
-          <span id="tr-entry-title" className="tre__title">Create a TR</span>
-          <span className="tre__hint">Pick the project and the test details. The description and the cover name are generated for you.</span>
-        </span>
-        <span className="tre__chip">{open ? "Hide form" : "Open form"}</span>
-      </button>
+    <form className="trf" onSubmit={submit} aria-busy={catalogLoading || saving} aria-label="Create a test report">
+      <section className="trf__card" aria-labelledby="tr-details-title">
+        <h2 id="tr-details-title" className="trf__heading">Test report details</h2>
+        <div className="trf__grid">
+          <SearchableInput
+            label="Project *"
+            options={projects}
+            value={form.project}
+            onChange={(value) => update("project", value)}
+            placeholder={projects.length || projectLoading ? "Select project..." : "No projects available"}
+            loading={projectLoading}
+            disabled={projectLoading}
+          />
+          <SearchableInput
+            label="Location *"
+            options={locations}
+            value={form.location}
+            onChange={(value) => update("location", value)}
+            placeholder={form.project ? "Select location..." : "Select project first"}
+            loading={Boolean(form.project) && catalogLoading}
+            disabled={locked || locations.length === 0}
+            noOptionsMessage={form.project && locations.length === 0 ? "No locations found" : "No matching options"}
+          />
+          <SearchableInput
+            label="Description *"
+            options={descriptions}
+            value={form.category}
+            onChange={(value) => update("category", value)}
+            placeholder={form.project ? "Select description..." : "Select project first"}
+            loading={Boolean(form.project) && catalogLoading}
+            disabled={locked || descriptions.length === 0}
+            noOptionsMessage="No descriptions configured"
+          />
+          <SearchableInput
+            label="Test age *"
+            options={TEST_AGES}
+            value={form.testAge}
+            onChange={(value) => update("testAge", value)}
+            placeholder="Select test age..."
+          />
+        </div>
 
-      {open && (
-        <form onSubmit={submit} className="tre__body" aria-busy={catalogLoading || saving}>
-          <div className="tre__grid">
-            <label className="tre__field">
-              <span>Project *</span>
-              <select disabled={projectLoading} value={form.project} onChange={(event) => update("project", event.target.value)}>
-                <option value="">{projectLoading ? "Loading projects…" : projects.length ? "Select project" : "No projects available"}</option>
-                {projects.map((project) => <option key={project}>{project}</option>)}
-              </select>
-            </label>
-            <label className="tre__field">
-              <span>Location *</span>
-              <select disabled={locked} value={form.location} onChange={(event) => update("location", event.target.value)}>
-                <option value="">{!form.project ? "Select project first" : catalogLoading ? "Loading locations…" : locations.length ? "Select location" : "No locations available"}</option>
-                {locations.map((location) => <option key={location}>{location}</option>)}
-              </select>
-            </label>
-            <label className="tre__field">
-              <span>Description *</span>
-              <select disabled={locked} value={form.category} onChange={(event) => update("category", event.target.value)}>
-                <option value="">{!form.project ? "Select project first" : catalogLoading ? "Loading descriptions…" : descriptions.length ? "Select description" : "No descriptions available"}</option>
-                {descriptions.map((value) => <option key={value} value={value}>{value}</option>)}
-              </select>
-            </label>
-            <label className="tre__field">
-              <span>TR Revision Number *</span>
-              <input type="number" inputMode="numeric" min="0" step="1" required value={form.revision} onChange={(event) => update("revision", event.target.value)} />
-            </label>
-            <label className="tre__field">
-              <span>Test age *</span>
-              <select value={form.testAge} onChange={(event) => update("testAge", event.target.value)}>
-                <option value="">Select test age</option>
-                {TEST_AGES.map((age) => <option key={age} value={age}>{age}</option>)}
-              </select>
-            </label>
+        {(projectError || catalogError) && (
+          <div role="alert" className="trf__note trf__note--error">
+            {projectError || catalogError}
+            <button type="button" onClick={() => setReloadToken((value) => value + 1)}>Retry</button>
           </div>
+        )}
+        {!projectLoading && !projectError && projects.length === 0 && <p className="trf__note trf__note--warning">No projects are configured. Ask an administrator to add a project.</p>}
+        {form.project && !catalogLoading && !catalogError && locations.length === 0 && <p className="trf__note trf__note--warning">No locations are configured for this project. Ask an administrator to add location rules.</p>}
 
-          <aside className="tre__preview" aria-live="polite">
-            <span className="tre__eyebrow">Report preview</span>
-            <dl>
-              <div><dt>Project</dt><dd>{form.project || "Not selected"}</dd></div>
-              <div><dt>Cover name</dt><dd className="tre__mono">{nextCoverName || "Select a project"}</dd></div>
-            </dl>
-            <p className="tre__description">{description || "Complete the four fields to preview the generated description."}</p>
-            <button type="submit" className="tre__submit" disabled={saving || catalogLoading || !description}>{saving ? "Saving…" : "Create TR"}</button>
-          </aside>
+        {form.project && catalogLoading && <div className="trf__preview"><LoadingIndicator label="Calculating the authoritative next number…" /></div>}
+        {form.project && !catalogLoading && nextNumber && (
+          <div className="trf__preview" aria-live="polite">
+            <p className="trf__previewlabel">Next number will be:</p>
+            <p className="trf__previewvalue">{nextNumber.irNo}</p>
+            {nextCoverName && <p className="trf__previewmeta">Cover name: <span>{nextCoverName}</span></p>}
+          </div>
+        )}
+      </section>
 
-          {(projectError || catalogError) && (
-            <div role="alert" className="tre__note tre__note--error">
-              {projectError || catalogError}
-              <button type="button" onClick={() => setReloadToken((value) => value + 1)}>Retry</button>
-            </div>
-          )}
-          {!projectLoading && !projectError && projects.length === 0 && <p className="tre__note tre__note--warning">No projects are configured. Ask an administrator to add a project.</p>}
-          {form.project && !catalogLoading && !catalogError && locations.length === 0 && <p className="tre__note tre__note--warning">No locations are configured for this project. Ask an administrator to add location rules.</p>}
-          {message && <div role="status" className={`tre__note tre__note--${message.tone}`}>{message.text}</div>}
-        </form>
-      )}
-    </section>
+      <section className="trf__card" aria-labelledby="tr-final-title">
+        <div className="trf__cardhead">
+          <h2 id="tr-final-title" className="trf__heading">Final description</h2>
+          <span className="trf__badge">TR</span>
+        </div>
+        <div className="trf__final">{description || "Description will be generated automatically..."}</div>
+      </section>
+
+      <button type="submit" className="trf__submit" disabled={submitDisabled}>
+        {saving ? <LoadingIndicator label="Submitting test report…" compact inverse /> : "Submit test report"}
+      </button>
+    </form>
   );
 }

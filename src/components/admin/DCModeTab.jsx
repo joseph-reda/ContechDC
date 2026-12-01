@@ -3,7 +3,8 @@ import React, { useEffect, useState, useCallback, useMemo, useRef, memo } from "
 import { API_URL } from "../../config";
 import { displayedDescription } from "../../excelClipboardService";
 import { documentFileBase, revisionOf } from "../../utils/documentNumber";
-import { revisionLabel, revisionNumberName } from "../../utils/documentDisplay";
+import { isCompletedDocument, revisionLabel, revisionNumberName } from "../../utils/documentDisplay";
+import "../completed-rows.css";
 import DocumentReferences from "../dc/DocumentReferences";
 import DcGroupedTables from "../dc/DcGroupedTables";
 import useGroupActions from "../dc/useGroupActions";
@@ -32,7 +33,8 @@ const TYPE_OPTIONS = [
   { value: "CPR", label: "CPR", icon: "🏗️" },
   { value: "TR", label: "Test Report", icon: "🧪" },
   { value: "REV", label: "Revision", icon: "🔄" },
-  { value: "SD", label: "Shop Drawing", icon: "📐" },
+  // SD hidden per request
+  // { value: "SD", label: "Shop Drawing", icon: "📐" },
 ];
 
 const SORT_OPTIONS = [
@@ -1187,9 +1189,10 @@ export default function DCModeTab({ user }) {
     const isSD = !!item.sdNo;
     const deptInfo = getDeptInfo(item.department || item.deptAbbr);
     const statusInfo = getStatusInfo(item);
+    const completed = isCompletedDocument(item);
 
     return (
-      <tr key={item.uniqueId || item.id || item.irNo || item.revNo || item.sdNo} className="border-b hover:bg-gray-50 transition">
+      <tr key={item.uniqueId || item.id || item.irNo || item.revNo || item.sdNo} className={`border-b hover:bg-gray-50 transition${completed ? " row-done" : ""}`} data-complete={completed ? "true" : undefined}>
         <td className="p-4">
           <div className="font-mono font-bold text-gray-800">{item.irNo || item.revNo || item.sdNo}</div>
           {item.requestType && item.requestType !== "IR" && <div className="text-xs text-teal-600">{item.requestType}</div>}
@@ -1450,6 +1453,7 @@ export default function DCModeTab({ user }) {
             <div className="text-2xl">🗄️</div>
           </div>
         </div>
+        {/* SD hidden per request
         <div className="bg-sky-50 border border-sky-200 rounded-xl p-4">
           <div className="flex justify-between items-center">
             <div>
@@ -1459,6 +1463,7 @@ export default function DCModeTab({ user }) {
             <div className="text-2xl">📐</div>
           </div>
         </div>
+        */}
       </div>
 
       {/* Filters */}

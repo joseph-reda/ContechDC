@@ -5,7 +5,7 @@ import SearchableInput from "../components/SearchableInput";
 import ReferenceDrawingsInput from "../components/ReferenceDrawingsInput";
 import { LoadingIndicator, useNotifications } from "../components/Feedback";
 import { API_URL } from "../config";
-import { logout } from "../utils/session";
+import AppHeader from "../components/AppHeader";
 import { parseRevision } from "../utils/documentNumber";
 import { useRouteTransition } from "../components/RouteTransition";
 import "./engineer-c.css";
@@ -33,14 +33,18 @@ export default function EngineerPage({ fixedRequestType = "" }) {
   const { notify: showToastMessage } = useNotifications();
 
   const requestedType = fixedRequestType.toLowerCase() || searchParams.get("type")?.toLowerCase() || "ir";
-  const requestType = ["ppir", "tr"].includes(requestedType) ? "ir" : requestedType;
+  // SD hidden per request: ?type=SD falls back to IR. To restore, remove "sd" from this list
+  // and uncomment the "Shop drawing" tab below.
+  const requestType = ["ppir", "tr", "sd"].includes(requestedType) ? "ir" : requestedType;
 
   const user = JSON.parse(localStorage.getItem("user") || "{}");
   const storedDepartment = String(user?.department || "").trim().replace(/\s+/g, " ");
   const checklistDepartment = normalizeChecklistDepartment(storedDepartment);
   const department = checklistDepartment === "ST" ? "Civil" : storedDepartment;
   const allowedTypes = Array.isArray(user?.allowedRequestTypes)
-    ? user.allowedRequestTypes.map((type) => String(type).toLowerCase()).filter((type) => !["ppir", "tr"].includes(type))
+    // SD hidden per request: "sd" is also left out here, otherwise an account allowed SD first
+    // would be redirected to ?type=sd on every render (requestType falls back to "ir"). Restore with the SD tab.
+    ? user.allowedRequestTypes.map((type) => String(type).toLowerCase()).filter((type) => !["ppir", "tr", "sd"].includes(type))
     : ["ir"];
 
   useEffect(() => {
@@ -883,44 +887,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
 
   return (
     <main className="ecp">
-      <header className="ecp__head">
-        <a className="ecp__brand" href="/engineer" aria-label="Contech home">
-          <svg className="ecp__mark" viewBox="0 0 28 28" aria-hidden="true">
-            <rect x="2.5" y="2.5" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" />
-            <path d="M9.5 18.5v-9l9 9v-9" fill="none" stroke="currentColor" strokeWidth="1.8" />
-          </svg>
-          <span>Contech</span>
-        </a>
-
-        <nav className="ecp__nav" aria-label="Engineer sections">
-          <span className="ecp__navlink is-current" aria-current="page">
-            New request
-          </span>
-          <a className="ecp__navlink" href="/engineer-records">
-            My records
-          </a>
-          <a className="ecp__navlink" href="/engineer/reports">
-            Reports
-          </a>
-        </nav>
-
-        <span className="ecp__user">
-          <span className="ecp__avatar" aria-hidden="true">
-            {String(user?.username || "C").slice(0, 1).toUpperCase()}
-          </span>
-          <span className="ecp__who">
-            <strong>{user?.username || ""}</strong>
-            <small>{department}</small>
-          </span>
-          <button
-            type="button"
-            className="ecp__logout"
-            onClick={logout}
-          >
-            Logout
-          </button>
-        </span>
-      </header>
+      <AppHeader current="new" />
 
       <div className="ecp__shell">
         <div className="ecp__intro">
@@ -958,6 +925,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
                   CPR
                 </button>
               )}
+              {/* SD hidden per request
               {allowedTypes.includes("sd") && (
                 <button
                   type="button"
@@ -969,6 +937,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
                   Shop drawing
                 </button>
               )}
+              */}
             </div>
 
             <div className="ecp__actions">

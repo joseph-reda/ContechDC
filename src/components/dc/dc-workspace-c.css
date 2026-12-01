@@ -28,128 +28,17 @@
   color: var(--dwc-paper);
 }
 
-.dwc__head {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  max-width: 1600px;
-  margin-inline: auto;
-  padding: 1rem clamp(1rem, 3vw, 2.25rem);
-  border-bottom: 1px solid var(--dwc-line);
-  flex-wrap: wrap;
-}
-
-.dwc__brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  color: var(--dwc-forest);
-  text-decoration: none;
-  font-weight: 800;
-  font-size: 1.02rem;
-}
-
-.dwc__brand:focus-visible {
-  outline: 2px solid var(--dwc-ochre);
-  outline-offset: 3px;
-}
-
-.dwc__mark {
-  width: 23px;
-  height: 23px;
-  flex: none;
-}
-
-.dwc__nav {
-  display: flex;
-  gap: 0.2rem;
-  flex-wrap: wrap;
-}
-
-.dwc__navlink {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--dwc-muted);
-  padding: 0.4rem 0.6rem;
-  border-radius: 6px;
-  text-decoration: none;
-}
-
-.dwc__navlink:hover {
-  color: var(--dwc-forest);
-}
-
-.dwc__navlink:focus-visible {
-  outline: 2px solid var(--dwc-ochre);
-  outline-offset: 2px;
-}
-
-.dwc__navlink.is-current {
-  background: var(--dwc-paper);
-  color: var(--dwc-forest);
-  border: 1px solid var(--dwc-line);
-}
-
-.dwc__user {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-}
-
-.dwc__avatar {
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--dwc-forest);
-  color: var(--dwc-paper);
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.dwc__who {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.1;
-}
-
-.dwc__who strong {
-  font-size: 0.82rem;
-}
-
-.dwc__who small {
-  font-size: 0.72rem;
-  color: var(--dwc-muted);
-}
-
-.dwc__logout {
-  margin-left: 0.35rem;
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--dwc-forest);
-  background: transparent;
-  border: 1px solid var(--dwc-line);
-  border-radius: 6px;
-  padding: 0.3rem 0.6rem;
-  cursor: pointer;
-}
-
-.dwc__logout:hover {
-  border-color: var(--dwc-forest-soft);
-}
-
-.dwc__logout:focus-visible {
-  outline: 2px solid var(--dwc-ochre);
-  outline-offset: 2px;
-}
-
 .dwc__shell {
   max-width: 1600px;
   margin-inline: auto;
   padding: clamp(1.25rem, 2.5vw, 2rem) clamp(1rem, 3vw, 2.25rem) 3rem;
+}
+
+/* Document Control pages (not the admin screens): tables 50px wider
+   (container 1600 -> 1650) and a slimmer side gutter. */
+.dwc:not(.admin-c) .dwc__shell {
+  max-width: 1650px;
+  padding-inline: clamp(0.75rem, 1.6vw, 1.5rem);
 }
 
 .dwc__intro {
@@ -599,19 +488,6 @@
   border-color: var(--dwc-line) !important;
   background: var(--dwc-paper) !important;
   color: var(--dwc-forest) !important;
-}
-
-@media (max-width: 900px) {
-  .dwc__nav {
-    order: 3;
-    width: 100%;
-  }
-}
-
-@media (max-width: 640px) {
-  .dwc__user {
-    margin-left: 0;
-  }
 }
 
 /* IR Attach / Ref SD / Ref Method in their own column: no rule above them. */

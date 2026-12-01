@@ -28,75 +28,6 @@
   color: var(--rc-paper);
 }
 
-.rc__head {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  max-width: 1440px;
-  margin-inline: auto;
-  padding: 1rem clamp(1rem, 3vw, 2.25rem);
-  border-bottom: 1px solid var(--rc-line);
-  flex-wrap: wrap;
-}
-
-.rc__brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  color: var(--rc-forest);
-  text-decoration: none;
-  font-weight: 800;
-  font-size: 1.02rem;
-}
-
-.rc__brand:focus-visible {
-  outline: 2px solid var(--rc-ochre);
-  outline-offset: 3px;
-}
-
-.rc__mark {
-  width: 23px;
-  height: 23px;
-  flex: none;
-}
-
-.rc__nav {
-  display: flex;
-  gap: 0.25rem;
-  flex-wrap: wrap;
-}
-
-.rc__navlink {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--rc-muted);
-  padding: 0.4rem 0.65rem;
-  border-radius: 6px;
-  text-decoration: none;
-}
-
-.rc__navlink:hover {
-  color: var(--rc-forest);
-}
-
-.rc__navlink:focus-visible {
-  outline: 2px solid var(--rc-ochre);
-  outline-offset: 2px;
-}
-
-.rc__navlink.is-current {
-  background: var(--rc-paper);
-  color: var(--rc-forest);
-  border: 1px solid var(--rc-line);
-}
-
-.rc__user {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-}
-
 /* IR Attach / Ref SD / Ref Method under the description (the original DocumentReferences list). */
 .rc .dc-ref-details {
   margin-top: 0.55rem;
@@ -122,61 +53,17 @@
   text-align: center;
 }
 
-.rc__logout {
-  margin-left: 0.35rem;
-  min-height: 34px;
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--rc-forest, #24382c);
-  background: transparent;
-  border: 1px solid var(--rc-line, #cbba9e);
-  border-radius: 6px;
-  padding: 0.3rem 0.7rem;
-  cursor: pointer;
-}
-
-.rc__logout:hover {
-  background: var(--rc-forest, #24382c);
-  color: var(--rc-paper, #f7f0e1);
-}
-
-.rc__logout:focus-visible {
-  outline: 2px solid var(--rc-ochre, #a96a1c);
-  outline-offset: 2px;
-}
-
-.rc__avatar {
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--rc-forest);
-  color: var(--rc-paper);
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.rc__who {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.1;
-}
-
-.rc__who strong {
-  font-size: 0.82rem;
-}
-
-.rc__who small {
-  font-size: 0.72rem;
-  color: var(--rc-muted);
-}
-
 .rc__page {
   max-width: 1440px;
   margin-inline: auto;
   padding: clamp(1.25rem, 2.5vw, 2rem) clamp(1rem, 3vw, 2.25rem) 2.5rem;
+}
+
+/* Document Control screens: tables 50px wider (container 1440 -> 1490) and a
+   slimmer side gutter, so the gain is also there on a laptop screen. */
+.rc__page--dc {
+  max-width: 1490px;
+  padding-inline: clamp(0.75rem, 1.6vw, 1.5rem);
 }
 
 .rc__intro {
@@ -410,7 +297,7 @@
 
 .rc__table {
   width: 100%;
-  min-width: 1320px;
+  min-width: 1260px;
   border-collapse: collapse;
   font-size: 0.88rem;
 }
@@ -996,10 +883,6 @@
     grid-column: span 1;
   }
 
-  .rc__nav {
-    order: 3;
-    width: 100%;
-  }
 }
 
 @media (max-width: 640px) {

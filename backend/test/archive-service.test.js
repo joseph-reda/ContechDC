@@ -9,9 +9,10 @@ const record = (id, project, type, department, serialNumber, extra = {}) => ({
   id, uniqueId: id, project, requestType: type, department, serialNumber, createdAt: `2026-01-01T08:00:0${serialNumber % 10}.000Z`, ...extra,
 });
 
-test("the DC navigation lists IR, CPR, TR, SD, Archive, Revision, Report in that order", () => {
-  assert.deepEqual(DC_NAV.map((item) => item.label), ["IR", "CPR", "TR", "SD", "Archive", "Revision", "Report"]);
-  assert.deepEqual(DC_NAV.map((item) => item.href), ["/dc/ir", "/dc/cpr", "/dc/tr", "/dc/shopdrawings", "/dc-archive", "/dc/revision", "/dc/reports"]);
+// SD is hidden per request (commented out in src/utils/dcNav.js). Restore "SD" after "TR" with its href when it returns.
+test("the DC navigation lists IR, CPR, TR, Archive, Revision, Report in that order", () => {
+  assert.deepEqual(DC_NAV.map((item) => item.label), ["IR", "CPR", "TR", "Archive", "Revision", "Report"]);
+  assert.deepEqual(DC_NAV.map((item) => item.href), ["/dc/ir", "/dc/cpr", "/dc/tr", "/dc-archive", "/dc/revision", "/dc/reports"]);
 });
 
 test("records nest Type > Project > Department, one table per combination", () => {

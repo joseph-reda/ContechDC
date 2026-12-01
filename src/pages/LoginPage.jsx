@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_URL } from "../config";
+import BrandMark from "../components/BrandMark";
 
 export default function LoginPage({ setUser }) {
   const navigate = useNavigate();
@@ -68,7 +69,7 @@ export default function LoginPage({ setUser }) {
     <main className="login-shell">
       <section className="login-intro" aria-label="Contech document control overview">
         <div className="login-brand" aria-label="Contech">
-          <span className="login-brandmark">C</span>
+          <BrandMark size={34} />
           <span>CONTECH</span>
         </div>
 
