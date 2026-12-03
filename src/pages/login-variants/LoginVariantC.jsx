@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useLogin } from "./use-login";
 import BrandMark from "../../components/BrandMark";
 import "@fontsource-variable/newsreader/opsz.css";
@@ -12,6 +13,17 @@ import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "./demo-accounts";
  */
 export default function LoginVariantC() {
   const { form, error, loading, revealed, update, submit, signInAs, toggleReveal } = useLogin();
+  const autoSignIn = useRef(false);
+
+  // Public demo: /login?as=dc (or admin, engineer) signs straight in.
+  useEffect(() => {
+    if (!IS_DEMO || autoSignIn.current) return;
+    const key = new URLSearchParams(window.location.search).get("as");
+    const account = DEMO_ACCOUNTS.find((entry) => entry.key === key);
+    if (!account) return;
+    autoSignIn.current = true;
+    signInAs(account.username, DEMO_PASSWORD);
+  }, [signInAs]);
 
   return (
     <main className="lgc">
