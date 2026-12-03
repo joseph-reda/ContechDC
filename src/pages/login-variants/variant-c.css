@@ -356,3 +356,81 @@
     border-radius: 0 8px 8px 0;
   }
 }
+
+/* Public demo: one-click sign-in for the three roles. */
+.lgc__demo {
+  margin: 1.35rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--lgc-line);
+}
+
+.lgc__demotitle {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lgc-ochre);
+}
+
+.lgc__demosub {
+  margin: 0.35rem 0 0.75rem;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--lgc-muted);
+}
+
+.lgc__demosub code {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.8rem;
+  color: var(--lgc-ink);
+  background: var(--lgc-ochre-soft);
+  padding: 0.05rem 0.35rem;
+  border-radius: 4px;
+}
+
+.lgc__demolist {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lgc__demobtn {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--lgc-field);
+  color: var(--lgc-ink);
+  border: 1px solid var(--lgc-line);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.lgc__demobtn span {
+  font-size: 0.8rem;
+  color: var(--lgc-muted);
+}
+
+.lgc__demobtn:hover:not(:disabled) {
+  border-color: var(--lgc-forest);
+  background: var(--lgc-paper);
+}
+
+.lgc__demobtn:focus-visible {
+  outline: 2px solid var(--lgc-forest);
+  outline-offset: 2px;
+}
+
+.lgc__demobtn:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}

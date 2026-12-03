@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Combobox } from "./combobox";
 import { API_URL } from "../config";
+import { withBase } from "../utils/basePath";
 import AppHeader from "../components/AppHeader";
 import { isCompletedDocument, revisionLabel, revisionNumberName } from "../utils/documentDisplay";
 import DocumentReferences from "../components/dc/DocumentReferences";
@@ -295,7 +296,7 @@ export default function ReportsPage() {
         {authError ? (
           <div className="rc__notice" role="alert">
             <p>Reports need a signed-in session with the right role.</p>
-            <a href="/login">Sign in</a>
+            <a href={withBase("/login")}>Sign in</a>
           </div>
         ) : error ? (
           <div className="rc__notice rc__notice--error" role="alert">

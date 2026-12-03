@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import "./main.css";
 import { installSessionGuards } from "./utils/session";
+import { BASE } from "./utils/basePath";
 
 installSessionGuards();
 
@@ -12,7 +13,7 @@ const root = createRoot(container);
 
 root.render(
   <React.StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={BASE || undefined}>
       <App />
     </BrowserRouter>
   </React.StrictMode>

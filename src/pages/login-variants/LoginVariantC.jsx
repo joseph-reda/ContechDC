@@ -3,19 +3,21 @@ import BrandMark from "../../components/BrandMark";
 import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/karla/wght.css";
 import "./variant-c.css";
+import { IS_DEMO, withBase } from "../../utils/basePath";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "./demo-accounts";
 
 /**
  * Direction C — "Field manual"
  * Sand and forest green, warm serif voice, soft paper panel, ochre accent.
  */
 export default function LoginVariantC() {
-  const { form, error, loading, revealed, update, submit, toggleReveal } = useLogin();
+  const { form, error, loading, revealed, update, submit, signInAs, toggleReveal } = useLogin();
 
   return (
     <main className="lgc">
       <div className="lgc__frame">
         <header className="lgc__head">
-          <a className="lgc__brand" href="/" aria-label="Contech home">
+          <a className="lgc__brand" href={withBase("/")} aria-label="Contech home">
             <BrandMark size={40} />
             <span>Contech</span>
           </a>
@@ -110,10 +112,35 @@ export default function LoginVariantC() {
                 {loading ? "Signing in…" : "Sign in"}
               </button>
 
-              <p className="lgc__note">
-                No account yet? An administrator creates one from Admin Mode. There is no public
-                registration.
-              </p>
+              {IS_DEMO ? (
+                <section className="lgc__demo" aria-labelledby="lgc-demo-title">
+                  <h3 className="lgc__demotitle" id="lgc-demo-title">Public demo</h3>
+                  <p className="lgc__demosub">
+                    Every record here is invented sample data. Sign in as any role; the data resets
+                    on its own. Password for all three: <code>{DEMO_PASSWORD}</code>
+                  </p>
+                  <ul className="lgc__demolist">
+                    {DEMO_ACCOUNTS.map((account) => (
+                      <li key={account.username}>
+                        <button
+                          type="button"
+                          className="lgc__demobtn"
+                          disabled={loading}
+                          onClick={() => signInAs(account.username, DEMO_PASSWORD)}
+                        >
+                          <strong>{account.role}</strong>
+                          <span>{account.username}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : (
+                <p className="lgc__note">
+                  No account yet? An administrator creates one from Admin Mode. There is no public
+                  registration.
+                </p>
+              )}
             </form>
           </section>
         </div>

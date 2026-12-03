@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Combobox } from "./combobox";
 import { API_URL } from "../config";
+import { withBase } from "../utils/basePath";
 import { copyAllRows, copyRow } from "../excelClipboardService";
 import { documentFileBase } from "../utils/documentNumber";
 import { DEFAULT_SORT_ORDER, SORT_NEWEST, SORT_OLDEST } from "../utils/serialOrdering";
@@ -792,7 +793,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
               This screen reads live records, so it needs a signed-in session with the right role
               {mode === "mine" ? " (engineer or department head)." : " (document control or administrator)."}
             </p>
-            <a href="/login">Sign in</a>
+            <a href={withBase("/login")}>Sign in</a>
           </div>
         ) : error ? (
           <div className="rc__notice rc__notice--error" role="alert">
