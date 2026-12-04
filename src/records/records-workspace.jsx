@@ -305,7 +305,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
     toastTimer.current = window.setTimeout(() => setToast((current) => ({ ...current, show: false })), 4200);
   };
 
-  // One document: cover, the same cover again, then the checklist (server side).
+  // One document: cover, the same cover again, then the checklist when the instance has it (server side).
   const downloadWord = async (item) => {
     const id = item.uniqueId || item.id;
     setSavingId(id);

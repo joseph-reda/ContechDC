@@ -1,0 +1,73 @@
+/* Instance badge (direction C): the office this instance belongs to, a quiet
+   forest outline beside the product mark. Identity, not attention, so no ochre. */
+
+.instance-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0.12rem 0.55rem;
+  border: 1px solid #3d5344;
+  border-radius: 999px;
+  background: #f1e8d7;
+  color: #24382c;
+  font-family: "Karla Variable", "Segoe UI", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.brand-logo {
+  display: block;
+  flex: none;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+/* Shown in place of every page when GET /api/config does not answer. */
+.instance-unavailable {
+  display: grid;
+  place-content: center;
+  gap: 0.9rem;
+  min-height: 100vh;
+  padding: 2rem;
+  background: #e6dac6;
+  color: #22302a;
+  font-family: "Karla Variable", "Segoe UI", sans-serif;
+  text-align: center;
+}
+
+.instance-unavailable h1 {
+  margin: 0;
+  color: #24382c;
+  font-family: "Newsreader Variable", Georgia, serif;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 500;
+}
+
+.instance-unavailable p {
+  max-width: 32rem;
+  margin: 0 auto;
+  color: #5b5344;
+}
+
+.instance-unavailable button {
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 1.2rem;
+  border: 0;
+  border-radius: 9px;
+  background: #24382c;
+  color: #f7f0e1;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.instance-unavailable button:focus-visible {
+  outline: 3px solid #a96a1c;
+  outline-offset: 3px;
+}

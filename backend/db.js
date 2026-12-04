@@ -2,33 +2,12 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { fileURLToPath } from "node:url";
-
+import { databaseFile } from "./instance.js";
 import { serialPriorityScopeKey, sortSerialRecords } from "../src/utils/serialOrdering.js";
 
-const backendDirectory = path.dirname(fileURLToPath(import.meta.url));
-const projectDirectory = path.resolve(backendDirectory, "..");
-
-function loadEnvironmentFile() {
-  const filename = path.join(projectDirectory, ".env");
-  if (!fs.existsSync(filename)) return;
-  for (const rawLine of fs.readFileSync(filename, "utf8").split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith("#")) continue;
-    const separator = line.indexOf("=");
-    if (separator < 1) continue;
-    const key = line.slice(0, separator).trim();
-    const value = line.slice(separator + 1).trim().replace(/^(["'])(.*)\1$/, "$2");
-    if (process.env[key] === undefined) process.env[key] = value;
-  }
-}
-
-loadEnvironmentFile();
-
-const configuredPath = process.env.DATABASE_FILE || "backend/data/contech.sqlite";
-export const databasePath = path.isAbsolute(configuredPath)
-  ? configuredPath
-  : path.resolve(projectDirectory, configuredPath);
+// The instance module loads the environment file and validates the instance's
+// values before the database file is opened or created.
+export const databasePath = databaseFile();
 
 fs.mkdirSync(path.dirname(databasePath), { recursive: true });
 

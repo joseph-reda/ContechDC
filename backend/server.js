@@ -3,6 +3,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+// Instance values and feature flags are validated first: an invalid value stops
+// the start before the database is opened.
+import "./instance.js";
+import "./features.js";
 import {
   databasePath,
   db,
@@ -22,7 +26,9 @@ import {
 import { cookieParser, corsMiddleware, createApp, jsonMiddleware, Router, staticMiddleware } from "./http-app.js";
 import { getExcelDirectory, listExcelFiles, previewExcelFile, resolveWorkbook } from "./excel-files.js";
 import { createReportWorkbook } from "./report-excel.js";
-import { createChecklistDocument, createWordDocument, getWordTemplateInfo } from "./word.js";
+import { createChecklistDocument, createWordDocument, exportSectionOrder, getWordTemplateInfo } from "./word.js";
+import { FEATURE_DEFINITIONS, featureFlags, isFeatureEnabled, requireFeature } from "./features.js";
+import { brandLogo, checklistTemplateDirectory, excelDirectories, instanceConfig, wordTemplateDirectories } from "./instance.js";
 import { compareSerialRecords, compareSerialRecordsByOrder, normalizeSortOrder, serialPriorityScopeKey, serialRequestType } from "../src/utils/serialOrdering.js";
 import { documentFileBase, parseRevision, revisionOf } from "../src/utils/documentNumber.js";
 import {
@@ -82,7 +88,9 @@ function canonicalBulkDepartment(value) {
   const raw = String(value || "").trim();
   return bulkDisciplineAliases.get(raw.toUpperCase()) || canonicalDepartment(raw);
 }
-const sessionCookie = "contech_session";
+// The session cookie name is per instance (SESSION_COOKIE_NAME), so two instances
+// on one host (cookies ignore the port) never read or overwrite each other's session.
+const sessionCookieName = () => instanceConfig().sessionCookieName;
 
 const DEFAULT_FLOORS = [
   "SOG", "Ground Floor", "1st Floor", "2nd Floor", "3rd Floor", "4th Floor",
@@ -578,7 +586,7 @@ function createSession(username, req, res) {
   db.prepare("DELETE FROM sessions WHERE expires_at <= ?").run(timestamp());
   db.prepare("INSERT INTO sessions (token_hash, username, expires_at, created_at) VALUES (?, ?, ?, ?)")
     .run(tokenHash(token), username, expires.toISOString(), timestamp());
-  res.cookie(sessionCookie, token, {
+  res.cookie(sessionCookieName(), token, {
     httpOnly: true,
     sameSite: "lax",
     secure: Boolean(req.socket.encrypted || req.headers["x-forwarded-proto"] === "https"),
@@ -590,7 +598,7 @@ function createSession(username, req, res) {
 
 function currentUser(req) {
   const bearer = req.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
-  const token = bearer || req.cookies[sessionCookie];
+  const token = bearer || req.cookies[sessionCookieName()];
   if (!token) return null;
   const row = db.prepare(`
     SELECT u.* FROM sessions s
@@ -681,6 +689,32 @@ api.get("/health", (_req, res) => {
   res.json({ status: "ok", database: "sqlite", users: userCount, time: timestamp() });
 });
 
+// Public, read-only instance values for the frontend. Nothing secret: no paths,
+// no cookie value, no credentials. One build serves every instance from this.
+export function publicInstanceConfig() {
+  const instance = instanceConfig();
+  return {
+    instanceName: instance.instanceName,
+    docPrefix: instance.docPrefix,
+    sdReferencePrefix: instance.sdReferencePrefix,
+    storageNamespace: instance.sessionCookieName,
+    logoUrl: brandLogo() ? "/api/config/logo" : null,
+    features: { ...featureFlags() },
+  };
+}
+
+api.get("/config", (_req, res) => {
+  res.set({ "Cache-Control": "no-store" });
+  res.json(publicInstanceConfig());
+});
+
+api.get("/config/logo", (_req, res) => {
+  const logo = brandLogo();
+  if (!logo) return res.status(404).json({ error: "This instance uses the built-in logo" });
+  res.set({ "Cache-Control": "no-cache", "Content-Type": logo.contentType });
+  res.send(fs.readFileSync(logo.filename));
+});
+
 api.post("/login", (req, res) => {
   const username = cleanUsername(req.body.username);
   const row = db.prepare("SELECT * FROM users WHERE username = ?").get(username);
@@ -692,9 +726,9 @@ api.post("/login", (req, res) => {
 });
 
 api.post("/logout", (req, res) => {
-  const token = req.cookies[sessionCookie] || req.get("authorization")?.replace(/^Bearer\s+/i, "");
+  const token = req.cookies[sessionCookieName()] || req.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (token) db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(tokenHash(token));
-  res.clearCookie(sessionCookie, { path: "/" });
+  res.clearCookie(sessionCookieName(), { path: "/" });
   res.json({ success: true });
 });
 
@@ -826,7 +860,7 @@ api.get("/locations", (req, res) => {
   res.json({ locations: [...new Set(locations)], types_map: typesMap });
 });
 
-api.get("/checklists/options", (req, res) => {
+api.get("/checklists/options", requireFeature("checklist"), (req, res) => {
   try {
     const catalog = getChecklistCatalogInfo();
     const configuration = currentChecklistConfiguration(catalog.templates);
@@ -841,7 +875,7 @@ api.get("/checklists/options", (req, res) => {
   }
 });
 
-api.get("/admin/checklists", requireAdmin, (_req, res) => {
+api.get("/admin/checklists", requireAdmin, requireFeature("checklist"), (_req, res) => {
   try {
     const catalog = getChecklistCatalogInfo();
     res.json({
@@ -855,7 +889,7 @@ api.get("/admin/checklists", requireAdmin, (_req, res) => {
   }
 });
 
-api.put("/admin/checklists", requireAdmin, (req, res) => {
+api.put("/admin/checklists", requireAdmin, requireFeature("checklist"), (req, res) => {
   try {
     const catalog = getChecklistCatalogInfo();
     const configuration = validateChecklistConfiguration(req.body, catalog.templates);
@@ -1065,9 +1099,10 @@ function inspectionDocumentNumber(project, requestType, department, serial) {
   const type = String(requestType || "IR").trim().toUpperCase();
   const departmentCode = documentDepartmentCode(canonicalDepartment(department || "Civil"));
   const suffix = String(serial).padStart(3, "0");
+  const prefix = instanceConfig().docPrefix;
   return type === "CPR"
-    ? `BADYA-CON-${projectCode(project)}-CPR-${suffix}`
-    : `BADYA-CON-${projectCode(project)}-${type}-${departmentCode}-${suffix}`;
+    ? `${prefix}-${projectCode(project)}-CPR-${suffix}`
+    : `${prefix}-${projectCode(project)}-${type}-${departmentCode}-${suffix}`;
 }
 
 function nextInspectionNumberPreview(projectName, requestType, department) {
@@ -1200,16 +1235,19 @@ function createRevisionForParent(body, { actionSourceId = "" } = {}) {
   const enteredRevision = parseRevision(typedRevision);
   if (enteredRevision === null) throw invalidRevisionError();
   const revisionLabel = String(enteredRevision);
-  const checklistCatalog = getChecklistCatalogInfo();
-  const selectedChecklist = validateChecklistSelection({
-    checklistId: body.checklistId,
-    requestType: parentRequestType,
-    department,
-    location: body.location,
-    configuration: currentChecklistConfiguration(checklistCatalog.templates),
-    approvedTemplates: checklistCatalog.templates,
-    requireLocation: false,
-  });
+  // With the checklist feature off, a submitted checklist is ignored, not validated.
+  const selectedChecklist = isFeatureEnabled("checklist") ? (() => {
+    const checklistCatalog = getChecklistCatalogInfo();
+    return validateChecklistSelection({
+      checklistId: body.checklistId,
+      requestType: parentRequestType,
+      department,
+      location: body.location,
+      configuration: currentChecklistConfiguration(checklistCatalog.templates),
+      approvedTemplates: checklistCatalog.templates,
+      requireLocation: false,
+    });
+  })() : null;
   const standaloneNumber = `${projectCode(project)}-${parentRequestType}-REV-${String(revisionNumber).padStart(3, "0")}`;
   const item = saveItem("revs", {
     ...body,
@@ -1290,15 +1328,18 @@ function createWorkItem(collection, body) {
         latestRevision: enteredRevision,
       };
     }
-    const checklistCatalog = getChecklistCatalogInfo();
-    const selectedChecklist = validateChecklistSelection({
-      checklistId: requestedChecklistId,
-      requestType,
-      department: body.department,
-      location: body.location,
-      configuration: currentChecklistConfiguration(checklistCatalog.templates),
-      approvedTemplates: checklistCatalog.templates,
-    });
+    // With the checklist feature off, a submitted checklist is ignored, not validated.
+    const selectedChecklist = isFeatureEnabled("checklist") ? (() => {
+      const checklistCatalog = getChecklistCatalogInfo();
+      return validateChecklistSelection({
+        checklistId: requestedChecklistId,
+        requestType,
+        department: body.department,
+        location: body.location,
+        configuration: currentChecklistConfiguration(checklistCatalog.templates),
+        approvedTemplates: checklistCatalog.templates,
+      });
+    })() : null;
     if (selectedChecklist && !Object.hasOwn(configuredLocations(body.project), String(body.location || "").trim())) {
       const error = new Error("Select a configured Location for this project before choosing a checklist");
       error.statusCode = 400;
@@ -1674,11 +1715,12 @@ api.post("/generate-word", async (req, res, next) => {
     const id = String(req.body.uniqueId || req.body.id || "").trim();
     const collection = id && [...allowedCollections].find((name) => findItem(name, id));
     const storedItem = collection && findItem(collection, id);
-    const item = storedItem?.checklistId || req.body.checklistId ? (storedItem || req.body) : req.body;
+    const checklistOn = isFeatureEnabled("checklist");
+    const item = checklistOn && (storedItem?.checklistId || req.body.checklistId) ? (storedItem || req.body) : req.body;
     if (String(item.requestType || "").toUpperCase() === "PPIR") {
       return res.status(410).json({ error: "PPIR is currently disabled" });
     }
-    if (item.checklistId && !storedItem) {
+    if (checklistOn && item.checklistId && !storedItem) {
       return res.status(400).json({ error: "A stored request is required to generate a checklist document" });
     }
     await sendWord(res, item, "Inspection Request");
@@ -1705,7 +1747,7 @@ api.post("/dc/documents/:id/word", requireDocumentControl, async (req, res, next
   } catch (error) { next(error); }
 });
 
-api.post("/dc/documents/:id/checklist", requireDocumentControl, async (req, res, next) => {
+api.post("/dc/documents/:id/checklist", requireDocumentControl, requireFeature("checklist"), async (req, res, next) => {
   try {
     const item = findItem("revs", req.params.id);
     if (!item || !item.isRevision) return res.status(404).json({ error: "Revision not found" });
@@ -1955,6 +1997,7 @@ api.get("/engineer/records/page", requireAuth, requireEngineerRecords, (req, res
 
 api.get("/admin/system-info", requireAdmin, (_req, res) => {
   const counts = Object.fromEntries([...allowedCollections].map((collection) => [collection, listItems(collection).length]));
+  const instance = instanceConfig();
   res.json({
     version: "2.0.0",
     database: "SQLite",
@@ -1962,6 +2005,18 @@ api.get("/admin/system-info", requireAdmin, (_req, res) => {
     environment: process.env.NODE_ENV || "development",
     uptime: Math.floor(process.uptime()),
     counts,
+    // Read-only: instance values and feature flags come from the environment file.
+    instance: {
+      ...publicInstanceConfig(),
+      sessionCookieName: instance.sessionCookieName,
+      environmentFile: instance.environmentFile,
+      strictPaths: instance.strictPaths,
+      wordTemplateDirectories: wordTemplateDirectories(),
+      checklistTemplateDirectory: isFeatureEnabled("checklist") ? checklistTemplateDirectory() : null,
+      excelDirectories: excelDirectories(),
+      exportSectionOrder: exportSectionOrder({ requestType: "IR", serialNumber: 1, project: "P", department: "ARCH" }),
+      featureDefinitions: Object.fromEntries(Object.entries(FEATURE_DEFINITIONS).map(([name, definition]) => [name, { variable: definition.env, default: definition.default, label: definition.label }])),
+    },
   });
 });
 
@@ -1991,7 +2046,10 @@ if (isMainModule) {
   const port = Number(process.env.PORT || 5055);
   const host = process.env.HOST || "127.0.0.1";
   app.listen(port, host, () => {
+    const instance = instanceConfig();
     console.log(`Contech API ready at http://${host}:${port}/api`);
+    console.log(`Instance: ${instance.instanceName} (environment file: ${instance.environmentFile || "none"})`);
     console.log(`SQLite database: ${databasePath}`);
+    console.log(`Features: ${Object.entries(featureFlags()).map(([name, on]) => `${name}=${on}`).join(", ")}`);
   });
 }

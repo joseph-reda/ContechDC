@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useLogin } from "./use-login";
-import BrandMark from "../../components/BrandMark";
+import { BrandLogo, InstanceBadge } from "../../components/InstanceBadge";
 import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/karla/wght.css";
 import "./variant-c.css";
@@ -30,10 +30,13 @@ export default function LoginVariantC() {
       <div className="lgc__frame">
         <header className="lgc__head">
           <a className="lgc__brand" href={withBase("/")} aria-label="Contech home">
-            <BrandMark size={40} />
+            <BrandLogo size={40} />
             <span>Contech</span>
           </a>
-          <span className="lgc__tag">Document control</span>
+          <span className="lgc__tag">
+            <InstanceBadge />
+            Document control
+          </span>
         </header>
 
         <div className="lgc__grid">

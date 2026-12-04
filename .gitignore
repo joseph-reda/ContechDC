@@ -3,6 +3,11 @@ dist/
 
 .env
 *.env
+# One environment file per instance (.env.sodic ...); only the example is tracked.
+.env.*
+!.env.example
+# Per-instance data (database, templates, Excel files) kept inside the checkout.
+/instances/
 *.key
 *.pem
 

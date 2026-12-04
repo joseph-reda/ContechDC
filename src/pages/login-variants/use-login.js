@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { API_URL } from "../../config";
 import { withBase } from "../../utils/basePath";
+import { setStored, storeUser } from "../../utils/storage";
 
 const HOME_BY_ROLE = {
   admin: "/admin",
@@ -66,8 +67,8 @@ export function useLogin() {
 
       if (!data.user) throw new Error("The server did not return your account. Try again.");
 
-      localStorage.setItem("user", JSON.stringify(data.user));
-      localStorage.setItem("last_activity", Date.now().toString());
+      storeUser(data.user);
+      setStored("last_activity", Date.now().toString());
       window.location.assign(withBase(HOME_BY_ROLE[data.user.role] || "/engineer"));
     } catch (requestError) {
       setError(requestError.message || "Unable to reach the local server. Try again.");

@@ -54,6 +54,11 @@
 }
 
 .lgc__tag {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.18em;

@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  getStored,
+  LEGACY_NAMESPACE,
+  readStoredUser,
+  removeStored,
+  setStorageNamespace,
+  setStored,
+  storageKey,
+  storeUser,
+} from "../../src/utils/storage.js";
+import { documentTitle, isFeatureOn, logoSource, normalizeInstanceConfig, PRODUCT_NAME } from "../../src/utils/instanceConfig.js";
+
+function memoryStorage(initial = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    getItem: (key) => (values.has(key) ? values.get(key) : null),
+    setItem: (key, value) => values.set(key, String(value)),
+    removeItem: (key) => values.delete(key),
+    keys: () => [...values.keys()].sort(),
+  };
+}
+
+test("browser storage keys carry the instance namespace", () => {
+  const storage = memoryStorage();
+  setStorageNamespace("second_session", storage);
+  assert.equal(storageKey("user"), "second_session:user");
+  storeUser({ username: "eng", role: "engineer" }, storage);
+  setStored("last_activity", 5, storage);
+  assert.deepEqual(storage.keys(), ["second_session:last_activity", "second_session:user"]);
+  assert.deepEqual(readStoredUser(storage), { username: "eng", role: "engineer" });
+  removeStored("user", storage);
+  assert.equal(getStored("user", storage), null);
+});
+
+test("two namespaces on one origin never read or overwrite each other", () => {
+  const storage = memoryStorage();
+  setStorageNamespace("first_session", storage);
+  storeUser({ username: "a" }, storage);
+  setStorageNamespace("second_session", storage);
+  assert.equal(readStoredUser(storage), null);
+  storeUser({ username: "b" }, storage);
+  setStorageNamespace("first_session", storage);
+  assert.deepEqual(readStoredUser(storage), { username: "a" });
+});
+
+test("the original instance's unprefixed keys move under its namespace once, so its people stay signed in", () => {
+  const storage = memoryStorage({ user: '{"username":"dc1"}', last_activity: "100", system_start_time: "1", other: "x" });
+  setStorageNamespace(LEGACY_NAMESPACE, storage);
+  assert.deepEqual(readStoredUser(storage), { username: "dc1" });
+  assert.deepEqual(storage.keys(), ["contech_session:last_activity", "contech_session:system_start_time", "contech_session:user", "other"]);
+
+  // Another instance never adopts unprefixed keys.
+  const shared = memoryStorage({ user: '{"username":"dc1"}' });
+  setStorageNamespace("second_session", shared);
+  assert.equal(readStoredUser(shared), null);
+  assert.deepEqual(shared.keys(), ["user"]);
+});
+
+test("instance config is normalized for the UI and the tab title", () => {
+  const config = normalizeInstanceConfig({ instanceName: " Sodic ", docPrefix: "sodic-con", storageNamespace: "s", logoUrl: "/api/config/logo", features: { checklist: false, sd: true } });
+  assert.equal(config.instanceName, "Sodic");
+  assert.equal(config.docPrefix, "SODIC-CON");
+  assert.equal(isFeatureOn(config, "checklist"), false);
+  assert.equal(isFeatureOn(config, "sd"), true);
+  assert.equal(isFeatureOn(config, "unknown"), false);
+  assert.equal(documentTitle(config), `Sodic · ${PRODUCT_NAME}`);
+  assert.equal(logoSource(config, "/contechdc/api"), "/contechdc/api/config/logo");
+  assert.equal(logoSource(normalizeInstanceConfig({}), "/api"), null);
+});

@@ -1,16 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
+import { checklistTemplateDirectory } from "./instance.js";
 import { readZipEntries } from "./office-zip.js";
 import {
   checklistDepartmentDiagnostic,
   normalizeChecklistDepartment,
   normalizeChecklistDepartmentList,
 } from "../src/utils/checklistDepartments.js";
-
-const backendDirectory = path.dirname(fileURLToPath(import.meta.url));
-const projectDirectory = path.resolve(backendDirectory, "..");
 
 export const CHECKLIST_SETTING_KEY = "word_checklists";
 
@@ -43,11 +40,10 @@ export function checklistLocationCode(value) {
   return match ? match[1] : "";
 }
 
+// CHECKLIST_TEMPLATE_DIR, or CheachList inside the instance's template folder
+// (strict instances) or the repository's Files folder (backend/instance.js).
 export function configuredChecklistDirectory() {
-  const configured = String(process.env.CHECKLIST_TEMPLATE_DIR || "").trim();
-  return configured
-    ? (path.isAbsolute(configured) ? configured : path.resolve(projectDirectory, configured))
-    : path.join(projectDirectory, "Files", "CheachList");
+  return checklistTemplateDirectory();
 }
 
 function validateDocxBuffer(buffer, filename) {

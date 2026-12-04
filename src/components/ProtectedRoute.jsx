@@ -1,11 +1,12 @@
 // src/components/ProtectedRoute.jsx
 import { Navigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { getStored, readStoredUser, removeStored, setStored } from "../utils/storage";
 
 export default function ProtectedRoute({ children, allowedRoles = [] }) {
     const [loading, setLoading] = useState(true);
     // Read on every render, so a session ended in another tab or by logout is never shown.
-    const user = JSON.parse(localStorage.getItem("user") || "null");
+    const user = readStoredUser();
 
     useEffect(() => {
         setLoading(false);
@@ -38,25 +39,25 @@ export default function ProtectedRoute({ children, allowedRoles = [] }) {
             return <Navigate to="/engineer" replace />;
         } else {
             // Unknown role, logout
-            localStorage.removeItem("user");
+            removeStored("user");
             return <Navigate to="/login" replace />;
         }
     }
 
     // Check if user session is expired (24 hours)
-    const lastActivity = localStorage.getItem("last_activity");
+    const lastActivity = getStored("last_activity");
     const currentTime = Date.now();
     const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
 
     if (lastActivity && (currentTime - parseInt(lastActivity)) > TWENTY_FOUR_HOURS) {
         // Session expired
-        localStorage.removeItem("user");
-        localStorage.removeItem("last_activity");
+        removeStored("user");
+        removeStored("last_activity");
         return <Navigate to="/login" replace />;
     }
 
     // Update last activity time
-    localStorage.setItem("last_activity", currentTime.toString());
+    setStored("last_activity", currentTime.toString());
 
     return children;
 }

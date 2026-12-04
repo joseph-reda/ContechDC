@@ -1,21 +1,28 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { checklistLocationCode, validateChecklistSelection } from "./checklists.js";
+import { isFeatureEnabled } from "./features.js";
+import { instanceConfig, wordTemplateDirectories } from "./instance.js";
 import { decodeXml, encodeXml, readZipEntries, writeZipEntries } from "./office-zip.js";
 import { normalizeChecklistDepartment } from "../src/utils/checklistDepartments.js";
 import { coverName } from "../src/utils/documentNumber.js";
 import { isSerialOrderedRecord } from "../src/utils/serialOrdering.js";
 
-const backendDirectory = path.dirname(fileURLToPath(import.meta.url));
-const projectDirectory = path.resolve(backendDirectory, "..");
-
 // Page order of an exported IR, CPR or TR. Every entry starts on a new page.
 // Change the order, or repeat an entry, here and nowhere else.
 export const EXPORT_SECTION_ORDER = ["cover", "cover", "checklist"];
 // Other documents (shop drawings, revisions) keep a single cover.
-const SINGLE_COVER_SECTION_ORDER = ["cover", "checklist"];
+export const SINGLE_COVER_SECTION_ORDER = ["cover", "checklist"];
+
+/**
+ * The section order used for one record. With the checklist feature turned off
+ * the "checklist" entry is removed, so an IR, CPR or TR is the cover twice.
+ */
+export function exportSectionOrder(item, { checklist = isFeatureEnabled("checklist") } = {}) {
+  const order = isSerialOrderedRecord(item) ? EXPORT_SECTION_ORDER : SINGLE_COVER_SECTION_ORDER;
+  return checklist ? [...order] : order.filter((name) => name !== "checklist");
+}
 
 const requestTitles = {
   IR: "INSPECTION REQUEST (IR)",
@@ -54,15 +61,8 @@ function normalizeDepartment(value) {
   return "ST";
 }
 
-function configuredTemplateDirectories() {
-  const configured = String(process.env.WORD_TEMPLATE_DIR || "").trim();
-  return [
-    configured && (path.isAbsolute(configured) ? configured : path.resolve(projectDirectory, configured)),
-    path.join(projectDirectory, "Files"),
-    path.resolve(projectDirectory, "..", "Files"),
-    path.join(backendDirectory, "templates"),
-  ].filter(Boolean);
-}
+// Template folders come from the instance configuration (backend/instance.js).
+const configuredTemplateDirectories = wordTemplateDirectories;
 
 function resolveTemplate(item) {
   const department = normalizeDepartment(item.department || item.deptAbbr);
@@ -84,7 +84,7 @@ function resolveTemplate(item) {
       return { path: candidate, name: templateName, directory };
     }
   }
-  throw new Error(`Word template not found: ${templateName}. Configure WORD_TEMPLATE_DIR.`);
+  throw new Error(`Word template not found: ${templateName}. Searched: ${configuredTemplateDirectories().join("; ")}. Configure WORD_TEMPLATE_DIR.`);
 }
 
 function normalizedKey(value) {
@@ -115,13 +115,15 @@ function refSdText(item) {
   const seen = new Set();
   const project = String(item.project || "PROJECT").trim().replace(/\s+/g, "-").toUpperCase();
   const department = normalizeDepartment(item.department || item.deptAbbr);
-  const prefix = `BADYA-SD-CON-${project}-${department}-`;
+  const sdPrefix = instanceConfig().sdReferencePrefix;
+  const prefix = `${sdPrefix}-${project}-${department}-`;
+  const existingPattern = new RegExp(`^${escapeRegExp(sdPrefix)}-.+?-(?:ARCH|ST|ELECT|MECH|SURV)-(.+)$`, "i");
   return sources.flatMap((source) => Array.isArray(source) ? source : [source])
     .flatMap((value) => String(value || "").split(/[\r\n,;]+/))
     .map((value) => value.trim())
     .filter(Boolean)
     .map((value) => {
-      const existing = /^BADYA-SD-CON-.+?-(?:ARCH|ST|ELECT|MECH|SURV)-(.+)$/i.exec(value);
+      const existing = existingPattern.exec(value);
       return `${prefix}${existing ? existing[1] : value}`;
     })
     .filter((value) => {
@@ -616,9 +618,10 @@ export async function createWordDocument(item, title = "Contech Document", part 
   const context = contextFor(item, title);
   const omitReferences = ["CPR", "TR"].includes(String(item.requestType || (item.isCPR ? "CPR" : "IR")).toUpperCase());
   let entries = renderTemplateEntries(template.path, context, omitReferences);
-  const sectionOrder = isSerialOrderedRecord(item) ? EXPORT_SECTION_ORDER : SINGLE_COVER_SECTION_ORDER;
+  const sectionOrder = exportSectionOrder(item);
   let checklist;
-  if (item.checklistId) {
+  // A stored checklist is kept on the record but only used while the feature is on.
+  if (item.checklistId && sectionOrder.includes("checklist")) {
     checklist = validateChecklistSelection({
       checklistId: item.checklistId,
       requestType: item.requestType || (item.isCPR ? "CPR" : "IR"),
@@ -629,7 +632,7 @@ export async function createWordDocument(item, title = "Contech Document", part 
     const checklistEntries = renderTemplateEntries(checklist.templatePath, context, false);
     entries = mergeChecklistDocument(entries, checklistEntries, checklist.id.replace(/[^a-z0-9_-]/gi, "_"), sectionOrder);
   } else {
-    // No checklist selected: the checklist section is skipped, covers remain.
+    // No checklist selected, or the feature is off: the checklist section is skipped, covers remain.
     const coverOrder = sectionOrder.filter((name) => name === "cover");
     if (coverOrder.length > 1) entries = repeatCoverDocument(entries, coverOrder);
   }
@@ -640,6 +643,7 @@ export async function createWordDocument(item, title = "Contech Document", part 
 }
 
 export async function createChecklistDocument(item) {
+  if (!isFeatureEnabled("checklist")) throw Object.assign(new Error("Word checklists are turned off for this instance"), { statusCode: 404 });
   const requestType = String(item.parentRequestType || item.requestType || (item.isCPR ? "CPR" : "IR")).toUpperCase();
   const checklist = validateChecklistSelection({
     checklistId: item.checklistId,

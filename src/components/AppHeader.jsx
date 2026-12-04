@@ -2,10 +2,11 @@ import { useMemo } from "react";
 
 import { dcNavItems, engineerNavItems, homeFor, isEngineerRole } from "../utils/dcNav";
 import { logout as endSession } from "../utils/session";
-import BrandMark from "./BrandMark";
+import { BrandLogo, InstanceBadge } from "./InstanceBadge";
 import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/karla/wght.css";
 import "./app-header.css";
+import { readStoredUser } from "../utils/storage";
 
 /**
  * The one navigation bar of the application. Every signed-in page renders this
@@ -20,7 +21,7 @@ import "./app-header.css";
  * - `onLogout`: replaces the default logout (the admin screen asks first).
  */
 export default function AppHeader({ current = "", items, actions = [], onLogout, navLabel = "Sections" }) {
-  const user = useMemo(() => JSON.parse(localStorage.getItem("user") || "null") || {}, []);
+  const user = useMemo(() => readStoredUser() || {}, []);
   const role = user.role || "dc";
 
   const links = items || (isEngineerRole(role) ? engineerNavItems(current) : dcNavItems(current));
@@ -31,9 +32,10 @@ export default function AppHeader({ current = "", items, actions = [], onLogout,
     <header className="app-header">
       <div className="app-header__inner">
         <a className="app-header__brand" href={homeFor(role)} aria-label="Contech home">
-          <BrandMark size={40} />
+          <BrandLogo size={40} />
           <span className="app-header__wordmark">Contech</span>
         </a>
+        <InstanceBadge className="app-header__instance" />
 
         <nav className="app-header__nav" aria-label={navLabel}>
           {links.map((item) => {

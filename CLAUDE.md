@@ -28,7 +28,7 @@ React 19 + Vite + React Router 7 + Tailwind 4 frontend (`src/`), and a Node back
 
 ### Data model (SQLite via `backend/db.js`)
 
-Tables: `users`, `sessions` (cookie `contech_session`, hashed token), `projects`, `settings`, `items`. Documents are **JSON blobs** in `items.data`, in one of three collections: `irs`, `revs`, `shopdrawings`.
+Tables: `users`, `sessions` (cookie `SESSION_COOKIE_NAME`, default `contech_session`, hashed token), `projects`, `settings`, `items`. Documents are **JSON blobs** in `items.data`, in one of three collections: `irs`, `revs`, `shopdrawings`.
 
 - `irs` holds IR, CPR, PPIR and TR records together; the type is derived (`documentType`, `baseType` in `server.js`), not a column.
 - Revisions live in `revs` and point at a parent document.
@@ -40,9 +40,13 @@ Roles: `admin`, `dc` (document controller), `engineer`, `head`. Per-user `allowe
 ### Serial numbers and cover names (cross-cutting rules)
 
 - A serial sequence is scoped by project + counter key (IR and TR per discipline, CPR per project; see `inspectionCounterKey`). The next number is always `MAX(stored counter, highest existing serial incl. archived) + 1`. Editing a serial upward raises the counter (`raiseCounter`); nothing ever lowers it; duplicates in scope are rejected.
-- Document number format is `BADYA-CON-{PROJECT}-{IR|CPR|TR}-{DEPT}-{NNNN}-{REVISION}`: uppercase, 4-digit zero-padded serial, revision = the entered IR revision number. Built only in `src/utils/documentNumber.js` (`coverName`) and shared by frontend and backend. Civil displays as `ST`.
+- Document number format is `{DOC_PREFIX}-{PROJECT}-{IR|CPR|TR}-{DEPT}-{NNNN}-{REVISION}`: uppercase, 4-digit zero-padded serial, revision = the entered IR revision number. Built only in `src/utils/documentNumber.js` (`coverName`) and shared by frontend and backend. Civil displays as `ST`.
 - Word export (`backend/word.js`, section order in `EXPORT_SECTION_ORDER`) is cover, cover (duplicate), checklist for serial-ordered records. Records not serial-ordered use `SINGLE_COVER_SECTION_ORDER`.
 - Ordering of records by serial is shared in `src/utils/serialOrdering.js`, imported by both `db.js` and the UI.
+
+### Instances and feature flags
+
+One code base runs as several office instances (see `docs/multi-instance-deployment.md`). `backend/env.js` loads `.env` or `ENV_FILE`; `backend/instance.js` holds every per-office value (name, `DOC_PREFIX`, cookie name, data folders, `STRICT_INSTANCE_PATHS`) with defaults equal to the original Badya deployment; `backend/features.js` holds the `FEATURE_*` flags. Never test for an instance name in code. The frontend reads these once from `GET /api/config` through `InstanceConfigProvider` / `useInstanceConfig()` / `useFeature()`; browser-storage keys go through `src/utils/storage.js` (namespaced per instance).
 
 ### Documents and templates
 
