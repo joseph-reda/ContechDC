@@ -16,7 +16,7 @@ import "@fontsource-variable/karla/wght.css";
 import "../completed-rows.css";
 import "./dc-workspace-c.css";
 import { readStoredUser } from "../../utils/storage";
-import { useFeature } from "../instanceContext";
+import { useDocumentType, useFeature } from "../instanceContext";
 
 const typeStyles = {
   IR: "border-blue-200 bg-blue-50 text-blue-700",
@@ -56,6 +56,9 @@ function Stat({ label, value, tone = "text-slate-900" }) {
 }
 
 export default function DcWorkspacePage({ fixedType = "", creationType = "", section = "", title = "Document control queue", subtitle = "Review, issue, copy and archive project records, one table per type, department and project." }) {
+  // A type the office turned off keeps its existing records here (read, copy,
+  // export, archive) but offers no creation form.
+  const typeEnabled = useDocumentType(fixedType || "IR");
   const [items, setItems] = useState([]);
   const [summary, setSummary] = useState({ total: 0, pending: 0, completed: 0, downloaded: 0, byType: {} });
   const [filterOptions, setFilterOptions] = useState({ projects: [], departments: [], locations: [], descriptions: [] });
@@ -338,7 +341,13 @@ export default function DcWorkspacePage({ fixedType = "", creationType = "", sec
           {!fixedType && <><Stat label="IR" value={summary.byType?.IR} /><Stat label="CPR" value={summary.byType?.CPR} /><Stat label="TR" value={summary.byType?.TR} tone="text-cyan-700" /><Stat label="Revisions" value={summary.byType?.REVISION} tone="text-slate-700" /></>}
         </section>
 
-        {fixedType === "TR" && creationType === "TR" && <DcRequestForm onCreated={() => { setRefreshToken((value) => value + 1); }} />}
+        {fixedType && !typeEnabled && (
+          <p role="status" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            {fixedType} requests are turned off for this office. Existing {fixedType} records stay listed here, in the Archive and in Reports; no new ones can be created. An administrator can turn the type on again in Admin → Settings.
+          </p>
+        )}
+
+        {fixedType === "TR" && creationType === "TR" && typeEnabled && <DcRequestForm onCreated={() => { setRefreshToken((value) => value + 1); }} />}
 
         <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
           {creationType === "TR" && <div className="tr-register-heading"><div><span>02 · Project register</span><h2>Manage test reports</h2><p>Find a report, update its details, copy register rows or download its Word form.</p></div><strong>{total} matching reports</strong></div>}

@@ -657,7 +657,7 @@ export async function createWordDocument(item, title = "Contech Document", part 
 }
 
 export async function createChecklistDocument(item) {
-  if (!isFeatureEnabled("checklist")) throw Object.assign(new Error("Word checklists are turned off for this instance"), { statusCode: 404 });
+  if (!isFeatureEnabled("checklist")) throw Object.assign(new Error("Word checklists are turned off for this office"), { statusCode: 404 });
   const requestType = String(item.parentRequestType || item.requestType || (item.isCPR ? "CPR" : "IR")).toUpperCase();
   const checklist = validateChecklistSelection({
     checklistId: item.checklistId,

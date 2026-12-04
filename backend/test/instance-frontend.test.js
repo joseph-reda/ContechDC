@@ -11,7 +11,8 @@ import {
   storageKey,
   storeUser,
 } from "../../src/utils/storage.js";
-import { documentTitle, isFeatureOn, logoSource, normalizeInstanceConfig, PRODUCT_NAME } from "../../src/utils/instanceConfig.js";
+import { documentTitle, isDocumentTypeOn, isFeatureOn, logoSource, normalizeInstanceConfig, PRODUCT_NAME } from "../../src/utils/instanceConfig.js";
+import { dcNavItems } from "../../src/utils/dcNav.js";
 
 function memoryStorage(initial = {}) {
   const values = new Map(Object.entries(initial));
@@ -69,4 +70,19 @@ test("instance config is normalized for the UI and the tab title", () => {
   assert.equal(documentTitle(config), `Sodic · ${PRODUCT_NAME}`);
   assert.equal(logoSource(config, "/contechdc/api"), "/contechdc/api/config/logo");
   assert.equal(logoSource(normalizeInstanceConfig({}), "/api"), null);
+});
+
+test("document types from the office settings: missing means on, off hides the DC page", () => {
+  const defaults = normalizeInstanceConfig({});
+  assert.deepEqual(defaults.documentTypes, { IR: true, CPR: true, TR: true }, "an older server sends no switches");
+  const config = normalizeInstanceConfig({ documentTypes: { IR: true, CPR: false, TR: false } });
+  assert.equal(isDocumentTypeOn(config, "ir"), true);
+  assert.equal(isDocumentTypeOn(config, "CPR"), false);
+  assert.equal(isDocumentTypeOn(config, "SD"), true, "types the office cannot switch are not hidden by this helper");
+
+  const keys = (items) => items.map((item) => item.key);
+  assert.deepEqual(keys(dcNavItems("ir", config.documentTypes)), ["ir", "archive", "revision", "report"]);
+  assert.deepEqual(keys(dcNavItems("", { IR: false, CPR: false, TR: true })), ["tr", "archive", "report"], "no IR and no CPR: no revisions");
+  assert.deepEqual(keys(dcNavItems("")), ["ir", "cpr", "tr", "archive", "revision", "report"], "without settings nothing is hidden");
+  assert.equal(dcNavItems("tr", { IR: true, CPR: true, TR: true }).find((item) => item.key === "tr").current, true);
 });

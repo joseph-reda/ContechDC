@@ -32,7 +32,7 @@ fs.writeFileSync(path.join(testTemplates, "ARCH.docx"), writeZipEntries(plainCov
 
 const { app, publicInstanceConfig } = await import("../server.js");
 const { db, findItem, saveItem, saveProject } = await import("../db.js");
-const { reloadFeatureFlags, parseFeatureFlags } = await import("../features.js");
+const { parseFeatureFlags } = await import("../features.js");
 const { INSTANCE_DEFAULTS, loadInstanceConfig, wordTemplateDirectories, excelDirectories } = await import("../instance.js");
 const { createWordDocument, exportSectionOrder, EXPORT_SECTION_ORDER, SINGLE_COVER_SECTION_ORDER } = await import("../word.js");
 const { coverName, coverPrefix, DEFAULT_COVER_PREFIX } = await import("../../src/utils/documentNumber.js");
@@ -87,6 +87,7 @@ test("GET /api/config returns the instance's public values and nothing secret", 
     storageNamespace: "second_session",
     logoUrl: null,
     features: { checklist: false },
+    documentTypes: { IR: true, CPR: true, TR: true },
   });
   assert.doesNotMatch(JSON.stringify(config), /sqlite|password|InstanceTest|[\\/]data[\\/]/i);
   assert.deepEqual(publicInstanceConfig(), config);
@@ -174,7 +175,9 @@ test("checklist off: routes answer 404, creation ignores checklist fields, expor
 });
 
 test("checklist on again: the same instance restores routes and the checklist pages", async () => {
-  reloadFeatureFlags({ ...process.env, FEATURE_CHECKLIST: "true" });
+  // The environment file only seeds the first start; the switch is changed in Admin → Settings.
+  const turnOn = await request(baseUrl, "/admin/office-settings", { method: "PUT", headers: { Cookie: adminCookie }, body: JSON.stringify({ features: { checklist: true } }) });
+  assert.equal(turnOn.status, 200);
   try {
     assert.equal((await (await request(baseUrl, "/config")).json()).features.checklist, true);
     const options = await request(baseUrl, "/checklists/options?requestType=IR&department=ARCH", { headers: { Cookie: adminCookie } });
@@ -189,7 +192,8 @@ test("checklist on again: the same instance restores routes and the checklist pa
     assert.match(xml, /checklist-08_/);
     assert.ok(textOf(xml).split("SODIC-CON-D6-A1-IR-ARCH-0003-0").length - 1 >= 2, "both covers carry the instance's cover name");
   } finally {
-    reloadFeatureFlags();
+    const turnOff = await request(baseUrl, "/admin/office-settings", { method: "PUT", headers: { Cookie: adminCookie }, body: JSON.stringify({ features: { checklist: false } }) });
+    assert.equal(turnOff.status, 200);
   }
 });
 

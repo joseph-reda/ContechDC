@@ -11,26 +11,28 @@ function Row({ label, children }) {
 }
 
 function Paths({ values }) {
-  const list = (Array.isArray(values) ? values : [values]).filter(Boolean);
+  // The same folder can appear twice in the search order (WORD_TEMPLATE_DIR set to the repository's Files/).
+  const list = [...new Set((Array.isArray(values) ? values : [values]).filter(Boolean))];
   if (!list.length) return "—";
   return list.map((value, index) => <code key={value}>{index ? `then ${value}` : value}</code>);
 }
 
 /**
- * Read-only view of this instance: its identity, data folders and feature
- * flags. Everything here comes from the instance's environment file and is
- * changed there (then the server is restarted), never from this page.
+ * Read-only summary of this office's site on the dashboard. Name, prefixes,
+ * logo and features are edited in Admin → Settings; the data folders come from
+ * the environment file.
  */
 export default function InstancePanel({ info }) {
   const config = useInstanceConfig();
-  const flags = Object.entries(info?.features || config.features);
+  // The config reloads after a change in Settings; the system information is read once.
+  const flags = Object.entries(config.features);
   const definitions = info?.featureDefinitions || {};
 
   return (
     <section className="instance-panel" aria-labelledby="instance-panel-title">
       <header className="instance-panel__head">
-        <h2 id="instance-panel-title">Instance</h2>
-        <p>Read-only. Set in the instance&apos;s environment file; restart the server to apply a change.</p>
+        <h2 id="instance-panel-title">This office</h2>
+        <p>Name, prefixes, logo, features and document types: <a href="#settings">change in Settings</a>. Folders: environment file.</p>
       </header>
 
       <div className="instance-panel__grid">
@@ -52,13 +54,18 @@ export default function InstancePanel({ info }) {
       </div>
 
       <div className="instance-panel__flags">
-        <h3>Feature flags</h3>
+        <h3>Features and document types</h3>
         <ul>
           {flags.map(([name, on]) => (
             <li key={name}>
               <span className={`instance-panel__state ${on ? "is-on" : "is-off"}`}>{on ? "On" : "Off"}</span>
               <span className="instance-panel__flag">{definitions[name]?.label || name}</span>
-              {definitions[name]?.variable && <code>{definitions[name].variable}</code>}
+            </li>
+          ))}
+          {Object.entries(config.documentTypes).map(([type, on]) => (
+            <li key={type}>
+              <span className={`instance-panel__state ${on ? "is-on" : "is-off"}`}>{on ? "On" : "Off"}</span>
+              <span className="instance-panel__flag">{type} requests</span>
             </li>
           ))}
         </ul>

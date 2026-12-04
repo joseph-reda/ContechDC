@@ -44,9 +44,12 @@ function parseBoolean(env, name, fallback) {
   throw configError(`${name} must be "true" or "false", not "${raw}"`);
 }
 
+/** Letters, digits and single dashes, at most 40 characters (after upper-casing). */
+export const DOC_PREFIX_PATTERN = /^[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
+
 function parsePrefix(raw, name) {
   const value = raw.toUpperCase();
-  if (!/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(value) || value.length > 40) {
+  if (!DOC_PREFIX_PATTERN.test(value) || value.length > 40) {
     throw configError(`${name} must be letters, digits and single dashes (for example BADYA-CON), not "${raw}"`);
   }
   return value;
@@ -115,18 +118,53 @@ export function loadInstanceConfig(env = process.env) {
   });
 }
 
-let activeInstance = loadInstanceConfig();
-setCoverPrefix(activeInstance.docPrefix);
+// The environment file gives the office's identity (name, prefixes, logo) its
+// first value only. On the first start the server copies it into the database
+// (backend/office-settings.js); from then on the Admin page (Settings) changes
+// it and setIdentityOverride() applies it. Deployment values (cookie, folders,
+// strict paths) always come from the environment file.
+let environmentInstance = loadInstanceConfig();
+let identityOverride = null;
+let activeInstance = environmentInstance;
+
+function recompute() {
+  activeInstance = Object.freeze({ ...environmentInstance, ...(identityOverride || {}) });
+  setCoverPrefix(activeInstance.docPrefix);
+  return activeInstance;
+}
+recompute();
 
 export function instanceConfig() {
   return activeInstance;
 }
 
+/** The values the environment file gives, before any value saved from the Admin page. */
+export function environmentInstanceConfig() {
+  return environmentInstance;
+}
+
+/**
+ * Applies the identity saved in the database: { instanceName, docPrefix,
+ * sdReferencePrefix }. An empty drawing prefix is derived from the document prefix.
+ */
+export function setIdentityOverride(identity) {
+  if (!identity) {
+    identityOverride = null;
+    return recompute();
+  }
+  const docPrefix = String(identity.docPrefix || environmentInstance.docPrefix).toUpperCase();
+  identityOverride = {
+    instanceName: String(identity.instanceName || environmentInstance.instanceName),
+    docPrefix,
+    sdReferencePrefix: String(identity.sdReferencePrefix || "").toUpperCase() || deriveSdReferencePrefix(docPrefix),
+  };
+  return recompute();
+}
+
 /** Re-reads the instance values. For tests; the running server reads them once at start. */
 export function reloadInstanceConfig(env = process.env) {
-  activeInstance = loadInstanceConfig(env);
-  setCoverPrefix(activeInstance.docPrefix);
-  return activeInstance;
+  environmentInstance = loadInstanceConfig(env);
+  return recompute();
 }
 
 export function brandLogo() {

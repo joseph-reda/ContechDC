@@ -14,7 +14,7 @@ import {
   normalizeChecklistDepartment,
 } from "../utils/checklistDepartments";
 import { readStoredUser } from "../utils/storage";
-import { useFeature } from "../components/instanceContext";
+import { useFeature, useInstanceConfig } from "../components/instanceContext";
 
 const FALLBACK_FLOORS = [
   "SOG", "Ground Floor", "1st Floor", "2nd Floor", "3rd Floor", "4th Floor",
@@ -42,6 +42,8 @@ export default function EngineerPage({ fixedRequestType = "" }) {
   const user = readStoredUser() || {};
   // Word checklists are an instance feature (FEATURE_CHECKLIST); off means no checklist control at all.
   const checklistEnabled = useFeature("checklist");
+  // Document types the office turned off (Admin → Settings) are not offered, whatever the account allows.
+  const { documentTypes } = useInstanceConfig();
   const storedDepartment = String(user?.department || "").trim().replace(/\s+/g, " ");
   const checklistDepartment = normalizeChecklistDepartment(storedDepartment);
   const department = checklistDepartment === "ST" ? "Civil" : storedDepartment;
@@ -49,7 +51,8 @@ export default function EngineerPage({ fixedRequestType = "" }) {
     // SD hidden per request: "sd" is also left out here, otherwise an account allowed SD first
     // would be redirected to ?type=sd on every render (requestType falls back to "ir"). Restore with the SD tab.
     ? user.allowedRequestTypes.map((type) => String(type).toLowerCase()).filter((type) => !["ppir", "tr", "sd"].includes(type))
-    : ["ir"];
+      .filter((type) => documentTypes[type.toUpperCase()] !== false)
+    : ["ir"].filter((type) => documentTypes[type.toUpperCase()] !== false);
 
   useEffect(() => {
     if (!fixedRequestType && (["ppir", "tr"].includes(requestedType) || (!allowedTypes.includes(requestType) && allowedTypes.length > 0))) {
@@ -878,6 +881,23 @@ export default function EngineerPage({ fixedRequestType = "" }) {
   };
 
   const isSurvey = department === "SURV" || department?.toLowerCase().includes("survey");
+
+  if (!allowedTypes.length) {
+    return (
+      <main className="ecp">
+        <AppHeader current="new" />
+        <div className="ecp__shell">
+          <div className="ecp__intro">
+            <h1 className="ecp__title">No request type is available</h1>
+            <p className="ecp__sub">
+              The request types this account may create are turned off for this office. Your earlier records stay under My records.
+              Ask an administrator if you need to create new requests.
+            </p>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   if (fixedRequestType && !allowedTypes.includes(requestType)) {
     return (

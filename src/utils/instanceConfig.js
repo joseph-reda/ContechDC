@@ -10,9 +10,13 @@ function cleanText(value, fallback = "") {
   return text || fallback;
 }
 
+/** Document types an office can turn on or off (Admin → Settings). */
+export const OFFICE_DOCUMENT_TYPES = Object.freeze(["IR", "CPR", "TR"]);
+
 /** Fills in and type-checks the values the server sent. Unknown flags are kept; missing ones are false. */
 export function normalizeInstanceConfig(raw = {}) {
   const features = raw && typeof raw.features === "object" && raw.features ? raw.features : {};
+  const types = raw && typeof raw.documentTypes === "object" && raw.documentTypes ? raw.documentTypes : {};
   return Object.freeze({
     instanceName: cleanText(raw.instanceName),
     docPrefix: cleanText(raw.docPrefix).toUpperCase(),
@@ -20,11 +24,20 @@ export function normalizeInstanceConfig(raw = {}) {
     storageNamespace: cleanText(raw.storageNamespace),
     logoUrl: raw.logoUrl ? String(raw.logoUrl) : null,
     features: Object.freeze(Object.fromEntries(Object.entries(features).map(([name, value]) => [name, value === true]))),
+    // A type the server does not mention is on (an older server knows no switches).
+    documentTypes: Object.freeze(Object.fromEntries(OFFICE_DOCUMENT_TYPES.map((type) => [type, types[type] !== false]))),
   });
 }
 
 export function isFeatureOn(config, name) {
   return Boolean(config?.features?.[name]);
+}
+
+/** True unless the office turned the type off. Types the office cannot switch (SD) are always "on" here. */
+export function isDocumentTypeOn(config, type) {
+  const key = String(type || "").trim().toUpperCase();
+  if (!OFFICE_DOCUMENT_TYPES.includes(key)) return true;
+  return config?.documentTypes?.[key] !== false;
 }
 
 /** Browser tab title: the instance first, so people always know which office they are in. */

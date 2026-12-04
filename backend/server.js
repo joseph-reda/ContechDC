@@ -38,6 +38,17 @@ import {
 } from "./word.js";
 import { configureAudit, listAudit, writeAudit } from "./audit.js";
 import {
+  assertDocumentTypeEnabled,
+  configureOfficeSettings,
+  enabledDocumentTypes,
+  OFFICE_AUDIT_TARGET,
+  officeLogo,
+  publicOfficeSettings,
+  removeOfficeLogo,
+  setOfficeLogo,
+  updateOfficeSettings,
+} from "./office-settings.js";
+import {
   archiveImpact,
   archiveTemplate,
   CHECKLIST_DEPARTMENTS,
@@ -58,7 +69,7 @@ import {
   versionDownload,
 } from "./word-templates.js";
 import { FEATURE_DEFINITIONS, featureFlags, isFeatureEnabled, requireFeature } from "./features.js";
-import { brandLogo, checklistTemplateDirectory, excelDirectories, instanceConfig, templateStorageDirectory, wordTemplateDirectories } from "./instance.js";
+import { checklistTemplateDirectory, excelDirectories, instanceConfig, templateStorageDirectory, wordTemplateDirectories } from "./instance.js";
 import { readZipEntries } from "./office-zip.js";
 import { compareSerialRecords, compareSerialRecordsByOrder, normalizeSortOrder, serialPriorityScopeKey, serialRequestType } from "../src/utils/serialOrdering.js";
 import { documentFileBase, parseRevision, revisionOf } from "../src/utils/documentNumber.js";
@@ -184,6 +195,9 @@ ensureDefaultDescriptionCatalogs();
 // registered in the database, and the files already in the folders are registered
 // on start so existing exports do not change (backend/word-templates.js).
 configureAudit(db);
+// The office's name, prefixes, logo, feature switches and document types live in
+// the database; the first start copies them from the environment file.
+configureOfficeSettings(db);
 configureTemplateRegistry(db);
 setChecklistCatalogProvider(registryChecklistCatalog);
 
@@ -728,17 +742,20 @@ api.get("/health", (_req, res) => {
   res.json({ status: "ok", database: "sqlite", users: userCount, time: timestamp() });
 });
 
-// Public, read-only instance values for the frontend. Nothing secret: no paths,
-// no cookie value, no credentials. One build serves every instance from this.
+// Public, read-only office values for the frontend. Nothing secret: no paths,
+// no cookie value, no credentials. One build serves every office from this.
 export function publicInstanceConfig() {
   const instance = instanceConfig();
+  const logo = officeLogo();
   return {
     instanceName: instance.instanceName,
     docPrefix: instance.docPrefix,
     sdReferencePrefix: instance.sdReferencePrefix,
     storageNamespace: instance.sessionCookieName,
-    logoUrl: brandLogo() ? "/api/config/logo" : null,
+    // The version makes the browser fetch a replaced logo instead of its cached copy.
+    logoUrl: logo ? `/api/config/logo?v=${encodeURIComponent(logo.updatedAt || "1")}` : null,
     features: { ...featureFlags() },
+    documentTypes: enabledDocumentTypes(),
   };
 }
 
@@ -748,10 +765,16 @@ api.get("/config", (_req, res) => {
 });
 
 api.get("/config/logo", (_req, res) => {
-  const logo = brandLogo();
-  if (!logo) return res.status(404).json({ error: "This instance uses the built-in logo" });
-  res.set({ "Cache-Control": "no-cache", "Content-Type": logo.contentType });
-  res.send(fs.readFileSync(logo.filename));
+  const logo = officeLogo();
+  if (!logo) return res.status(404).json({ error: "This office uses the built-in logo" });
+  res.set({
+    "Cache-Control": "no-cache",
+    "Content-Type": logo.contentType,
+    "X-Content-Type-Options": "nosniff",
+    // An SVG copied from BRAND_LOGO_PATH must never run script when opened directly.
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+  });
+  res.send(logo.data);
 });
 
 api.post("/login", (req, res) => {
@@ -957,6 +980,65 @@ api.put("/admin/checklists", requireAdmin, requireFeature("checklist"), (req, re
 });
 
 // ---------------------------------------------------------------------------
+// Office settings (Admin → Settings): name, prefixes, logo, feature switches and
+// document types. Deployment values are shown read-only next to them.
+// ---------------------------------------------------------------------------
+
+function deploymentValues() {
+  const instance = instanceConfig();
+  return {
+    environmentFile: instance.environmentFile,
+    sessionCookieName: instance.sessionCookieName,
+    databaseFile: databasePath,
+    strictPaths: instance.strictPaths,
+    wordTemplateDirectories: wordTemplateDirectories(),
+    templateStorageDirectory: templateStorageDirectory(),
+    checklistTemplateDirectory: checklistTemplateDirectory(),
+    excelDirectories: excelDirectories(),
+  };
+}
+
+function sendSettingsError(res, error) {
+  const status = Number(error.statusCode) || 500;
+  if (status >= 500) console.error(error);
+  res.status(status).json({ error: status < 500 ? error.message : "Office settings could not be saved", ...(error.code ? { code: error.code } : {}) });
+}
+
+function officeSettingsResponse(extra = {}) {
+  return {
+    settings: publicOfficeSettings(),
+    config: publicInstanceConfig(),
+    deployment: deploymentValues(),
+    history: listAudit({ targetType: OFFICE_AUDIT_TARGET, limit: 50 }),
+    ...extra,
+  };
+}
+
+api.get("/admin/office-settings", requireAdmin, (_req, res) => res.json(officeSettingsResponse()));
+
+api.put("/admin/office-settings", requireAdmin, (req, res) => {
+  try {
+    const { changes } = updateOfficeSettings(req.body, req.user.username);
+    res.json(officeSettingsResponse({ changes }));
+  } catch (error) { sendSettingsError(res, error); }
+});
+
+api.put("/admin/office-settings/logo", requireAdmin, (req, res) => {
+  try {
+    if (!req.rawBody) return res.status(415).json({ error: "Send the image as application/octet-stream", code: "LOGO_BODY" });
+    setOfficeLogo(req.rawBody, decodeURIComponent(String(req.get("x-file-name") || "logo")), req.user.username);
+    res.json(officeSettingsResponse());
+  } catch (error) { sendSettingsError(res, error); }
+});
+
+api.delete("/admin/office-settings/logo", requireAdmin, (req, res) => {
+  try {
+    removeOfficeLogo(req.user.username);
+    res.json(officeSettingsResponse());
+  } catch (error) { sendSettingsError(res, error); }
+});
+
+// ---------------------------------------------------------------------------
 // Word templates (Admin). Covers and checklist files, with versions and an
 // archive. Uploads are the raw .docx body (Content-Type application/octet-stream)
 // and the original file name in X-File-Name; the name is only a label.
@@ -980,7 +1062,7 @@ function templatePart(value) {
   const part = String(value || "cover").trim().toLowerCase();
   if (!["cover", "checklist"].includes(part)) throw Object.assign(new Error("Part must be cover or checklist"), { statusCode: 400 });
   if (part === "checklist" && !isFeatureEnabled("checklist")) {
-    throw Object.assign(new Error("Word checklists are turned off for this instance"), { statusCode: 404, code: "FEATURE_DISABLED" });
+    throw Object.assign(new Error("Word checklists are turned off for this office"), { statusCode: 404, code: "FEATURE_DISABLED" });
   }
   return part;
 }
@@ -1175,13 +1257,14 @@ api.get("/irs/next-number", (req, res) => {
     if (!project) return res.status(400).json({ error: "Project is required" });
     const requestType = String(req.query.requestType || "IR").trim().toUpperCase();
     if (!creatableInspectionRequestTypes.has(requestType)) return res.status(400).json({ error: "Invalid request type" });
+    assertDocumentTypeEnabled(requestType);
     if (req.user.role === "engineer" && !publicUser(req.user).allowedRequestTypes.includes(requestType.toLowerCase())) {
       return res.status(403).json({ error: `You are not allowed to create ${requestType} requests` });
     }
     const department = req.user.role === "engineer" ? req.user.department : req.query.department;
     res.json(nextInspectionNumberPreview(project, requestType, department));
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    res.status(error.code === "DOCUMENT_TYPE_DISABLED" ? 403 : 400).json({ error: error.message, ...(error.code ? { code: error.code } : {}) });
   }
 });
 
@@ -1483,6 +1566,8 @@ function createRevisionForParent(body, { actionSourceId = "" } = {}) {
   if (parent && String(body.project || "").trim() !== String(parent.project || "").trim()) throw new Error("Revision project must match its parent document");
   const parentRequestType = String(parent?.requestType || (parent?.isCPR ? "CPR" : body.parentRequestType || "IR")).toUpperCase();
   if (!["IR", "CPR"].includes(parentRequestType)) throw new Error("Revision type must be IR or CPR");
+  // A revision is a new IR or CPR document: refused when the office turned that type off.
+  assertDocumentTypeEnabled(parentRequestType);
   if (parent && body.parentRequestType && String(body.parentRequestType).toUpperCase() !== parentRequestType) {
     throw new Error("Revision type must match its parent document");
   }
@@ -1728,6 +1813,9 @@ for (const collection of allowedCollections) {
     if (collection === "irs") {
       const requestType = String(req.body.requestType || "IR").toUpperCase();
       if (!creatableInspectionRequestTypes.has(requestType)) return res.status(400).json({ error: "Invalid request type" });
+      try { assertDocumentTypeEnabled(requestType); } catch (error) {
+        return res.status(403).json({ error: error.message, code: error.code });
+      }
       if (requestType === "TR" && !["admin", "dc"].includes(req.user.role)) {
         return res.status(403).json({ error: "TR requests can only be created in DC Mode" });
       }
@@ -1753,6 +1841,9 @@ for (const collection of allowedCollections) {
     } catch (error) {
       if (error.statusCode === 409) {
         return res.status(409).json({ error: error.message, preview: error.preview });
+      }
+      if (error.code === "DOCUMENT_TYPE_DISABLED") {
+        return res.status(403).json({ error: error.message, code: error.code });
       }
       if (error.statusCode === 400 || ["Invalid request type", "Location is required", "Select a configured location for this project", "Category is required", "Description is required", "Description must be 250 characters or fewer", "Select a configured TR description", "Test Age must be 7 Days or 28 Days", "Received date is required", "A parent IR or CPR is required", "The selected parent IR or CPR is invalid", "Revision project must match its parent document", "Revision type must match its parent document", "Revision type must be IR or CPR", "IR Revision Number is required", "refDrawings can contain at most 20 references", "Each refDrawings value must be 250 characters or fewer"].includes(error.message) || /^refMethod must be 500 characters or fewer$/.test(error.message)) {
         return res.status(400).json({ error: error.message });
@@ -1891,6 +1982,13 @@ api.post("/update-action", requireDocumentControl, (req, res) => {
   if (action && !["A", "B", "C", "D"].includes(action)) return res.status(400).json({ error: "Action must be A, B, C or D" });
   const item = findItem(collection, req.body.uniqueId || req.body.id);
   if (!item) return res.status(404).json({ error: "Item not found" });
+  // Action C creates a revision: check its type before the action is saved, so a
+  // refused revision leaves the record unchanged.
+  if (action === "C" && collection === "irs") {
+    try { assertDocumentTypeEnabled(item.requestType || (item.isCPR ? "CPR" : "IR")); } catch (error) {
+      return res.status(403).json({ error: `Action C creates a revision: ${error.message}`, code: error.code });
+    }
+  }
   const updated = saveItem(collection, {
     ...item, action, actionUpdatedBy: req.body.updatedBy || req.user.username, actionUpdatedAt: timestamp(),
   });
@@ -2283,7 +2381,8 @@ api.get("/admin/system-info", requireAdmin, (_req, res) => {
     environment: process.env.NODE_ENV || "development",
     uptime: Math.floor(process.uptime()),
     counts,
-    // Read-only: instance values and feature flags come from the environment file.
+    // Read-only here: identity and feature switches are edited in Admin → Settings
+    // (/admin/office-settings); deployment values come from the environment file.
     instance: {
       ...publicInstanceConfig(),
       sessionCookieName: instance.sessionCookieName,
@@ -2326,8 +2425,8 @@ if (isMainModule) {
   app.listen(port, host, () => {
     const instance = instanceConfig();
     console.log(`Contech API ready at http://${host}:${port}/api`);
-    console.log(`Instance: ${instance.instanceName} (environment file: ${instance.environmentFile || "none"})`);
+    console.log(`Office: ${instance.instanceName} · prefix ${instance.docPrefix} (settings from the database; environment file: ${instance.environmentFile || "none"})`);
     console.log(`SQLite database: ${databasePath}`);
-    console.log(`Features: ${Object.entries(featureFlags()).map(([name, on]) => `${name}=${on}`).join(", ")}`);
+    console.log(`Features: ${Object.entries(featureFlags()).map(([name, on]) => `${name}=${on}`).join(", ")} · document types: ${Object.entries(enabledDocumentTypes()).map(([type, on]) => `${type}=${on}`).join(", ")}`);
   });
 }

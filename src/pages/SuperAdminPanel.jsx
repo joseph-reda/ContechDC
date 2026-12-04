@@ -6,6 +6,7 @@ import UsersManagementTab from "../components/admin/UsersManagementTab";
 import ProjectsManagementTab from "../components/admin/ProjectsManagementTab";
 import DataManagementTab from "../components/admin/DataManagementTab";
 import DCModeTab from "../components/admin/DCModeTab";
+import OfficeSettingsTab from "../components/admin/OfficeSettingsTab";
 import InstancePanel from "../components/admin/InstancePanel";
 import { API_URL } from "../config";
 import AppLoading from "../components/AppLoading";
@@ -21,6 +22,7 @@ const TABS = [
   { id: "users", label: "Users", description: "Accounts, roles, and access", component: UsersManagementTab },
   { id: "projects", label: "Projects", description: "Project definitions and counters", component: ProjectsManagementTab },
   { id: "data", label: "Data Setup", description: "Locations, templates, and drawing data", component: DataManagementTab },
+  { id: "settings", label: "Settings", description: "Office name, prefixes, logo, features and document types", component: OfficeSettingsTab },
   { id: "dc", label: "DC Workspace", description: "Document-control operations", component: DCModeTab },
 ];
 

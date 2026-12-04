@@ -1,4 +1,4 @@
-// Requests of the Word template admin (WordTemplatesSection, ChecklistManagementSection).
+// Requests of the admin sections (Word templates, checklists, office settings).
 import { API_URL } from "../../config";
 
 async function readJson(response) {
@@ -20,10 +20,10 @@ export async function sendJson(path, method = "POST", body) {
   }));
 }
 
-/** Sends a Word file as the raw request body; the original name travels in X-File-Name. */
-export async function sendFile(path, file) {
+/** Sends a file as the raw request body; the original name travels in X-File-Name. */
+export async function sendFile(path, file, method = "POST") {
   return readJson(await fetch(`${API_URL}${path}`, {
-    method: "POST",
+    method,
     credentials: "include",
     headers: { "Content-Type": "application/octet-stream", "X-File-Name": encodeURIComponent(file.name) },
     body: file,

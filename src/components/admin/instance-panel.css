@@ -126,3 +126,9 @@
 .instance-panel__flag {
   font-weight: 700;
 }
+
+.instance-panel__head a {
+  color: var(--dwc-forest, #24382c);
+  font-weight: 700;
+  text-underline-offset: 2px;
+}

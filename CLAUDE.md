@@ -46,7 +46,9 @@ Roles: `admin`, `dc` (document controller), `engineer`, `head`. Per-user `allowe
 
 ### Instances and feature flags
 
-One code base runs as several office instances (see `docs/multi-instance-deployment.md`). `backend/env.js` loads `.env` or `ENV_FILE`; `backend/instance.js` holds every per-office value (name, `DOC_PREFIX`, cookie name, data folders, `STRICT_INSTANCE_PATHS`) with defaults equal to the original Badya deployment; `backend/features.js` holds the `FEATURE_*` flags. Never test for an instance name in code. The frontend reads these once from `GET /api/config` through `InstanceConfigProvider` / `useInstanceConfig()` / `useFeature()`; browser-storage keys go through `src/utils/storage.js` (namespaced per instance).
+One code base runs as several office instances (see `docs/multi-instance-deployment.md`). `backend/env.js` loads `.env` or `ENV_FILE`; `backend/instance.js` holds every per-office value (name, `DOC_PREFIX`, cookie name, data folders, `STRICT_INSTANCE_PATHS`) with defaults equal to the original Badya deployment; `backend/features.js` holds the `FEATURE_*` flags. Never test for an instance name in code.
+
+Office settings (name, `DOC_PREFIX`, SD reference prefix, logo, `FEATURE_*` switches, and the IR/CPR/TR document-type switches) are copied from the environment into the `settings` table on the server's first start only (`backend/office-settings.js`); after that they are edited in Admin → Settings and applied as overrides in `instance.js` / `features.js`, so tests that change them go through `PUT /api/admin/office-settings`. A switched-off document type refuses creation with 403 `DOCUMENT_TYPE_DISABLED` (`assertDocumentTypeEnabled`) but its records stay listed and exportable. Deployment values (port, cookie, folders, database file) stay in the environment file. The frontend reads these once from `GET /api/config` through `InstanceConfigProvider` / `useInstanceConfig()` / `useFeature()`; browser-storage keys go through `src/utils/storage.js` (namespaced per instance).
 
 ### Documents and templates
 

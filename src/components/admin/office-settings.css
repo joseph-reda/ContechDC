@@ -1,0 +1,285 @@
+/* Admin → Settings (direction C: forest, paper, ochre). Builds on word-templates.css. */
+
+.ofs-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.ofs-title {
+  margin: 0 0 0.75rem;
+  color: var(--dwc-forest, #24382c);
+  font-family: "Newsreader Variable", Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.ofs-title .wtm-muted {
+  font-family: "Karla Variable", system-ui, sans-serif;
+  font-size: 0.8rem;
+}
+
+.ofs-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem 1.25rem;
+}
+
+.ofs .wtm-field small {
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.ofs .wtm-field small code,
+.ofs-values code,
+.ofs-history code {
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- switches ---------- */
+
+.ofs-switch {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.2rem 0.75rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--dwc-line-soft, #ddd0b8);
+}
+
+.ofs-switch:first-of-type {
+  border-top: 0;
+}
+
+.ofs-switch input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--dwc-forest, #24382c);
+  cursor: pointer;
+}
+
+.ofs-switch input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(36, 56, 44, 0.22);
+}
+
+.ofs-switch label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.ofs-switch p {
+  grid-column: 2;
+  margin: 0;
+}
+
+.ofs-switch__state,
+.ofs-state {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ofs-switch__state.is-on,
+.ofs-state.is-on {
+  background: #dfe9dd;
+  color: var(--dwc-forest, #24382c);
+}
+
+.ofs-switch__state.is-off,
+.ofs-state.is-off {
+  background: var(--dwc-ochre-soft, #f2e4cd);
+  color: var(--dwc-ochre-text, #8a5312);
+}
+
+/* ---------- save bar ---------- */
+
+.ofs-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--dwc-line, #cbba9e);
+  border-radius: 12px;
+  background: var(--dwc-sand, #e6dac6);
+}
+
+.ofs-dirty {
+  margin-right: auto;
+  color: var(--dwc-ochre-text, #8a5312);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.ofs-message {
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--dwc-line, #cbba9e);
+  border-radius: 10px;
+  background: var(--dwc-field, #fffcf4);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.ofs-message--success {
+  border-color: #9fb59f;
+  color: var(--dwc-forest, #24382c);
+}
+
+.ofs-message--warning {
+  border-color: var(--dwc-ochre, #a96a1c);
+  color: var(--dwc-ochre-text, #8a5312);
+}
+
+.ofs-message--error {
+  border-color: #c98f86;
+  color: #9a3b2e;
+}
+
+/* ---------- logo ---------- */
+
+.ofs-logo {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 1rem 1.25rem;
+}
+
+.ofs-logo__preview {
+  display: grid;
+  place-items: center;
+  width: 8rem;
+  height: 5rem;
+  padding: 0.5rem;
+  border: 1px dashed var(--dwc-line, #cbba9e);
+  border-radius: 10px;
+  background: var(--dwc-field, #fffcf4);
+  text-align: center;
+}
+
+.ofs-logo__preview img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.ofs-logo p {
+  margin: 0 0 0.6rem;
+}
+
+.ofs-logo__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* ---------- read-only values and history ---------- */
+
+.ofs-values {
+  display: grid;
+  margin: 0.6rem 0 0;
+}
+
+.ofs-values > div {
+  display: grid;
+  grid-template-columns: minmax(9rem, 12rem) 1fr;
+  gap: 0.75rem;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--dwc-line-soft, #ddd0b8);
+  font-size: 0.86rem;
+}
+
+.ofs-values dt {
+  color: var(--dwc-muted, #5b5344);
+  font-weight: 700;
+}
+
+.ofs-values dd {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+}
+
+.ofs-history {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ofs-history > li {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--dwc-line-soft, #ddd0b8);
+}
+
+.ofs-history > li:first-child {
+  border-top: 0;
+}
+
+.ofs-history__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  font-size: 0.88rem;
+}
+
+.ofs-history__changes {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.84rem;
+}
+
+.ofs-history__changes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ofs-history__changes li > span:first-child {
+  min-width: 11rem;
+  color: var(--dwc-muted, #5b5344);
+  font-weight: 700;
+}
+
+.ofs-consequences {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 40rem) {
+  .ofs-logo,
+  .ofs-values > div {
+    grid-template-columns: 1fr;
+  }
+
+  .ofs-dirty {
+    width: 100%;
+  }
+}

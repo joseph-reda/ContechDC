@@ -1,8 +1,9 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { dcNavItems, engineerNavItems, homeFor, isEngineerRole } from "../utils/dcNav";
 import { logout as endSession } from "../utils/session";
 import { BrandLogo, InstanceBadge } from "./InstanceBadge";
+import { useInstanceConfig } from "./instanceContext";
 import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/karla/wght.css";
 import "./app-header.css";
@@ -24,7 +25,21 @@ export default function AppHeader({ current = "", items, actions = [], onLogout,
   const user = useMemo(() => readStoredUser() || {}, []);
   const role = user.role || "dc";
 
-  const links = items || (isEngineerRole(role) ? engineerNavItems(current) : dcNavItems(current));
+  const { documentTypes } = useInstanceConfig();
+  const links = items || (isEngineerRole(role) ? engineerNavItems(current) : dcNavItems(current, documentTypes));
+  const navRef = useRef(null);
+  const currentKey = links.find((item) => item.current)?.key || "";
+
+  // A long list (Admin) scrolls sideways inside the bar: keep the current section in view.
+  useEffect(() => {
+    const link = navRef.current?.querySelector('[aria-current="page"]');
+    if (!link || !navRef.current) return;
+    const nav = navRef.current.getBoundingClientRect();
+    const box = link.getBoundingClientRect();
+    if (box.left < nav.left || box.right > nav.right) {
+      navRef.current.scrollLeft += box.left - nav.left - (nav.width - box.width) / 2;
+    }
+  }, [currentKey]);
   const subtitle = role === "admin" ? "Administrator" : user.department || role;
   const name = user.username || "";
 
@@ -37,7 +52,7 @@ export default function AppHeader({ current = "", items, actions = [], onLogout,
         </a>
         <InstanceBadge className="app-header__instance" />
 
-        <nav className="app-header__nav" aria-label={navLabel}>
+        <nav ref={navRef} className="app-header__nav" aria-label={navLabel}>
           {links.map((item) => {
             const className = `app-header__link${item.current ? " is-current" : ""}`;
             if (item.onClick) {

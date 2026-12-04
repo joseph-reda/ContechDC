@@ -5,9 +5,40 @@ and Sodic). Each instance has its own environment file, database, Word
 templates, Excel files, users, projects, document prefix and identity. Some
 features exist in one instance only (feature flags).
 
+Each office runs on its own server, far from the others and not connected to
+them, so offices never share data: every server has its own database and
+folders.
+
 The code never names an instance. Everything that differs is a value in the
 instance's environment file or data in its own database. With no new variables
 set, an instance behaves exactly like the original Badya deployment.
+
+## Office settings live in the database (Admin → Settings)
+
+The office's name, document number prefix, drawing reference prefix, logo,
+feature switches (Word checklists) and document types (IR, CPR, TR) are
+**office settings**. On the server's first start they are copied from the
+environment file (`INSTANCE_NAME`, `DOC_PREFIX`, `SD_REF_PREFIX`,
+`BRAND_LOGO_PATH`, `FEATURE_*`; all document types on), and the start-up log
+says so. From then on the administrator changes them in **Admin → Settings**,
+the change applies at once (no restart), and each change is written to the
+audit log with its old and new value. The environment file is not read for
+them again; if they are still set there, the start-up log names them as ignored.
+
+- A new prefix applies to every later Word export and file name, also for
+  existing records. Numbers already stored on records do not change.
+- A document type turned off cannot be created (the API answers 403,
+  `DOCUMENT_TYPE_DISABLED`, also for its revisions and for action C). Its
+  existing records stay in the Document Control pages, the Archive and Reports,
+  and can still be exported and archived. At least one type stays on.
+- Word checklists turned off: the checklist pages and choices are hidden, the
+  checklist routes answer 404, and Word exports contain the cover twice. No
+  checklist data is deleted.
+- The logo is a PNG, JPEG or WebP of at most 512 KB, stored in the database.
+
+Server values stay in the environment file and need a restart: port, host,
+cookie name, CORS origins, database file, template, checklist and Excel
+folders, and strict paths. The Settings page shows them read-only.
 
 ## What goes in each environment file
 
@@ -16,10 +47,10 @@ Start every new instance from `.env.example`. The full list, with defaults:
 | Variable | Default (original instance) | Purpose |
 |---|---|---|
 | `ENV_FILE` | `.env` | Process variable, not set in the file: which environment file to load. A named file that does not exist stops the start. |
-| `INSTANCE_NAME` | `Badya` | Shown in the navbar badge, the login page and the browser tab. |
-| `DOC_PREFIX` | `BADYA-CON` | Start of every document number and Word cover name: `{DOC_PREFIX}-{PROJECT}-{IR\|CPR\|TR}-{DEPT}-{NNNN}-{REV}`. |
-| `SD_REF_PREFIX` | `DOC_PREFIX` with `SD` after its first part (`BADYA-SD-CON`) | Prefix of drawing references written on the Word cover. |
-| `BRAND_LOGO_PATH` | empty (built-in Contech mark) | Optional `.png`, `.jpg`, `.svg` or `.webp` logo for the navbar and login page. |
+| `INSTANCE_NAME` | `Badya` | First start only, then Admin → Settings. Shown in the navbar badge, the login page and the browser tab. |
+| `DOC_PREFIX` | `BADYA-CON` | First start only, then Admin → Settings. Start of every document number and Word cover name: `{DOC_PREFIX}-{PROJECT}-{IR\|CPR\|TR}-{DEPT}-{NNNN}-{REV}`. |
+| `SD_REF_PREFIX` | `DOC_PREFIX` with `SD` after its first part (`BADYA-SD-CON`) | First start only, then Admin → Settings. Prefix of drawing references written on the Word cover. |
+| `BRAND_LOGO_PATH` | empty (built-in Contech mark) | First start only (the file is copied into the database), then Admin → Settings. Optional `.png`, `.jpg`, `.svg` or `.webp` logo. |
 | `SESSION_COOKIE_NAME` | `contech_session` | Session cookie name, and the namespace of browser-storage keys. |
 | `HOST` / `PORT` | `127.0.0.1` / `5055` | Where the API listens (the production script sets the port). |
 | `CORS_ORIGIN` | `http://localhost:5173,http://127.0.0.1:5173` | Allowed browser origins. |
@@ -28,7 +59,7 @@ Start every new instance from `.env.example`. The full list, with defaults:
 | `CHECKLIST_TEMPLATE_DIR` | `Files/CheachList` (or `WORD_TEMPLATE_DIR/CheachList` when strict) | Checklist templates. |
 | `EXCEL_FILES_DIR` | empty | Excel registers shown to Document Control. |
 | `STRICT_INSTANCE_PATHS` | `false` | `true`: only the folders above are used (see below). **Every new instance sets `true`.** |
-| `FEATURE_CHECKLIST` | `true` | Word checklists. |
+| `FEATURE_CHECKLIST` | `true` | First start only, then Admin → Settings. Word checklists. |
 | `INITIAL_ADMIN_USERNAME` / `_PASSWORD` / `_FULLNAME` | `admin` / `Admin@12345` / `System Administrator` | First administrator, created only while the users table is empty. Production requires the password. |
 | `NODE_ENV` | `development` | `production` on a server (the start script sets it). |
 
@@ -132,8 +163,10 @@ an administrator in PowerShell.
    The navbar badge and the tab title must say **Sodic**. Change the password
    in **Admin → Users**, then remove `INITIAL_ADMIN_PASSWORD` from the file (it
    is used only while the users table is empty). Create the projects, users and
-   location rules in the Admin page. The **Dashboard → Instance** panel shows
-   the values the server is running with.
+   location rules in the Admin page. Check the name, prefixes, logo, feature
+   switches and document types in **Admin → Settings**; from now on they are
+   changed there, not in the environment file. The **Dashboard → This office**
+   panel shows the values the server is running with.
 
 The original instance keeps its existing task: `install-server-task.ps1` with
 no arguments is still `.env`, port 5173 and task `ContecDC`.
@@ -175,7 +208,8 @@ Three steps:
    shopDrawings: { env: "FEATURE_SHOP_DRAWINGS", default: true, label: "Shop drawings" },
    ```
 
-2. Add one line, with a comment, to `.env.example`:
+2. Add one line, with a comment, to `.env.example` (the value an office gets on
+   its first start):
 
    ```ini
    FEATURE_SHOP_DRAWINGS=true
@@ -188,9 +222,11 @@ Three steps:
    - Frontend: `const enabled = useFeature("shopDrawings");` (from
      `src/components/instanceContext.js`) and render nothing when it is off.
 
-The flag then appears in `GET /api/config`, in the Admin **Instance** panel,
-and in the start-up log line `Features: …`. Turning a flag off never deletes
-data; turning it on again restores the feature as it was.
+The flag then appears in `GET /api/config`, as a switch in **Admin → Settings**,
+in the Admin **This office** panel, and in the start-up log line `Features: …`.
+An office that already started keeps its saved switches; a new flag it has not
+saved yet takes the value from its environment file. Turning a flag off never
+deletes data; turning it on again restores the feature as it was.
 
 Default a new flag to the original instance's current behaviour, so existing
 instances do not change.

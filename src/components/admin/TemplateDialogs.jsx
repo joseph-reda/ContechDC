@@ -15,7 +15,8 @@ import {
 } from "./templateApi";
 import "./word-templates.css";
 
-function Dialog({ title, labelId, onClose, busy, children, wide = false, role = "dialog" }) {
+/** Modal dialog in the admin style (also used by the Settings tab). */
+export function Dialog({ title, labelId, onClose, busy, children, wide = false, role = "dialog" }) {
   const panelRef = useRef(null);
   useEffect(() => {
     const previous = document.activeElement;

@@ -3,9 +3,11 @@ import "./env.js";
 // ---------------------------------------------------------------------------
 // Feature flags: the features one instance has and another does not.
 //
-// Flags come from the instance's environment file only. They are read and
-// validated once, here; an invalid value stops the start with a clear message.
-// They cannot be changed from the Admin page (the page shows them read-only).
+// The environment file gives each flag its first value: it is read and
+// validated once, here, and an invalid value stops the start with a clear
+// message. On the first start the server copies the values into the database
+// (backend/office-settings.js); from then on the Admin page (Settings) is the
+// only place they change, and setFeatureOverrides() applies them.
 //
 // Adding a flag is three steps:
 //   1. Add one line to FEATURE_DEFINITIONS below.
@@ -35,10 +37,24 @@ export function parseFeatureFlags(env = process.env) {
   return Object.freeze(flags);
 }
 
-let activeFlags = parseFeatureFlags();
+let environmentFlags = parseFeatureFlags();
+// Values saved from the Admin page; null until the office settings are loaded
+// (unit tests that never open the database keep the environment values).
+let overrides = null;
+let activeFlags = environmentFlags;
+
+function recompute() {
+  activeFlags = Object.freeze({ ...environmentFlags, ...(overrides || {}) });
+  return activeFlags;
+}
 
 export function featureFlags() {
   return activeFlags;
+}
+
+/** The values the environment file gives: the defaults copied on the first start. */
+export function environmentFeatureFlags() {
+  return environmentFlags;
 }
 
 export function isFeatureEnabled(name) {
@@ -46,10 +62,18 @@ export function isFeatureEnabled(name) {
   return activeFlags[name];
 }
 
+/** Applies the flags saved in the database (office settings). Unknown names are ignored. */
+export function setFeatureOverrides(values) {
+  overrides = values
+    ? Object.fromEntries(Object.keys(FEATURE_DEFINITIONS).filter((name) => typeof values[name] === "boolean").map((name) => [name, values[name]]))
+    : null;
+  return recompute();
+}
+
 /** Re-reads the flags from the environment. For tests; the running server reads them once at start. */
 export function reloadFeatureFlags(env = process.env) {
-  activeFlags = parseFeatureFlags(env);
-  return activeFlags;
+  environmentFlags = parseFeatureFlags(env);
+  return recompute();
 }
 
 /** Route guard: a turned-off feature answers 404, as if the route did not exist. */
@@ -58,7 +82,7 @@ export function requireFeature(name) {
     if (isFeatureEnabled(name)) return next();
     const label = FEATURE_DEFINITIONS[name].label;
     return res.status(404).json({
-      error: `${label} are turned off for this instance`,
+      error: `${label} are turned off for this office`,
       code: "FEATURE_DISABLED",
       feature: name,
     });

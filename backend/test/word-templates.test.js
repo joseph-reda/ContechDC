@@ -42,7 +42,6 @@ fs.writeFileSync(path.join(testChecklists, "8-Checklist for Gypsum Board.docx"),
 
 const { app } = await import("../server.js");
 const { db, saveItem, saveProject, findItem } = await import("../db.js");
-const { reloadFeatureFlags } = await import("../features.js");
 
 let baseUrl;
 let server;
@@ -343,8 +342,9 @@ test("checklists: create, assign by department and project, reorder, replace, ar
   assert.deepEqual(await options("P1"), ["checklist-50", "checklist-08"]);
 });
 
-test("with FEATURE_CHECKLIST=false checklist templates are hidden and their routes refused", async () => {
-  reloadFeatureFlags({ ...process.env, FEATURE_CHECKLIST: "false" });
+test("with Word checklists turned off, checklist templates are hidden and their routes refused", async () => {
+  const setChecklist = (on) => request("/admin/office-settings", { method: "PUT", headers: { Cookie: adminCookie, "Content-Type": "application/json" }, body: JSON.stringify({ features: { checklist: on } }) });
+  assert.equal((await setChecklist(false)).status, 200);
   try {
     assert.ok((await templates()).every((template) => template.part === "cover"));
     const response = await upload("/admin/word-templates?part=checklist&checklistNumber=51&label=X&departments=ARCH", makeDocx("X", { base: checklistBase }), "x.docx");
@@ -352,6 +352,6 @@ test("with FEATURE_CHECKLIST=false checklist templates are hidden and their rout
     assert.equal((await response.json()).code, "FEATURE_DISABLED");
     assert.equal((await request("/admin/checklists", { headers: { Cookie: adminCookie } })).status, 404);
   } finally {
-    reloadFeatureFlags();
+    assert.equal((await setChecklist(true)).status, 200);
   }
 });
