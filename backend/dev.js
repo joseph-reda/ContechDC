@@ -4,7 +4,9 @@ import { spawn } from "node:child_process";
 process.env.CHOKIDAR_USEPOLLING ??= "1";
 
 const children = [
-  spawn(process.execPath, ["backend/server.js"], { stdio: "inherit" }),
+  // --watch restarts the API when a backend file it imports changes, so the
+  // frontend (hot-reloaded by Vite) never talks to an API from older code.
+  spawn(process.execPath, ["--watch", "backend/server.js"], { stdio: "inherit" }),
   spawn(process.execPath, ["node_modules/vite/bin/vite.js"], { stdio: "inherit" }),
 ];
 
