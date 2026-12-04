@@ -3,9 +3,9 @@ import path from "node:path";
 
 import { checklistLocationCode, validateChecklistSelection } from "./checklists.js";
 import { isFeatureEnabled } from "./features.js";
-import { instanceConfig, wordTemplateDirectories } from "./instance.js";
+import { instanceConfig, knownSdReferencePrefixes, wordTemplateDirectories } from "./instance.js";
 import { decodeXml, encodeXml, readZipEntries, writeZipEntries } from "./office-zip.js";
-import { checklistVersionFile, resolveTemplateForItem, templateDepartment } from "./word-templates.js";
+import { checklistFileForRecord, resolveTemplateForItem, templateDepartment } from "./word-templates.js";
 import { coverName } from "../src/utils/documentNumber.js";
 import { isSerialOrderedRecord } from "../src/utils/serialOrdering.js";
 
@@ -65,7 +65,10 @@ function refSdText(item) {
   const department = normalizeDepartment(item.department || item.deptAbbr);
   const sdPrefix = instanceConfig().sdReferencePrefix;
   const prefix = `${sdPrefix}-${project}-${department}-`;
-  const existingPattern = new RegExp(`^${escapeRegExp(sdPrefix)}-.+?-(?:ARCH|ST|ELECT|MECH|SURV)-(.+)$`, "i");
+  // A reference already written with this office's current or an earlier prefix
+  // keeps only its own part, so it is never prefixed twice.
+  const known = knownSdReferencePrefixes().map(escapeRegExp).join("|");
+  const existingPattern = new RegExp(`^(?:${known})-.+?-(?:ARCH|ST|ELECT|MECH|SURV)-(.+)$`, "i");
   return sources.flatMap((source) => Array.isArray(source) ? source : [source])
     .flatMap((value) => String(value || "").split(/[\r\n,;]+/))
     .map((value) => value.trim())
@@ -641,7 +644,7 @@ export async function createWordDocument(item, title = "Contech Document", part 
       requireConfigured: false,
     });
     // A record keeps the checklist file it was created with, even after the checklist is replaced.
-    const pinned = checklistVersionFile(item.checklistTemplateVersionId);
+    const pinned = checklistFileForRecord(item);
     checklistName = pinned?.name || checklist.sourceName;
     const checklistEntries = renderTemplateEntries(pinned?.path || checklist.templatePath, context, false);
     entries = mergeChecklistDocument(entries, checklistEntries, checklist.id.replace(/[^a-z0-9_-]/gi, "_"), sectionOrder);
@@ -668,7 +671,7 @@ export async function createChecklistDocument(item) {
     requireLocation: false,
   });
   if (!checklist) throw new Error("This revision does not have a selected checklist");
-  const pinned = checklistVersionFile(item.checklistTemplateVersionId);
+  const pinned = checklistFileForRecord(item);
   const checklistPath = pinned?.path || checklist.templatePath;
   const entries = renderTemplateEntries(checklistPath, contextFor(item, "Revision Checklist"), false);
   const output = writeZipEntries(entries);

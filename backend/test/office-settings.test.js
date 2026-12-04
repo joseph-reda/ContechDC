@@ -38,7 +38,7 @@ fs.writeFileSync(path.join(testFolder, "ARCH.docx"), writeZipEntries(readZipEntr
 const { app } = await import("../server.js");
 const { db, findItem, saveItem, saveProject } = await import("../db.js");
 const { configureOfficeSettings } = await import("../office-settings.js");
-const { instanceConfig } = await import("../instance.js");
+const { instanceConfig, reloadInstanceConfig } = await import("../instance.js");
 
 let server;
 let baseUrl;
@@ -134,6 +134,19 @@ test("a later start keeps the saved values and ignores a changed environment fil
   assert.equal(seeds.length, 1, "the copy from the environment file happens once");
 });
 
+test("a logo file moved away after the first start does not stop the server", async () => {
+  // The file was copied into the database on the first start; the next start
+  // must not need it any more.
+  const missing = path.join(testFolder, "moved-away.png");
+  try {
+    assert.doesNotThrow(() => reloadInstanceConfig({ ...process.env, BRAND_LOGO_PATH: missing }));
+    assert.doesNotThrow(() => configureOfficeSettings(db, { log: () => {} }));
+    assert.equal((await request("/config/logo")).status, 200, "the logo is served from the database");
+  } finally {
+    reloadInstanceConfig(process.env);
+  }
+});
+
 test("only administrators read or change the office settings", async () => {
   assert.equal((await fetch(`${baseUrl}/admin/office-settings`)).status, 401);
   for (const cookie of [engineerCookie, dcCookie]) {
@@ -196,6 +209,23 @@ test("a new prefix applies at once to numbers, cover names and the audit log", a
   assert.deepEqual((await unchanged.json()).changes, [], "saving the same value records nothing");
 });
 
+test("drawing references stored with an earlier prefix get the current prefix once", async () => {
+  const base = readZipEntries(fs.readFileSync(path.resolve("backend", "templates", "PPIR.docx")));
+  fs.writeFileSync(path.join(testFolder, "ELECT.docx"), writeZipEntries(base.map((entry) => entry.name === "word/document.xml"
+    ? { ...entry, data: Buffer.from(entry.data.toString("utf8").replace(/(<w:body\b[^>]*>)/, "$1<w:p><w:r><w:t>REFS {{RefSD}}</w:t></w:r></w:p>")) }
+    : entry)));
+  // The office used FIRST-CON (drawing references FIRST-SD-CON) until the previous test.
+  saveItem("irs", { id: "refs-old-prefix", project: "P1", requestType: "IR", department: "ELECT", serialNumber: 40, irNo: "FIRST-CON-P1-IR-ELECT-040",
+    location: "Block 1", desc: "Cables", revision: 0, refDrawings: ["FIRST-SD-CON-P1-ELECT-SD-017", "SD-018"], user: "office.engineer", createdAt: new Date().toISOString() });
+  const exported = await request("/dc/documents/refs-old-prefix/word", { method: "POST", headers: { Cookie: dcCookie }, body: "{}" });
+  assert.equal(exported.status, 200, await exported.clone().text());
+  const xml = readZipEntries(Buffer.from(await exported.arrayBuffer())).find((entry) => entry.name === "word/document.xml").data.toString("utf8");
+  assert.match(xml, /REFS NEXT-SD-CON-P1-ELECT-SD-017, NEXT-SD-CON-P1-ELECT-SD-018/);
+  assert.doesNotMatch(xml, /FIRST-SD-CON/);
+  const { settings } = await (await request("/admin/office-settings", { headers: { Cookie: adminCookie } })).json();
+  assert.equal(settings.previousSdReferencePrefixes, undefined, "the earlier prefixes are kept internally, not shown");
+});
+
 test("a document type turned off cannot be created; its records stay readable and exportable", async () => {
   const existing = saveItem("irs", { id: "existing-cpr-7", project: "P1", requestType: "CPR", department: "Civil", serialNumber: 7, irNo: "OLD-CPR-007", location: "Slab", desc: "Pour", revision: 0, user: "office.engineer", createdAt: new Date().toISOString() });
   assert.equal((await saveSettings({ documentTypes: { CPR: false } })).status, 200);
@@ -247,6 +277,14 @@ test("the logo is uploaded, replaced and removed from the Admin page", async () 
   assert.equal((await wrongType.json()).code, "LOGO_TYPE");
   const tooLarge = await upload(Buffer.concat([PNG, Buffer.alloc(600 * 1024)]), "big.png");
   assert.equal(tooLarge.status, 413);
+  assert.equal((await tooLarge.json()).code, "LOGO_TOO_LARGE");
+  const badName = await request("/admin/office-settings/logo", {
+    method: "PUT",
+    headers: { Cookie: adminCookie, "Content-Type": "application/octet-stream", "X-File-Name": "100%-logo.png" },
+    body: PNG,
+  });
+  assert.equal(badName.status, 200, "a malformed file name falls back to a plain one");
+  assert.equal((await badName.json()).settings.logo.fileName, "logo");
 
   const replaced = await upload(PNG, "new logo.png");
   assert.equal(replaced.status, 200);
@@ -260,5 +298,5 @@ test("the logo is uploaded, replaced and removed from the Admin page", async () 
   assert.equal(after.settings.logo, null);
   assert.equal(after.config.logoUrl, null);
   assert.equal((await request("/config/logo")).status, 404);
-  assert.deepEqual(after.history.slice(0, 2).map((entry) => entry.summary), ["Removed the logo (new logo.png)", "Replaced the logo (env-logo.png → new logo.png)"]);
+  assert.deepEqual(after.history.slice(0, 2).map((entry) => entry.summary), ["Removed the logo (new logo.png)", "Replaced the logo (logo → new logo.png)"]);
 });

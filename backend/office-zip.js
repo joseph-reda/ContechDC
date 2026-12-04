@@ -1,4 +1,5 @@
 import zlib from "node:zlib";
+import { kMaxLength } from "node:buffer";
 
 const crcTable = Array.from({ length: 256 }, (_, index) => {
   let value = index;
@@ -24,8 +25,10 @@ function findEndOfCentralDirectory(buffer) {
 
 /**
  * Reads every entry of a ZIP (Office) file. With `maxUncompressedBytes`, the
- * declared sizes are checked against the limit before anything is inflated,
- * so an uploaded file cannot expand into an unbounded amount of memory.
+ * declared sizes are checked against the limit before anything is inflated.
+ * Each entry is then inflated to at most its declared size (one byte more shows
+ * a lie), so an uploaded file cannot expand into an unbounded amount of memory
+ * by declaring small sizes.
  */
 export function readZipEntries(buffer, { maxUncompressedBytes = Infinity } = {}) {
   const endOffset = findEndOfCentralDirectory(buffer);
@@ -68,7 +71,16 @@ export function readZipEntries(buffer, { maxUncompressedBytes = Infinity } = {})
     const compressed = buffer.subarray(dataOffset, dataOffset + compressedSize);
     let data;
     if (method === 0) data = Buffer.from(compressed);
-    else if (method === 8) data = zlib.inflateRawSync(compressed);
+    else if (method === 8) {
+      try {
+        data = zlib.inflateRawSync(compressed, { maxOutputLength: Math.min(uncompressedSize + 1, kMaxLength) });
+      } catch (error) {
+        if (error?.code === "ERR_BUFFER_TOO_LARGE" || error instanceof RangeError) {
+          throw new Error(`Invalid Office file: size mismatch in ${name}`, { cause: error });
+        }
+        throw error;
+      }
+    }
     else throw new Error(`Unsupported ZIP compression method ${method} in ${name}`);
     if (data.length !== uncompressedSize) {
       throw new Error(`Invalid Office file: size mismatch in ${name}`);

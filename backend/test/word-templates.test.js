@@ -41,6 +41,8 @@ fs.writeFileSync(path.join(testTemplates, "CPR.docx"), makeDocx("FOLDER-CPR"));
 fs.writeFileSync(path.join(testChecklists, "8-Checklist for Gypsum Board.docx"), makeDocx("FOLDER-CHECKLIST-08", { base: checklistBase }));
 
 const { app } = await import("../server.js");
+const { decodeTemplateHeader } = await import("../../src/utils/templateHeader.js");
+const { corsMiddleware } = await import("../http-app.js");
 const { db, saveItem, saveProject, findItem } = await import("../db.js");
 
 let baseUrl;
@@ -354,4 +356,106 @@ test("with Word checklists turned off, checklist templates are hidden and their 
   } finally {
     assert.equal((await setChecklist(true)).status, 200);
   }
+});
+
+test("a template named in Arabic exports, and the download header names it", async () => {
+  const arabicName = "نموذج فحص – ميكانيكا.docx";
+  const response = await upload("/admin/word-templates?part=cover&docType=IR&department=MECH", makeDocx("ARABIC-NAME-MECH"), arabicName);
+  assert.equal(response.status, 201, await response.clone().text());
+  saveRecord("rec-mech-arabic", { requestType: "IR", department: "MECH", project: "P1" });
+  const exported = await exportText("rec-mech-arabic");
+  assert.match(exported.text, /ARABIC-NAME-MECH/);
+  assert.equal(decodeTemplateHeader(exported.template), arabicName);
+  assert.equal(decodeTemplateHeader("ARCH.docx + 1-Checklist.docx"), "ARCH.docx + 1-Checklist.docx", "plain names are sent unchanged");
+});
+
+test("records saved before checklists were pinned keep their folder file after a replace", async () => {
+  // A record from before versions were pinned: a folder checklist, no checklistTemplateVersionId.
+  saveRecord("rec-legacy-checklist", { requestType: "IR", department: "ARCH", project: "P1", location: "Building 1201", checklistId: "checklist-08", checklistName: "Gypsum Board" });
+  assert.match((await exportText("rec-legacy-checklist")).text, /FOLDER-CHECKLIST-08/);
+  const checklist = findTemplate(await templates(), { part: "checklist", checklistId: "checklist-08" });
+  const replaced = await upload(`/admin/word-templates/${checklist.id}/replace`, makeDocx("REPLACED-CHECKLIST-08", { base: checklistBase }), "gypsum v2.docx");
+  assert.equal(replaced.status, 200, await replaced.clone().text());
+  const legacy = await exportText("rec-legacy-checklist");
+  assert.match(legacy.text, /FOLDER-CHECKLIST-08/);
+  assert.doesNotMatch(legacy.text, /REPLACED-CHECKLIST-08/);
+  const created = await request("/irs", {
+    method: "POST",
+    headers: { Cookie: engineerCookie },
+    body: JSON.stringify({ project: "P1", department: "ARCH", requestType: "IR", location: "Building 1201", desc: "Gypsum", checklistId: "checklist-08" }),
+  });
+  assert.equal(created.status, 201, await created.clone().text());
+  assert.match((await exportText((await created.json()).item.id)).text, /REPLACED-CHECKLIST-08/, "a new record uses the replacement");
+});
+
+test("a checklist file added or renamed in the folder is picked up without a restart", async () => {
+  const original = path.join(testChecklists, "10-Checklist for Masonry works.docx");
+  fs.writeFileSync(original, makeDocx("FOLDER-CHECKLIST-10", { base: checklistBase }));
+  const added = findTemplate(await templates(), { part: "checklist", checklistId: "checklist-10" });
+  assert.ok(added, "a new folder file is registered on the next read");
+  assert.equal(added.activeVersion.fileName, "10-Checklist for Masonry works.docx");
+  saveRecord("rec-checklist-10", { requestType: "IR", department: "ARCH", project: "P1", location: "Building 1201", checklistId: "checklist-10", checklistName: "Masonry" });
+  assert.match((await exportText("rec-checklist-10")).text, /FOLDER-CHECKLIST-10/);
+
+  // Renamed by hand: the checklist follows the file that now carries its number.
+  const renamed = path.join(testChecklists, "10-Masonry works v2.docx");
+  fs.renameSync(original, renamed);
+  fs.writeFileSync(renamed, makeDocx("RENAMED-CHECKLIST-10", { base: checklistBase }));
+  const followed = findTemplate(await templates(), { part: "checklist", checklistId: "checklist-10" });
+  assert.equal(followed.id, added.id, "the same checklist, not a second one");
+  assert.equal(followed.activeVersion.fileName, "10-Masonry works v2.docx");
+  assert.equal(followed.activeVersion.storage, "folder");
+  assert.match((await exportText("rec-checklist-10")).text, /RENAMED-CHECKLIST-10/);
+  const admin = await (await request("/admin/checklists", { headers: { Cookie: adminCookie } })).json();
+  assert.ok(!admin.invalidTemplates?.some((entry) => /Masonry/.test(entry.sourceName)), "the checklist is not reported as missing");
+});
+
+test("upload bodies are read only by upload routes, after the permission check, within their limit", async () => {
+  // An anonymous raw body is never read as an upload.
+  const anonymous = await fetch(`${baseUrl}/admin/word-templates?part=cover&docType=IR`, {
+    method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: Buffer.alloc(3 * 1024 * 1024),
+  });
+  assert.equal(anonymous.status, 401);
+  const login = await fetch(`${baseUrl}/login`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: Buffer.alloc(1024) });
+  assert.ok(login.status >= 400 && login.status < 500, `a raw body on a JSON route is refused, got ${login.status}`);
+
+  // A streamed body with no Content-Length is cut off at the limit.
+  const chunk = Buffer.alloc(1024 * 1024);
+  let sent = 0;
+  const stream = new ReadableStream({
+    pull(controller) {
+      if (sent >= 12) return controller.close();
+      sent += 1;
+      controller.enqueue(chunk);
+    },
+  });
+  const streamed = await fetch(`${baseUrl}/admin/word-templates/inspect?part=cover&docType=IR`, {
+    method: "POST", duplex: "half",
+    headers: { Cookie: adminCookie, "Content-Type": "application/octet-stream", "X-File-Name": "big.docx" },
+    body: stream,
+  });
+  assert.equal(streamed.status, 413);
+  assert.equal((await streamed.json()).code, "TEMPLATE_TOO_LARGE");
+
+  // A ZIP whose entry declares a tiny size but inflates to far more is refused before it is expanded.
+  const honest = writeZipEntries([...coverBase.filter((entry) => entry.name !== "word/document.xml"),
+    { name: "word/document.xml", data: Buffer.alloc(40 * 1024 * 1024, 0x41) }]);
+  const bomb = Buffer.from(honest);
+  let central = bomb.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+  while (central >= 0) {
+    const nameLength = bomb.readUInt16LE(central + 28);
+    if (bomb.subarray(central + 46, central + 46 + nameLength).toString("utf8") === "word/document.xml") bomb.writeUInt32LE(10, central + 24);
+    central = bomb.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]), central + 4);
+  }
+  assert.throws(() => readZipEntries(bomb, { maxUncompressedBytes: 80 * 1024 * 1024 }), /size mismatch in word\/document\.xml/);
+  const refused = await upload("/admin/word-templates?part=cover&docType=IR&department=SURV", bomb, "bomb.docx");
+  assert.equal(refused.status, 400);
+});
+
+test("cross-origin uploads may send the file name and read the template name", () => {
+  const headers = {};
+  const res = { statusCode: 200, setHeader: (name, value) => { headers[name.toLowerCase()] = value; }, end() {} };
+  corsMiddleware(["http://frontend.test"])({ method: "OPTIONS", headers: { origin: "http://frontend.test" } }, res, () => {});
+  assert.match(headers["access-control-allow-headers"], /X-File-Name/);
+  assert.match(headers["access-control-expose-headers"], /X-Contech-Template/);
 });

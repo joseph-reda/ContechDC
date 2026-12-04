@@ -82,14 +82,14 @@ export function loadInstanceConfig(env = process.env) {
     throw configError(`SESSION_COOKIE_NAME must be 1-64 letters, digits, dashes or underscores, not "${sessionCookieName}"`);
   }
 
+  // The logo file is read only on the first start, when it is copied into the
+  // database (brandLogo()); so only its type is checked here. After that the
+  // file may be moved or deleted without stopping the server.
   let brandLogoPath = "";
   if (text(env, "BRAND_LOGO_PATH")) {
     brandLogoPath = resolveProjectPath(text(env, "BRAND_LOGO_PATH"));
     if (!LOGO_TYPES[path.extname(brandLogoPath).toLowerCase()]) {
       throw configError(`BRAND_LOGO_PATH must be a .png, .jpg, .svg or .webp file: ${brandLogoPath}`);
-    }
-    if (!fs.existsSync(brandLogoPath) || !fs.statSync(brandLogoPath).isFile()) {
-      throw configError(`BRAND_LOGO_PATH does not exist: ${brandLogoPath}`);
     }
   }
 
@@ -125,6 +125,8 @@ export function loadInstanceConfig(env = process.env) {
 // strict paths) always come from the environment file.
 let environmentInstance = loadInstanceConfig();
 let identityOverride = null;
+// Drawing reference prefixes this office used before the current one (office settings).
+let sdReferencePrefixHistory = [];
 let activeInstance = environmentInstance;
 
 function recompute() {
@@ -150,8 +152,12 @@ export function environmentInstanceConfig() {
 export function setIdentityOverride(identity) {
   if (!identity) {
     identityOverride = null;
+    sdReferencePrefixHistory = [];
     return recompute();
   }
+  sdReferencePrefixHistory = Array.isArray(identity.previousSdReferencePrefixes)
+    ? identity.previousSdReferencePrefixes.map((prefix) => String(prefix || "").toUpperCase()).filter(Boolean)
+    : [];
   const docPrefix = String(identity.docPrefix || environmentInstance.docPrefix).toUpperCase();
   identityOverride = {
     instanceName: String(identity.instanceName || environmentInstance.instanceName),
@@ -161,15 +167,35 @@ export function setIdentityOverride(identity) {
   return recompute();
 }
 
+/**
+ * Every drawing reference prefix this office has used: the current one, earlier
+ * ones kept by the office settings, the environment file's and the original
+ * default. A reference stored with any of them gets the current prefix on
+ * export instead of a second prefix in front of the old one. Longest first.
+ */
+export function knownSdReferencePrefixes() {
+  const prefixes = [
+    activeInstance.sdReferencePrefix,
+    ...sdReferencePrefixHistory,
+    environmentInstance.sdReferencePrefix,
+    deriveSdReferencePrefix(INSTANCE_DEFAULTS.docPrefix),
+  ];
+  return [...new Set(prefixes.filter(Boolean).map((prefix) => prefix.toUpperCase()))].sort((left, right) => right.length - left.length);
+}
+
 /** Re-reads the instance values. For tests; the running server reads them once at start. */
 export function reloadInstanceConfig(env = process.env) {
   environmentInstance = loadInstanceConfig(env);
   return recompute();
 }
 
+/** The BRAND_LOGO_PATH file, for the first start's copy. Throws when it is set but missing. */
 export function brandLogo() {
   const filename = activeInstance.brandLogoPath;
   if (!filename) return null;
+  if (!fs.existsSync(filename) || !fs.statSync(filename).isFile()) {
+    throw configError(`BRAND_LOGO_PATH does not exist: ${filename}`);
+  }
   return { filename, contentType: LOGO_TYPES[path.extname(filename).toLowerCase()] };
 }
 

@@ -5,6 +5,7 @@ import { LoadingIndicator, useNotifications } from "../Feedback";
 import { copyRow, displayedDescription } from "../../excelClipboardService";
 import { displayTimestamp } from "../../utils/documentDisplay";
 import { documentFileBase, revisionOf } from "../../utils/documentNumber";
+import { decodeTemplateHeader } from "../../utils/templateHeader";
 import { isCompletedDocument, revisionNumberName } from "../../utils/documentDisplay";
 import AppHeader from "../AppHeader";
 import DcRequestForm from "./DcRequestForm";
@@ -156,7 +157,7 @@ export default function DcWorkspacePage({ fixedType = "", creationType = "", sec
       anchor.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
 
-      notify(`Word downloaded using ${response.headers.get("x-contech-template") || "the company template"}`);
+      notify(`Word downloaded using ${decodeTemplateHeader(response.headers.get("x-contech-template")) || "the company template"}`);
       setRefreshToken((value) => value + 1);
     } catch (caught) {
       notify(caught.message, "error");
@@ -182,7 +183,7 @@ export default function DcWorkspacePage({ fixedType = "", creationType = "", sec
       anchor.click();
       anchor.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      notify(`Revision checklist downloaded using ${response.headers.get("x-contech-template") || item.checklistName || "the selected template"}`);
+      notify(`Revision checklist downloaded using ${decodeTemplateHeader(response.headers.get("x-contech-template")) || item.checklistName || "the selected template"}`);
       setRefreshToken((value) => value + 1);
     } catch (caught) {
       notify(caught.message, "error");

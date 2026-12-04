@@ -4,6 +4,7 @@ import { API_URL } from "../config";
 import { withBase } from "../utils/basePath";
 import { copyAllRows, copyRow } from "../excelClipboardService";
 import { documentFileBase } from "../utils/documentNumber";
+import { decodeTemplateHeader } from "../utils/templateHeader";
 import { DEFAULT_SORT_ORDER, SORT_NEWEST, SORT_OLDEST } from "../utils/serialOrdering";
 import { isCompletedDocument, revisionLabel, revisionNumberName } from "../utils/documentDisplay";
 import DocumentReferences from "../components/dc/DocumentReferences";
@@ -330,7 +331,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      notify(`Word downloaded with ${response.headers.get("x-contech-template") || "the company template"}.`);
+      notify(`Word downloaded with ${decodeTemplateHeader(response.headers.get("x-contech-template")) || "the company template"}.`);
       await load();
     } catch (wordError) {
       notify(wordError.message, "error");

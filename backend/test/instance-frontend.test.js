@@ -13,6 +13,7 @@ import {
 } from "../../src/utils/storage.js";
 import { documentTitle, isDocumentTypeOn, isFeatureOn, logoSource, normalizeInstanceConfig, PRODUCT_NAME } from "../../src/utils/instanceConfig.js";
 import { dcNavItems } from "../../src/utils/dcNav.js";
+import { decodeTemplateHeader, encodeTemplateHeader } from "../../src/utils/templateHeader.js";
 
 function memoryStorage(initial = {}) {
   const values = new Map(Object.entries(initial));
@@ -85,4 +86,15 @@ test("document types from the office settings: missing means on, off hides the D
   assert.deepEqual(keys(dcNavItems("", { IR: false, CPR: false, TR: true })), ["tr", "archive", "report"], "no IR and no CPR: no revisions");
   assert.deepEqual(keys(dcNavItems("")), ["ir", "cpr", "tr", "archive", "revision", "report"], "without settings nothing is hidden");
   assert.equal(dcNavItems("tr", { IR: true, CPR: true, TR: true }).find((item) => item.key === "tr").current, true);
+});
+
+test("template names travel in a response header as Latin-1 safe text", () => {
+  assert.equal(encodeTemplateHeader("ARCH.docx + 1-Checklist for Concrete.docx"), "ARCH.docx + 1-Checklist for Concrete.docx");
+  for (const name of ["نموذج فحص.docx", "100% – final.docx", "cover “v2”.docx", ""]) {
+    const encoded = encodeTemplateHeader(name);
+    assert.match(encoded, /^[\x20-\x7E]*$/, name);
+    assert.equal(decodeTemplateHeader(encoded), name);
+  }
+  assert.equal(encodeTemplateHeader(null), "");
+  assert.equal(decodeTemplateHeader("50%-bad"), "50%-bad", "a value that is not percent-encoded is shown as it is");
 });

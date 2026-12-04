@@ -224,7 +224,10 @@ test("defaults equal the original deployment and invalid values are refused", ()
   assert.throws(() => loadInstanceConfig({ DOC_PREFIX: "BAD PREFIX" }), /DOC_PREFIX must be letters/);
   assert.throws(() => loadInstanceConfig({ SESSION_COOKIE_NAME: "a b" }), /SESSION_COOKIE_NAME/);
   assert.throws(() => loadInstanceConfig({ STRICT_INSTANCE_PATHS: "true" }), /DATABASE_FILE is required/);
-  assert.throws(() => loadInstanceConfig({ BRAND_LOGO_PATH: "missing-logo.png" }), /BRAND_LOGO_PATH does not exist/);
+  assert.throws(() => loadInstanceConfig({ BRAND_LOGO_PATH: "logo.gif" }), /BRAND_LOGO_PATH must be a \.png/);
+  // The file itself is read only on the first start (office settings), so a
+  // logo moved away later does not stop the server.
+  assert.match(loadInstanceConfig({ BRAND_LOGO_PATH: "missing-logo.png" }).brandLogoPath, /missing-logo\.png$/);
 });
 
 test("an invalid flag stops the server before it opens a database", () => {

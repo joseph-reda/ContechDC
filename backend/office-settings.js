@@ -78,6 +78,18 @@ export function settingsFromEnvironment() {
   };
 }
 
+const MAX_PREFIX_HISTORY = 20;
+
+function cleanPrefixHistory(value) {
+  if (!Array.isArray(value)) return [];
+  const prefixes = value.map((prefix) => String(prefix || "").trim().toUpperCase()).filter((prefix) => DOC_PREFIX_PATTERN.test(prefix));
+  return [...new Set(prefixes)].slice(0, MAX_PREFIX_HISTORY);
+}
+
+function effectiveSdReferencePrefix(settings) {
+  return settings.sdReferencePrefix || deriveSdReferencePrefix(settings.docPrefix);
+}
+
 /** Fills in anything a stored value lacks (a feature added after the office was set up). */
 function complete(stored) {
   const defaults = settingsFromEnvironment();
@@ -95,6 +107,7 @@ function complete(stored) {
     sdReferencePrefix: String(stored?.sdReferencePrefix || "").toUpperCase(),
     features,
     documentTypes,
+    previousSdReferencePrefixes: cleanPrefixHistory(stored?.previousSdReferencePrefixes),
     updatedAt: stored?.updatedAt || "",
     updatedBy: stored?.updatedBy || "",
   };
@@ -106,6 +119,7 @@ function apply(settings) {
     instanceName: settings.instanceName,
     docPrefix: settings.docPrefix,
     sdReferencePrefix: settings.sdReferencePrefix,
+    previousSdReferencePrefixes: settings.previousSdReferencePrefixes,
   });
   setFeatureOverrides(settings.features);
 }
@@ -171,9 +185,11 @@ export function configureOfficeSettings(db, { log = console.log } = {}) {
   database = db;
   const stored = readSetting(OFFICE_SETTINGS_KEY);
   if (!stored) {
+    // Read the logo first: a BRAND_LOGO_PATH that does not exist stops the first
+    // start before anything is saved, so the next start seeds again.
+    const logo = logoFromEnvironment();
     const seeded = { ...settingsFromEnvironment(), updatedAt: new Date().toISOString(), updatedBy: "system" };
     writeSetting(OFFICE_SETTINGS_KEY, seeded);
-    const logo = logoFromEnvironment();
     if (logo && !readSetting(OFFICE_LOGO_KEY)) writeSetting(OFFICE_LOGO_KEY, logo);
     writeAudit({
       actor: "system",
@@ -239,7 +255,7 @@ export function publicOfficeSettings() {
     instanceName: settings.instanceName,
     docPrefix: settings.docPrefix,
     sdReferencePrefix: settings.sdReferencePrefix,
-    effectiveSdReferencePrefix: settings.sdReferencePrefix || deriveSdReferencePrefix(settings.docPrefix),
+    effectiveSdReferencePrefix: effectiveSdReferencePrefix(settings),
     features: { ...settings.features },
     featureDefinitions: Object.fromEntries(Object.entries(FEATURE_DEFINITIONS)
       .map(([name, definition]) => [name, { label: definition.label }])),
@@ -321,6 +337,15 @@ export function updateOfficeSettings(input, actor) {
     }
   }
   if (!changes.length) return { settings: publicOfficeSettings(), changes };
+
+  // Drawing references already stored with the old prefix must still be
+  // recognised on export, so the old prefix is kept (not shown, not editable).
+  const oldSdPrefix = effectiveSdReferencePrefix(before);
+  const newSdPrefix = effectiveSdReferencePrefix(next);
+  if (oldSdPrefix !== newSdPrefix) {
+    next.previousSdReferencePrefixes = cleanPrefixHistory([oldSdPrefix, ...before.previousSdReferencePrefixes])
+      .filter((prefix) => prefix !== newSdPrefix);
+  }
 
   const saved = { ...next, updatedAt: new Date().toISOString(), updatedBy: String(actor || "") };
   writeSetting(OFFICE_SETTINGS_KEY, saved);

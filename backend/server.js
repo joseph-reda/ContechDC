@@ -23,7 +23,7 @@ import {
   verifyPassword,
   withTransaction,
 } from "./db.js";
-import { cookieParser, corsMiddleware, createApp, jsonMiddleware, Router, staticMiddleware } from "./http-app.js";
+import { cookieParser, corsMiddleware, createApp, jsonMiddleware, rawBodyMiddleware, Router, staticMiddleware } from "./http-app.js";
 import { getExcelDirectory, listExcelFiles, previewExcelFile, resolveWorkbook } from "./excel-files.js";
 import { createReportWorkbook } from "./report-excel.js";
 import {
@@ -47,6 +47,7 @@ import {
   removeOfficeLogo,
   setOfficeLogo,
   updateOfficeSettings,
+  MAX_LOGO_BYTES,
 } from "./office-settings.js";
 import {
   archiveImpact,
@@ -73,6 +74,7 @@ import { checklistTemplateDirectory, excelDirectories, instanceConfig, templateS
 import { readZipEntries } from "./office-zip.js";
 import { compareSerialRecords, compareSerialRecordsByOrder, normalizeSortOrder, serialPriorityScopeKey, serialRequestType } from "../src/utils/serialOrdering.js";
 import { documentFileBase, parseRevision, revisionOf } from "../src/utils/documentNumber.js";
+import { encodeTemplateHeader } from "../src/utils/templateHeader.js";
 import {
   CHECKLIST_DEPARTMENT_TEMPLATE_MAP,
   CHECKLIST_SETTING_KEY,
@@ -1023,10 +1025,16 @@ api.put("/admin/office-settings", requireAdmin, (req, res) => {
   } catch (error) { sendSettingsError(res, error); }
 });
 
-api.put("/admin/office-settings/logo", requireAdmin, (req, res) => {
+const logoBody = rawBodyMiddleware({
+  limit: MAX_LOGO_BYTES,
+  error: `The logo must be at most ${Math.round(MAX_LOGO_BYTES / 1024)} KB`,
+  code: "LOGO_TOO_LARGE",
+});
+
+api.put("/admin/office-settings/logo", requireAdmin, logoBody, (req, res) => {
   try {
     if (!req.rawBody) return res.status(415).json({ error: "Send the image as application/octet-stream", code: "LOGO_BODY" });
-    setOfficeLogo(req.rawBody, decodeURIComponent(String(req.get("x-file-name") || "logo")), req.user.username);
+    setOfficeLogo(req.rawBody, uploadFileName(req) || "logo", req.user.username);
     res.json(officeSettingsResponse());
   } catch (error) { sendSettingsError(res, error); }
 });
@@ -1078,6 +1086,10 @@ function uploadFileName(req) {
   try { return decodeURIComponent(String(req.get("x-file-name") || "")); } catch { return ""; }
 }
 
+// Uploaded templates are read only after the permission check, and never past
+// the template size limit.
+const templateBody = rawBodyMiddleware({ limit: MAX_TEMPLATE_BYTES, code: "TEMPLATE_TOO_LARGE" });
+
 function placeholderKeysOf(filename) {
   return templatePlaceholders(readZipEntries(fs.readFileSync(filename))).map((placeholder) => placeholder.key);
 }
@@ -1109,7 +1121,7 @@ api.get("/admin/word-templates", requireAdmin, (_req, res) => {
 
 // Checks a file without storing it: placeholders found, unknown ones, required
 // ones missing, and placeholders of the file it would replace that it lacks.
-api.post("/admin/word-templates/inspect", requireAdmin, (req, res) => {
+api.post("/admin/word-templates/inspect", requireAdmin, templateBody, (req, res) => {
   try {
     const fileName = uploadFileName(req);
     const entries = validateTemplateUpload(req.rawBody, fileName);
@@ -1149,7 +1161,7 @@ api.post("/admin/word-templates/inspect", requireAdmin, (req, res) => {
   } catch (error) { sendTemplateError(res, error); }
 });
 
-api.post("/admin/word-templates", requireAdmin, (req, res) => {
+api.post("/admin/word-templates", requireAdmin, templateBody, (req, res) => {
   try {
     const part = templatePart(req.query.part);
     const input = { ...req.query, departments: String(req.query.departments || "").split(",").filter(Boolean) };
@@ -1158,7 +1170,7 @@ api.post("/admin/word-templates", requireAdmin, (req, res) => {
   } catch (error) { sendTemplateError(res, error); }
 });
 
-api.post("/admin/word-templates/:id/replace", requireAdmin, (req, res) => {
+api.post("/admin/word-templates/:id/replace", requireAdmin, templateBody, (req, res) => {
   try {
     existingTemplate(req.params.id);
     const template = replaceTemplate({ id: req.params.id, buffer: req.rawBody, originalName: uploadFileName(req), actor: req.user.username });
@@ -1245,7 +1257,7 @@ api.post("/admin/word-templates/versions/:versionId/sample", requireAdmin, async
       "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       "Content-Disposition": attachmentHeader(`TEST-${file.fileName.replace(/\.docx$/i, "")}.docx`),
       "Content-Length": String(buffer.length),
-      "X-Contech-Template": file.fileName,
+      "X-Contech-Template": encodeTemplateHeader(file.fileName),
     });
     res.send(buffer);
   } catch (error) { sendTemplateError(res, error); }
@@ -2081,7 +2093,7 @@ async function sendWord(res, item, title) {
     "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "Content-Disposition": attachmentHeader(`${filename}.docx`),
     "Content-Length": String(buffer.length),
-    "X-Contech-Template": buffer.templateName || "",
+    "X-Contech-Template": encodeTemplateHeader(buffer.templateName),
   });
   res.send(buffer);
 }
@@ -2118,7 +2130,7 @@ api.post("/dc/documents/:id/word", requireDocumentControl, async (req, res, next
       downloadedAt: timestamp(), downloadedBy: req.user.username });
     const filename = `${documentFileBase(item) || item.id}.docx`;
     res.set({ "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "Content-Disposition": attachmentHeader(filename), "X-Contech-Template": buffer.templateName });
+      "Content-Disposition": attachmentHeader(filename), "X-Contech-Template": encodeTemplateHeader(buffer.templateName) });
     res.send(buffer);
   } catch (error) { next(error); }
 });
@@ -2136,7 +2148,7 @@ api.post("/dc/documents/:id/checklist", requireDocumentControl, requireFeature("
       "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       "Content-Disposition": `attachment; filename="${filename}"`,
       "Content-Length": String(buffer.length),
-      "X-Contech-Template": buffer.templateName || "",
+      "X-Contech-Template": encodeTemplateHeader(buffer.templateName),
     });
     res.send(buffer);
   } catch (error) { next(error); }

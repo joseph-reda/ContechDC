@@ -230,57 +230,125 @@ function inTransaction(work) {
   }
 }
 
+function registerFolderFile(row, found, fileName) {
+  const stat = fs.statSync(found.path);
+  const id = crypto.randomUUID();
+  const versionId = crypto.randomUUID();
+  const at = now();
+  insertTemplateRow({ ...row, id, created_at: at, created_by: FOLDER_UPLOADER }, {
+    id: versionId,
+    template_id: id,
+    number: 1,
+    storage: "folder",
+    file_name: fileName,
+    original_name: fileName,
+    size: stat.size,
+    sha256: sha256(fs.readFileSync(found.path)),
+    uploaded_at: stat.mtime.toISOString(),
+    uploaded_by: FOLDER_UPLOADER,
+  });
+  writeAudit({ actor: "system", action: "template.register", targetType: "word_template", targetId: id,
+    summary: `Registered ${fileName} from ${found.directory}`, details: { fileName, directory: found.directory } });
+}
+
+/**
+ * A folder checklist whose registered file is gone, while another file in the
+ * folder carries its number (renamed or swapped by hand): that file becomes the
+ * checklist's next version, still read from the folder.
+ */
+function followRenamedChecklistFile(row, template) {
+  const active = versionById(row.active_version_id);
+  if (!active || active.storage !== "folder") return false; // an uploaded file wins over the folder
+  if (path.basename(active.file_name) === template.sourceName || versionFile(active, "checklist")) return false;
+  const stat = fs.statSync(template.path);
+  const number = (registryDb.prepare("SELECT MAX(number) AS top FROM word_template_versions WHERE template_id = ?").get(row.id).top || 0) + 1;
+  const versionId = crypto.randomUUID();
+  const at = now();
+  insertVersion({ id: versionId, template_id: row.id, number, storage: "folder", file_name: template.sourceName,
+    original_name: template.sourceName, size: stat.size, sha256: sha256(fs.readFileSync(template.path)),
+    uploaded_at: stat.mtime.toISOString(), uploaded_by: FOLDER_UPLOADER });
+  registryDb.prepare("UPDATE word_templates SET active_version_id = ?, updated_at = ?, updated_by = ? WHERE id = ?")
+    .run(versionId, at, FOLDER_UPLOADER, row.id);
+  writeAudit({ actor: "system", action: "template.folder-change", targetType: "word_template", targetId: row.id,
+    summary: `${active.original_name} is no longer in the checklist folder; using ${template.sourceName} (version ${number})`,
+    details: { versionId, previousVersionId: active.id, fileName: template.sourceName } });
+  return true;
+}
+
+// The checklist folder's .docx names when the registry was last brought up to
+// date with it. Checked on every catalog read, so a file added or renamed in the
+// folder is picked up without a restart (the folder used to be read live).
+let checklistFolderListing = null;
+
+function checklistFolderNames() {
+  try {
+    return fs.readdirSync(checklistTemplateDirectory()).filter((name) => name.toLowerCase().endsWith(".docx")).sort().join("|");
+  } catch {
+    return "";
+  }
+}
+
+function syncChecklistFolder(rows) {
+  let changed = 0;
+  checklistFolderListing = checklistFolderNames();
+  for (const template of scanChecklistFolder().templates) {
+    const row = rows.find((entry) => entry.part === "checklist" && entry.checklist_id === template.id);
+    if (row) {
+      if (!row.archived && followRenamedChecklistFile(row, template)) changed += 1;
+      continue;
+    }
+    registerFolderFile({
+      part: "checklist",
+      checklist_id: template.id,
+      checklist_number: template.number,
+      label: template.defaultName,
+      allowed_departments: template.allowedDepartments,
+    }, { path: template.path, directory: path.dirname(template.path) }, template.sourceName);
+    changed += 1;
+  }
+  return changed;
+}
+
 /**
  * Registers each template file found in the folders whose slot has never been
  * registered. Run at every start: it adds files that appeared since, and never
- * touches a slot an administrator has already changed or archived.
+ * touches a slot an administrator has already changed or archived. A folder
+ * checklist whose file was renamed by hand follows the new file.
  */
 export function syncFolderTemplates() {
   if (!registryDb) return { registered: 0 };
   const rows = allRows();
   let registered = 0;
-  const registerFolderFile = (row, found, fileName) => {
-    const stat = fs.statSync(found.path);
-    const id = crypto.randomUUID();
-    const versionId = crypto.randomUUID();
-    const at = now();
-    insertTemplateRow({ ...row, id, created_at: at, created_by: FOLDER_UPLOADER }, {
-      id: versionId,
-      template_id: id,
-      number: 1,
-      storage: "folder",
-      file_name: fileName,
-      original_name: fileName,
-      size: stat.size,
-      sha256: sha256(fs.readFileSync(found.path)),
-      uploaded_at: stat.mtime.toISOString(),
-      uploaded_by: FOLDER_UPLOADER,
-    });
-    writeAudit({ actor: "system", action: "template.register", targetType: "word_template", targetId: id,
-      summary: `Registered ${fileName} from ${found.directory}`, details: { fileName, directory: found.directory } });
-    registered += 1;
-  };
   inTransaction(() => {
     for (const [docType, files] of Object.entries(LEGACY_FILE_NAMES)) {
       for (const [department, fileName] of Object.entries(files)) {
         const exists = rows.some((row) => row.part === "cover" && row.doc_type === docType && row.department === department && row.project === "");
         if (exists) continue;
         const found = searchTemplateFolders(fileName);
-        if (found) registerFolderFile({ part: "cover", doc_type: docType, department, project: "", label: "" }, found, fileName);
+        if (found) {
+          registerFolderFile({ part: "cover", doc_type: docType, department, project: "", label: "" }, found, fileName);
+          registered += 1;
+        }
       }
     }
-    for (const template of scanChecklistFolder().templates) {
-      if (rows.some((row) => row.part === "checklist" && row.checklist_id === template.id)) continue;
-      registerFolderFile({
-        part: "checklist",
-        checklist_id: template.id,
-        checklist_number: template.number,
-        label: template.defaultName,
-        allowed_departments: template.allowedDepartments,
-      }, { path: template.path, directory: path.dirname(template.path) }, template.sourceName);
-    }
+    registered += syncChecklistFolder(rows);
   });
   return { registered };
+}
+
+/**
+ * Brings the registry up to date with the checklist folder when its file list
+ * changed. Inside another write transaction (a request being saved) it waits
+ * for the next read, so it never mixes its changes into that transaction.
+ */
+function refreshChecklistFolder() {
+  if (!registryDb || registryDb.isTransaction || checklistFolderNames() === checklistFolderListing) return;
+  try {
+    inTransaction(() => syncChecklistFolder(allRows()));
+  } catch (error) {
+    checklistFolderListing = null; // try again on the next read
+    console.warn(`Checklist folder: the template registry could not be updated: ${error.message}`);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -344,6 +412,7 @@ function resolvedRowId(slot, coverRows, excludeId = "") {
 
 /** The checklist catalog from the registry, in the shape checklists.js uses. */
 export function registryChecklistCatalog() {
+  refreshChecklistFolder();
   const templates = [];
   const invalidTemplates = [];
   for (const row of allRows().filter((entry) => entry.part === "checklist")) {
@@ -379,6 +448,26 @@ export function checklistVersionFile(versionId) {
   if (!version || row?.part !== "checklist") return null;
   const found = versionFile(version, "checklist");
   return found ? { path: found.path, name: version.original_name } : null;
+}
+
+/**
+ * The checklist file a record's export uses ({ path, name }), or null to use the
+ * checklist's active file. A record keeps the version it was created with
+ * (checklistTemplateVersionId). Records saved before versions were pinned have
+ * no pin; they were made with the folder file registered on the first start,
+ * which is the checklist's first version, so they keep using that file while it
+ * exists, even after an administrator replaces the checklist.
+ */
+export function checklistFileForRecord(item) {
+  if (item?.checklistTemplateVersionId) return checklistVersionFile(item.checklistTemplateVersionId);
+  if (!registryDb || !item?.checklistId) return null;
+  const row = registryDb.prepare("SELECT * FROM word_templates WHERE part = 'checklist' AND checklist_id = ? ORDER BY created_at ASC")
+    .get(String(item.checklistId));
+  if (!row) return null;
+  const first = registryDb.prepare("SELECT * FROM word_template_versions WHERE template_id = ? ORDER BY number ASC LIMIT 1").get(row.id);
+  if (!first || first.storage !== "folder") return null;
+  const found = versionFile(first, "checklist");
+  return found ? { path: found.path, name: first.original_name } : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -640,6 +729,7 @@ function recordsUsingRows(items, rows) {
 
 /** Every template with how many records use it now. */
 export function listTemplates(items = []) {
+  refreshChecklistFolder();
   const rows = allRows();
   const counts = recordsUsingRows(items, rows);
   return rows.map((row) => ({ ...publicTemplate(row), records: counts.get(row.id) || 0 }));
