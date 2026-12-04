@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مخططات نظام كونتك لمراقبة المستندات</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 14mm 14mm 16mm;
+    @bottom-left { content: counter(page) " / " counter(pages); font: 9pt "Segoe UI", Tahoma, sans-serif; color: #5d6a60; }
+    @bottom-right { content: "مخططات نظام كونتك لمراقبة المستندات"; font: 9pt "Segoe UI", Tahoma, sans-serif; color: #5d6a60; }
+  }
+  @page wide {
+    size: A4 landscape;
+    margin: 12mm 14mm 14mm;
+  }
+  :root {
+    --ink: #1d2a22;
+    --muted: #5d6a60;
+    --line: #d6ccb8;
+    --forest: #24382c;
+    --ochre: #9a6c1e;
+    --sand: #f6f1e7;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    color: var(--ink);
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.6;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .sheet { break-after: page; display: flex; flex-direction: column; }
+  .sheet:last-child { break-after: auto; }
+  .portrait { width: 182mm; height: 266mm; }
+  .wide { page: wide; width: 269mm; height: 183mm; }
+  .latin { direction: ltr; unicode-bidi: isolate; font-family: Consolas, "Cascadia Code", monospace; font-size: 9pt; }
+
+  /* Cover */
+  .cover-band { background: var(--forest); color: var(--sand); padding: 18mm 14mm 14mm; border-radius: 3mm; }
+  .eyebrow { color: #d9b56a; font-weight: 700; font-size: 10pt; margin: 0 0 3mm; }
+  h1 { font-size: 26pt; line-height: 1.3; margin: 0 0 4mm; }
+  .cover-band p { margin: 0; color: #e7e0cf; font-size: 11pt; max-width: 150mm; }
+  h2 { font-size: 15pt; color: var(--forest); margin: 0 0 2mm; }
+  h3 { font-size: 11.5pt; color: var(--forest); margin: 0 0 2mm; }
+  .block { margin-top: 9mm; }
+  ul { margin: 0; padding-inline-start: 6mm; }
+  li { margin-bottom: 1.2mm; }
+  .toc { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+  .toc li { display: flex; justify-content: space-between; gap: 6mm; padding: 2.5mm 0; border-bottom: 1px solid var(--line); margin: 0; }
+  .toc .n { color: var(--ochre); font-weight: 700; margin-inline-end: 3mm; }
+  .toc .pg { color: var(--muted); }
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 8mm; }
+  .key { display: flex; align-items: center; gap: 3mm; }
+  .sw { width: 9mm; height: 5mm; border-radius: 1mm; border: 1.2px solid; flex: none; }
+  .sw.user { background: #dbeafe; border-color: #3b82f6; transform: skewX(-15deg); }
+  .sw.system { background: #dcfce7; border-color: #22c55e; }
+  .sw.error { background: #fee2e2; border-color: #ef4444; }
+  .sw.decision { width: 5mm; height: 5mm; margin-inline: 2mm; background: #eef3ec; border-color: var(--forest); transform: rotate(45deg); }
+  .terms { direction: ltr; text-align: left; background: var(--sand); border-radius: 2mm; padding: 2.5mm 4mm; margin-top: 3mm; font-family: Consolas, monospace; font-size: 8.5pt; white-space: pre; }
+  .meta { margin-top: auto; color: var(--muted); font-size: 9pt; border-top: 1px solid var(--line); padding-top: 3mm; }
+
+  /* Diagram pages */
+  .head { display: flex; align-items: baseline; gap: 4mm; border-bottom: 2px solid var(--forest); padding-bottom: 2mm; margin-bottom: 3mm; }
+  .head .num { color: var(--ochre); font-weight: 700; font-size: 15pt; }
+  .head h2 { margin: 0; }
+  .head p { margin: 0; color: var(--muted); font-size: 9.5pt; margin-inline-start: auto; }
+  .diagram { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; direction: ltr; overflow: hidden; }
+  .diagram svg { display: block; }
+  .caption { color: var(--muted); font-size: 9pt; margin-top: 2mm; text-align: center; }
+
+  /* Notes page */
+  .notes-grid { display: grid; gap: 7mm; }
+  .note { border: 1px solid var(--line); border-inline-start: 3px solid var(--ochre); border-radius: 2mm; padding: 4mm 5mm; break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<section class="sheet portrait">
+  <div class="cover-band">
+    <p class="eyebrow">توثيق المعمارية</p>
+    <h1>مخططات نظام كونتك<br>لمراقبة المستندات</h1>
+    <p>ثلاثة مخططات مبنية على الكود الحالي: نموذج البيانات، ورحلة طلب الفحص، وتسلسل الاستدعاءات بين الواجهة والخادم وقاعدة البيانات.</p>
+  </div>
+
+  <div class="block">
+    <h2>المحتويات</h2>
+    <ul class="toc">
+      <li><span><span class="n">١</span>نموذج البيانات</span><span class="pg">صفحة ٢</span></li>
+      <li><span><span class="n">٢</span>رحلة طلب الفحص</span><span class="pg">صفحة ٣ و٤</span></li>
+      <li><span><span class="n">٣</span>تسلسل الاستدعاءات</span><span class="pg">صفحة ٥ و٦</span></li>
+      <li><span><span class="n">٤</span>ملاحظات على المخططات</span><span class="pg">صفحة ٧</span></li>
+    </ul>
+  </div>
+
+  <div class="block">
+    <h2>افتراضات قبل القراءة</h2>
+    <ul>
+      <li>قاعدة البيانات فيها خمسة جداول فعلية فقط. باقي الكيانات منطقية، محفوظة داخل أعمدة بصيغة جسون.</li>
+      <li>لا توجد مفاتيح أجنبية حقيقية إلا بين الجلسات والمستخدمين. الربط الباقي يتم بالاسم داخل الجسون.</li>
+      <li>المخططان الثاني والثالث يتتبعان طلب فحص عاديًا. طلبات الاختبار ورسومات الورشة تتبع المسار نفسه بقواعد تحقق مختلفة.</li>
+      <li>المسارات وأسماء الدوال مأخوذة من ملف الخادم الرئيسي وملف قاعدة البيانات كما هما الآن.</li>
+    </ul>
+  </div>
+
+  <div class="block">
+    <h2>مفتاح الرموز</h2>
+    <div class="legend">
+      <div class="key"><span class="sw user"></span>فعل يقوم به المستخدم</div>
+      <div class="key"><span class="sw system"></span>فعل يقوم به النظام</div>
+      <div class="key"><span class="sw decision"></span>نقطة قرار</div>
+      <div class="key"><span class="sw error"></span>مسار خطأ يعود إلى الواجهة</div>
+    </div>
+    <div class="terms">||--o{   one-to-many                 PK   primary key
+||--o|   one-to-zero-or-one          FK   foreign key (logical unless noted)
+--&gt;&gt;    reply (sequence diagram)    alt / else   success and error branches</div>
+  </div>
+
+  <p class="meta">أُعدّ من الكود على فرع العرض الحالي. المخططات مكتوبة بصيغة ميرميد.</p>
+</section>
+
+<section class="sheet wide">
+  <div class="head"><span class="num">١</span><h2>نموذج البيانات</h2><p>الجداول الفعلية بأحرف كبيرة، والكيانات المنطقية تحمل اسم الحقل الذي يحفظها.</p></div>
+  <div class="diagram" id="out-er"></div>
+</section>
+
+<section class="sheet wide">
+  <div class="head"><span class="num">٢</span><h2>رحلة طلب الفحص: الإنشاء</h2><p>المراحل تُقرأ من اليسار إلى اليمين، وكل مرحلة من الأعلى إلى الأسفل.</p></div>
+  <div class="diagram" id="out-flow1"></div>
+  <p class="caption">الأزرق فعل المستخدم، والأخضر فعل النظام، والأحمر مسار خطأ يعود إلى الواجهة.</p>
+</section>
+
+<section class="sheet portrait">
+  <div class="head"><span class="num">٢</span><h2>رحلة طلب الفحص: التصدير والأرشفة</h2><p>تابع للصفحة السابقة.</p></div>
+  <div class="diagram" id="out-flow2"></div>
+  <p class="caption">غياب القالب من مجلد القوالب ليس خطأ؛ يُستخدم القالب المدمج بدلًا منه.</p>
+</section>
+
+<section class="sheet portrait">
+  <div class="head"><span class="num">٣</span><h2>تسلسل الاستدعاءات: الدخول وإنشاء الطلب</h2></div>
+  <div class="diagram" id="out-seq1"></div>
+  <p class="caption">الأسهم المتقطعة ردود. كتل البدائل تعرض مسارات الخطأ بجانب المسار الناجح.</p>
+</section>
+
+<section class="sheet wide">
+  <div class="head"><span class="num">٣</span><h2>تسلسل الاستدعاءات: تصدير ملف الوورد</h2><p>تابع للصفحة السابقة.</p></div>
+  <div class="diagram" id="out-seq2"></div>
+  <p class="caption">يُعلَّم الطلب منجزًا عند تصديره، ويُسجَّل اسم من نزّله.</p>
+</section>
+
+<section class="sheet portrait">
+  <div class="head"><span class="num">٤</span><h2>ملاحظات على المخططات</h2></div>
+  <div class="notes-grid">
+    <div class="note">
+      <h3>نموذج البيانات</h3>
+      <ul>
+        <li>جدول العناصر يحفظ ثلاث مجموعات معًا: طلبات الفحص، والمراجعات، ورسومات الورشة.</li>
+        <li>نوع المستند لا يُحفظ في عمود مستقل؛ بل يُشتق من حقل نوع الطلب داخل الجسون.</li>
+        <li>المراجعة تشير إلى مستندها الأصل بمعرّفه، فتظهر كعلاقة بين كيانين منطقيين.</li>
+        <li>عدّادات الأرقام التسلسلية محفوظة داخل بيانات المشروع، ومفتاحها حسب النوع والقسم.</li>
+        <li>رقم الطلب المحفوظ من ثلاث خانات دون رقم المراجعة. اسم الغلاف في ملف الوورد من أربع خانات ويضيف المراجعة.</li>
+        <li>الحذف المتتالي موجود فعليًا في علاقة الجلسات بالمستخدمين فقط.</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h3>رحلة طلب الفحص</h3>
+      <ul>
+        <li>فحص الرقم المتوقع، ورفع العدّاد، والإدراج تتم كلها في معاملة كتابة واحدة، فلا يأخذ طلبان متزامنان الرقم نفسه.</li>
+        <li>عند تغيّر الرقم المتوقع يرجع الخادم بالرقم الجديد، فيراجعه المستخدم ويعيد الإرسال.</li>
+        <li>الرقم التالي هو أكبر قيمة بين العدّاد المحفوظ وأعلى رقم موجود، مع احتساب المؤرشف، ثم زائد واحد. لا شيء يخفض العدّاد.</li>
+        <li>إذا غاب قالب الوورد من مجلد القوالب، يُستخدم القالب الاحتياطي المدمج. هذا ليس خطأ.</li>
+        <li>الأرشفة الجماعية تقتصر على السجلات التي تتشارك النوع والقسم والمشروع.</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h3>تسلسل الاستدعاءات</h3>
+      <ul>
+        <li>رمز الجلسة عشوائي، ويُرسل في ملف تعريف ارتباط لا تقرؤه السكربتات، ومدته سبعة أيام.</li>
+        <li>قاعدة البيانات تحفظ بصمة الرمز فقط، وليس الرمز نفسه.</li>
+        <li>كل مسار بعد تسجيل الدخول يمر بفحص الجلسة أولًا، ثم بفحص الدور إن لزم.</li>
+        <li>نوع مستند معطّل من الإعدادات يرفض الإنشاء، لكن سجلاته القديمة تبقى معروضة وقابلة للتصدير.</li>
+        <li>لا يوجد طابور رسائل ولا خدمة خارجية. كل شيء يعمل داخل عملية واحدة دون اتصال بالإنترنت.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script type="text/plain" id="def-er">
+erDiagram
+    USERS ||--o{ SESSIONS : "holds (cascade)"
+    USERS ||--o{ INSPECTION_DOC : "submits"
+    USERS ||--o{ REVISION : "submits"
+    USERS ||--o{ SHOP_DRAWING : "submits"
+    PROJECTS ||--o{ PROJECT_COUNTER : "data.counters"
+    PROJECTS ||--o{ PROJECT_LOCATION : "data.locations"
+    PROJECTS ||--o{ INSPECTION_DOC : "scopes"
+    PROJECTS ||--o{ SHOP_DRAWING : "scopes"
+    INSPECTION_DOC ||--o{ REVISION : "parent of"
+    ITEMS ||--o| INSPECTION_DOC : "irs"
+    ITEMS ||--o| REVISION : "revs"
+    ITEMS ||--o| SHOP_DRAWING : "shopdrawings"
+    SETTINGS ||--o{ CHECKLIST : "holds"
+    CHECKLIST ||--o{ INSPECTION_DOC : "attached to"
+
+    USERS {
+        string username PK
+        string password_hash "scrypt"
+        enum role
+        enum department
+        text allowed_request_types "JSON"
+    }
+    SESSIONS {
+        string token_hash PK
+        string username FK "real FK"
+        datetime expires_at
+    }
+    PROJECTS {
+        string name PK
+        text data "JSON"
+    }
+    PROJECT_COUNTER {
+        string counter_key PK
+        int value
+    }
+    PROJECT_LOCATION {
+        string location PK
+        string location_type
+    }
+    SETTINGS {
+        string key PK
+        text data "JSON"
+    }
+    ITEMS {
+        uuid id PK
+        enum collection
+        text data "JSON"
+    }
+    INSPECTION_DOC {
+        uuid id PK
+        string project FK
+        string user FK
+        enum requestType
+        int serialNumber
+        string irNo
+        int revision
+        string checklistId FK
+        boolean isDone
+        boolean isArchived
+    }
+    REVISION {
+        uuid id PK
+        uuid parentDocumentId FK
+        int revisionNumber
+        boolean isArchived
+    }
+    SHOP_DRAWING {
+        uuid id PK
+        string project FK
+        int serialNumber
+        string sdNo
+        boolean isArchived
+    }
+    CHECKLIST {
+        string id PK
+        enum requestType
+        enum department
+        string templateVersionId FK
+    }
+</script>
+
+<script type="text/plain" id="def-flow1">
+flowchart LR
+    subgraph S1 ["1 Engineer"]
+        direction TB
+        start([Open /engineer]) --> form[/Fill IR form/]
+        form --> preview["GET /api/irs/next-number<br>shows expected irNo"]
+        preview --> submit[/Submit/]
+    end
+    subgraph S2 ["2 Checks"]
+        direction TB
+        auth{"Session<br>valid?"} -- yes --> proj{"Project exists,<br>type switched on?"}
+        auth -- no --> e401["401<br>back to login"]:::error
+        proj -- no --> e403a["400 or 403<br>TYPE_DISABLED"]:::error
+        proj -- yes --> perm{"Type allowed<br>for this user?"}
+        perm -- no --> e403b["403<br>not allowed"]:::error
+        perm -- yes --> valid{"Location, revision,<br>checklist valid?"}
+        valid -- no --> e400["400<br>validation message"]:::error
+    end
+    subgraph S3 ["3 Transaction"]
+        direction TB
+        tx[["BEGIN"]] --> same{"Expected irNo<br>still next?"}
+        same -- no --> e409["409 fresh preview<br>user resubmits"]:::error
+        same -- yes --> serial["serial = MAX of counter<br>and highest serial, + 1"]
+        serial --> save[("Raise counter,<br>INSERT item, COMMIT")]
+        save --> created["201 Created"]
+        created --> next([Continued on next page])
+    end
+    S1 --> S2 --> S3
+
+    classDef user fill:#dbeafe,stroke:#3b82f6,color:#0f172a
+    classDef system fill:#dcfce7,stroke:#22c55e,color:#0f172a
+    classDef error fill:#fee2e2,stroke:#ef4444,color:#450a0a
+    classDef terminal fill:#24382c,stroke:#24382c,color:#f6f1e7
+    class form,submit user
+    class preview,serial,created,tx,save system
+    class start,next terminal
+</script>
+
+<script type="text/plain" id="def-flow2">
+flowchart LR
+    subgraph S4 ["4 Word export"]
+        direction TB
+        from([From previous page]) --> queue["Record in DC queue"]
+        queue --> export[/Click Word export/]
+        export --> role{"Role admin<br>or dc?"}
+        role -- no --> e403c["403"]:::error
+        role -- yes --> tpl{"Template in<br>WORD_TEMPLATE_DIR?"}
+        tpl -- no --> builtin["Built-in template"]
+        tpl -- yes --> fill["Fill cover, cover,<br>checklist"]
+        builtin --> fill
+        fill --> done[("isDone = true")]
+    end
+    subgraph S5 ["5 Archive"]
+        direction TB
+        arch[/Archive group/] --> scope{"Same type, dept<br>and project?"}
+        scope -- no --> e400b["Rejected"]:::error
+        scope -- yes --> finish([Archived,<br>serial kept])
+    end
+    S4 --> S5
+
+    classDef user fill:#dbeafe,stroke:#3b82f6,color:#0f172a
+    classDef system fill:#dcfce7,stroke:#22c55e,color:#0f172a
+    classDef error fill:#fee2e2,stroke:#ef4444,color:#450a0a
+    classDef terminal fill:#24382c,stroke:#24382c,color:#f6f1e7
+    class export,arch user
+    class queue,builtin,fill,done system
+    class from,finish terminal
+</script>
+
+<script type="text/plain" id="def-seq1">
+sequenceDiagram
+    autonumber
+    actor Eng as Engineer
+    participant SPA as React SPA
+    participant API as Router
+    participant Srv as server.js
+    participant DB as SQLite
+
+    Eng->>SPA: Sign in
+    SPA->>API: POST /api/login
+    API->>Srv: login handler
+    Srv->>DB: SELECT user by username
+    alt wrong username or password
+        Srv-->>SPA: 401 Invalid username or password
+    else verifyPassword() passes
+        Srv->>DB: INSERT session (token hash)
+        Srv-->>SPA: 200 + Set-Cookie (httpOnly)
+    end
+
+    Eng->>SPA: Open IR form
+    SPA->>API: GET /api/irs/next-number
+    API->>Srv: requireAuth, currentUser()
+    Srv->>DB: session JOIN user, not expired
+    Srv-->>SPA: expected irNo
+
+    Eng->>SPA: Submit
+    SPA->>API: POST /api/irs (expectedIrNo)
+    API->>Srv: route handler
+    activate Srv
+    Srv->>Srv: type on? user allowed? fields valid?
+    alt a check fails
+        Srv-->>SPA: 400 or 403
+    else all checks pass
+        Srv->>DB: BEGIN
+        Srv->>DB: counter + highest serial
+        alt expectedIrNo changed
+            Srv->>DB: ROLLBACK
+            Srv-->>SPA: 409 + fresh preview
+        else number still free
+            Srv->>DB: raise counter, INSERT item
+            Srv->>DB: COMMIT
+            Srv-->>SPA: 201 item
+        end
+    end
+    deactivate Srv
+    SPA-->>Eng: Show new irNo
+</script>
+
+<script type="text/plain" id="def-seq2">
+sequenceDiagram
+    autonumber
+    actor DC as Document Controller
+    participant API as Router
+    participant Srv as server.js
+    participant Word as word.js
+    participant DB as SQLite
+
+    DC->>API: POST /api/dc/documents/:id/word
+    API->>Srv: requireAuth, requireDocumentControl
+    alt role is not admin or dc
+        Srv-->>DC: 403 access required
+    else record missing
+        Srv-->>DC: 404 Document not found
+    else allowed
+        Srv->>Word: createWordDocument(item)
+        activate Word
+        Note over Word: WORD_TEMPLATE_DIR,<br>else backend/templates
+        Word->>Word: fill placeholders in document.xml
+        Word-->>Srv: .docx buffer
+        deactivate Word
+        Srv->>DB: save isDone, wordDownloads
+        Srv-->>DC: 200 .docx file
+    end
+</script>
+
+<!-- Print source of system-diagrams.pdf. To rebuild the PDF (needs internet for Mermaid):
+     chrome --headless=new --no-pdf-header-footer --virtual-time-budget=20000 --print-to-pdf=system-diagrams.pdf system-diagrams-print.html -->
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+(async function () {
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "strict",
+    theme: "base",
+    fontFamily: "Segoe UI, Tahoma, sans-serif",
+    themeVariables: {
+      background: "#ffffff",
+      fontSize: "18px",
+      primaryColor: "#eef3ec",
+      primaryTextColor: "#1d2a22",
+      primaryBorderColor: "#24382c",
+      lineColor: "#5d6a60",
+      secondaryColor: "#f6efe0",
+      tertiaryColor: "#f6f1e7",
+      textColor: "#1d2a22",
+      noteBkgColor: "#fbf0d9",
+      noteTextColor: "#1d2a22",
+      noteBorderColor: "#b5822b",
+      actorBkg: "#eef3ec",
+      actorTextColor: "#1d2a22",
+      actorBorder: "#24382c",
+      signalColor: "#1d2a22",
+      signalTextColor: "#1d2a22",
+      labelBoxBkgColor: "#24382c",
+      labelTextColor: "#f6f1e7",
+      loopTextColor: "#1d2a22",
+      attributeBackgroundColorOdd: "#ffffff",
+      attributeBackgroundColorEven: "#f6f1e7"
+    },
+    er: { useMaxWidth: false, fontSize: 19 },
+    flowchart: { useMaxWidth: false, curve: "basis", nodeSpacing: 28, rankSpacing: 34, padding: 10, subGraphTitleMargin: { top: 4, bottom: 4 } },
+    sequence: { useMaxWidth: false, mirrorActors: false, showSequenceNumbers: true, messageMargin: 22, boxMargin: 6, height: 48, actorMargin: 30, noteMargin: 8 }
+  });
+
+  var report = {};
+  var pairs = [["def-er", "out-er"], ["def-flow1", "out-flow1"], ["def-flow2", "out-flow2"], ["def-seq1", "out-seq1"], ["def-seq2", "out-seq2"]];
+  for (var i = 0; i < pairs.length; i++) {
+    var box = document.getElementById(pairs[i][1]);
+    try {
+      var result = await mermaid.render("d" + i, document.getElementById(pairs[i][0]).textContent.trim());
+      box.innerHTML = result.svg;
+      var svg = box.querySelector("svg");
+      var vb = svg.viewBox.baseVal;
+      var scale = Math.min(box.clientWidth / vb.width, box.clientHeight / vb.height);
+      svg.removeAttribute("width");
+      svg.removeAttribute("height");
+      svg.style.maxWidth = "none";
+      svg.style.width = (vb.width * scale) + "px";
+      svg.style.height = (vb.height * scale) + "px";
+      var fs = parseFloat(getComputedStyle(svg.querySelector("text, span, p") || svg).fontSize) || 0;
+      report[pairs[i][1]] = { w: Math.round(vb.width), h: Math.round(vb.height), scale: +scale.toFixed(3), printedPx: +(fs * scale).toFixed(1) };
+    } catch (e) {
+      box.textContent = "Render failed: " + e;
+      report[pairs[i][1]] = "ERR " + e;
+    }
+  }
+  document.body.setAttribute("data-report", JSON.stringify(report));
+})();
+</script>
+</body>
+</html>
