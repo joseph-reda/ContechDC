@@ -311,6 +311,8 @@ export default function EngineerPage({ fixedRequestType = "" }) {
           requestType: requestType.toUpperCase(),
           department: checklistDepartment,
         });
+        // Checklists can be limited to some projects; the list follows the chosen project.
+        if (selectedProject) params.set("project", selectedProject);
         const response = await fetch(`${API_URL}/checklists/options?${params}`, { credentials: "include" });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Checklist options could not be loaded");
@@ -332,7 +334,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
     };
     loadChecklists();
     return () => { cancelled = true; };
-  }, [checklistEnabled, requestType, department, checklistDepartment]);
+  }, [checklistEnabled, requestType, department, checklistDepartment, selectedProject]);
 
   // تحميل الأوصاف العامة (IR/CPR)
   const loadDescriptions = useCallback(async () => {

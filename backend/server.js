@@ -26,9 +26,40 @@ import {
 import { cookieParser, corsMiddleware, createApp, jsonMiddleware, Router, staticMiddleware } from "./http-app.js";
 import { getExcelDirectory, listExcelFiles, previewExcelFile, resolveWorkbook } from "./excel-files.js";
 import { createReportWorkbook } from "./report-excel.js";
-import { createChecklistDocument, createWordDocument, exportSectionOrder, getWordTemplateInfo } from "./word.js";
+import {
+  createChecklistDocument,
+  createWordDocument,
+  exportSectionOrder,
+  getWordTemplateInfo,
+  KNOWN_PLACEHOLDERS,
+  requiredPlaceholders,
+  sampleItemFor,
+  templatePlaceholders,
+} from "./word.js";
+import { configureAudit, listAudit, writeAudit } from "./audit.js";
+import {
+  archiveImpact,
+  archiveTemplate,
+  CHECKLIST_DEPARTMENTS,
+  configureTemplateRegistry,
+  createTemplate,
+  getTemplate,
+  listTemplates,
+  MAX_TEMPLATE_BYTES,
+  normalizeCoverSlotInput,
+  registryChecklistCatalog,
+  replaceTemplate,
+  resolveCoverTemplate,
+  restoreTemplate,
+  TEMPLATE_DEPARTMENTS,
+  TEMPLATE_DOC_TYPES,
+  templateVersions,
+  validateTemplateUpload,
+  versionDownload,
+} from "./word-templates.js";
 import { FEATURE_DEFINITIONS, featureFlags, isFeatureEnabled, requireFeature } from "./features.js";
-import { brandLogo, checklistTemplateDirectory, excelDirectories, instanceConfig, wordTemplateDirectories } from "./instance.js";
+import { brandLogo, checklistTemplateDirectory, excelDirectories, instanceConfig, templateStorageDirectory, wordTemplateDirectories } from "./instance.js";
+import { readZipEntries } from "./office-zip.js";
 import { compareSerialRecords, compareSerialRecordsByOrder, normalizeSortOrder, serialPriorityScopeKey, serialRequestType } from "../src/utils/serialOrdering.js";
 import { documentFileBase, parseRevision, revisionOf } from "../src/utils/documentNumber.js";
 import {
@@ -39,6 +70,7 @@ import {
   checklistWorkflowDepartment,
   getChecklistCatalogInfo,
   publicChecklistTemplate,
+  setChecklistCatalogProvider,
   validateChecklistConfiguration,
   validateChecklistSelection,
 } from "./checklists.js";
@@ -147,6 +179,13 @@ function ensureDefaultDescriptionCatalogs() {
 }
 
 ensureDefaultDescriptionCatalogs();
+
+// Administrator changes are audited; Word templates (covers and checklists) are
+// registered in the database, and the files already in the folders are registered
+// on start so existing exports do not change (backend/word-templates.js).
+configureAudit(db);
+configureTemplateRegistry(db);
+setChecklistCatalogProvider(registryChecklistCatalog);
 
 export const app = createApp();
 app.disable("x-powered-by");
@@ -866,8 +905,10 @@ api.get("/checklists/options", requireFeature("checklist"), (req, res) => {
     const configuration = currentChecklistConfiguration(catalog.templates);
     const department = req.user.role === "engineer" ? req.user.department : req.query.department;
     const requestType = String(req.query.requestType || "").toUpperCase();
+    // Without a project the list is not narrowed by project (older clients).
+    const project = req.query.project === undefined ? undefined : String(req.query.project);
     res.json({
-      options: checklistOptions({ requestType, department, configuration, approvedTemplates: catalog.templates }),
+      options: checklistOptions({ requestType, department, project, configuration, approvedTemplates: catalog.templates }),
       department: checklistWorkflowDepartment(department),
     });
   } catch (error) {
@@ -878,11 +919,17 @@ api.get("/checklists/options", requireFeature("checklist"), (req, res) => {
 api.get("/admin/checklists", requireAdmin, requireFeature("checklist"), (_req, res) => {
   try {
     const catalog = getChecklistCatalogInfo();
+    const usage = new Map();
+    for (const item of templateRecords()) {
+      if (item.checklistId) usage.set(item.checklistId, (usage.get(item.checklistId) || 0) + 1);
+    }
     res.json({
       entries: currentChecklistConfiguration(catalog.templates).entries,
-      templates: catalog.templates.map(publicChecklistTemplate),
+      templates: catalog.templates.map((template) => ({ ...publicChecklistTemplate(template), records: usage.get(template.id) || 0 })),
       mapping: CHECKLIST_DEPARTMENT_TEMPLATE_MAP,
       invalidTemplates: catalog.invalidTemplates,
+      projects: Object.keys(listProjects()),
+      departments: CHECKLIST_DEPARTMENTS,
     });
   } catch (error) {
     res.status(error.statusCode || 500).json({ error: error.message, ...(error.code ? { code: error.code } : {}) });
@@ -893,11 +940,233 @@ api.put("/admin/checklists", requireAdmin, requireFeature("checklist"), (req, re
   try {
     const catalog = getChecklistCatalogInfo();
     const configuration = validateChecklistConfiguration(req.body, catalog.templates);
+    const previous = currentChecklistConfiguration(catalog.templates);
     setSetting(CHECKLIST_SETTING_KEY, configuration);
+    writeAudit({
+      actor: req.user.username,
+      action: "checklist.configure",
+      targetType: "checklist_configuration",
+      targetId: CHECKLIST_SETTING_KEY,
+      summary: `Saved checklist assignments (${configuration.entries.length} checklists)`,
+      details: { before: previous.entries, after: configuration.entries },
+    });
     res.json({ success: true, entries: configuration.entries });
   } catch (error) {
     res.status(error.statusCode || 400).json({ error: error.message, ...(error.code ? { code: error.code } : {}) });
   }
+});
+
+// ---------------------------------------------------------------------------
+// Word templates (Admin). Covers and checklist files, with versions and an
+// archive. Uploads are the raw .docx body (Content-Type application/octet-stream)
+// and the original file name in X-File-Name; the name is only a label.
+// ---------------------------------------------------------------------------
+
+function templateRecords() {
+  return [...allowedCollections].flatMap((collection) => listItems(collection)).filter((item) => !isPpirRecord(item));
+}
+
+function sendTemplateError(res, error) {
+  const status = Number(error.statusCode) || 500;
+  if (status >= 500) console.error(error);
+  res.status(status).json({
+    error: status < 500 || process.env.NODE_ENV !== "production" ? error.message : "Internal server error",
+    ...(error.code ? { code: error.code } : {}),
+    ...(error.impact ? { impact: error.impact } : {}),
+  });
+}
+
+function templatePart(value) {
+  const part = String(value || "cover").trim().toLowerCase();
+  if (!["cover", "checklist"].includes(part)) throw Object.assign(new Error("Part must be cover or checklist"), { statusCode: 400 });
+  if (part === "checklist" && !isFeatureEnabled("checklist")) {
+    throw Object.assign(new Error("Word checklists are turned off for this instance"), { statusCode: 404, code: "FEATURE_DISABLED" });
+  }
+  return part;
+}
+
+function existingTemplate(id) {
+  const template = getTemplate(id);
+  if (!template) throw Object.assign(new Error("Template not found"), { statusCode: 404 });
+  templatePart(template.part);
+  return template;
+}
+
+function uploadFileName(req) {
+  try { return decodeURIComponent(String(req.get("x-file-name") || "")); } catch { return ""; }
+}
+
+function placeholderKeysOf(filename) {
+  return templatePlaceholders(readZipEntries(fs.readFileSync(filename))).map((placeholder) => placeholder.key);
+}
+
+const TEMPLATE_FALLBACK_ORDER = [
+  "Type + department + project",
+  "Type + department (all projects)",
+  "Type, general template + project",
+  "Type, general template (all projects)",
+];
+
+api.get("/admin/word-templates", requireAdmin, (_req, res) => {
+  try {
+    const checklistEnabled = isFeatureEnabled("checklist");
+    res.json({
+      templates: listTemplates(templateRecords()).filter((template) => checklistEnabled || template.part !== "checklist"),
+      docTypes: TEMPLATE_DOC_TYPES,
+      departments: TEMPLATE_DEPARTMENTS,
+      checklistDepartments: CHECKLIST_DEPARTMENTS,
+      projects: Object.keys(listProjects()),
+      knownPlaceholders: KNOWN_PLACEHOLDERS,
+      maxBytes: MAX_TEMPLATE_BYTES,
+      storageDirectory: templateStorageDirectory(),
+      fallbackOrder: TEMPLATE_FALLBACK_ORDER,
+      checklistEnabled,
+    });
+  } catch (error) { sendTemplateError(res, error); }
+});
+
+// Checks a file without storing it: placeholders found, unknown ones, required
+// ones missing, and placeholders of the file it would replace that it lacks.
+api.post("/admin/word-templates/inspect", requireAdmin, (req, res) => {
+  try {
+    const fileName = uploadFileName(req);
+    const entries = validateTemplateUpload(req.rawBody, fileName);
+    const placeholders = templatePlaceholders(entries);
+    const keys = placeholders.map((placeholder) => placeholder.key);
+    let part = "cover";
+    let docType = "";
+    let current = null;
+    if (req.query.templateId) {
+      const template = existingTemplate(req.query.templateId);
+      part = template.part;
+      docType = template.docType;
+      if (template.activeVersion) {
+        try { current = versionDownload(template.activeVersion.id); } catch { current = null; }
+      }
+    } else {
+      part = templatePart(req.query.part);
+      if (part === "cover") {
+        const slot = normalizeCoverSlotInput(req.query);
+        docType = slot.docType;
+        try {
+          const resolved = resolveCoverTemplate(slot);
+          current = { path: resolved.path, fileName: resolved.name };
+        } catch { current = null; }
+      }
+    }
+    const currentKeys = current ? placeholderKeysOf(current.path) : [];
+    res.json({
+      fileName,
+      size: req.rawBody.length,
+      placeholders,
+      unknown: placeholders.filter((placeholder) => !placeholder.known).map((placeholder) => placeholder.written),
+      missingRequired: requiredPlaceholders(part, docType).filter((key) => !keys.includes(key)),
+      comparedWith: current ? current.fileName : "",
+      missingFromCurrent: currentKeys.filter((key) => !keys.includes(key)),
+    });
+  } catch (error) { sendTemplateError(res, error); }
+});
+
+api.post("/admin/word-templates", requireAdmin, (req, res) => {
+  try {
+    const part = templatePart(req.query.part);
+    const input = { ...req.query, departments: String(req.query.departments || "").split(",").filter(Boolean) };
+    const template = createTemplate({ part, input, buffer: req.rawBody, originalName: uploadFileName(req), actor: req.user.username });
+    res.status(201).json({ template });
+  } catch (error) { sendTemplateError(res, error); }
+});
+
+api.post("/admin/word-templates/:id/replace", requireAdmin, (req, res) => {
+  try {
+    existingTemplate(req.params.id);
+    const template = replaceTemplate({ id: req.params.id, buffer: req.rawBody, originalName: uploadFileName(req), actor: req.user.username });
+    res.json({ template });
+  } catch (error) { sendTemplateError(res, error); }
+});
+
+api.get("/admin/word-templates/:id/impact", requireAdmin, (req, res) => {
+  try {
+    const template = existingTemplate(req.params.id);
+    const impact = archiveImpact(req.params.id, templateRecords());
+    if (template.part === "checklist") {
+      const configuration = currentChecklistConfiguration(getChecklistCatalogInfo().templates);
+      const entry = configuration.entries.find((candidate) => candidate.id === template.checklistId);
+      impact.assignments = entry ? { departments: entry.departments, projects: entry.projects || [] } : { departments: [], projects: [] };
+    }
+    res.json({ template, impact });
+  } catch (error) { sendTemplateError(res, error); }
+});
+
+api.delete("/admin/word-templates/:id", requireAdmin, (req, res) => {
+  try {
+    existingTemplate(req.params.id);
+    const template = archiveTemplate({ id: req.params.id, actor: req.user.username, items: templateRecords() });
+    res.json({ template });
+  } catch (error) { sendTemplateError(res, error); }
+});
+
+api.post("/admin/word-templates/:id/restore", requireAdmin, (req, res) => {
+  try {
+    existingTemplate(req.params.id);
+    res.json({ template: restoreTemplate({ id: req.params.id, actor: req.user.username }) });
+  } catch (error) { sendTemplateError(res, error); }
+});
+
+api.get("/admin/word-templates/:id/history", requireAdmin, (req, res) => {
+  try {
+    const template = existingTemplate(req.params.id);
+    res.json({ template, versions: templateVersions(req.params.id), audit: listAudit({ targetType: "word_template", targetId: req.params.id }) });
+  } catch (error) { sendTemplateError(res, error); }
+});
+
+api.get("/admin/word-templates/versions/:versionId/download", requireAdmin, (req, res) => {
+  try {
+    const file = versionDownload(req.params.versionId);
+    templatePart(file.row.part);
+    const data = fs.readFileSync(file.path);
+    res.set({
+      "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "Content-Disposition": attachmentHeader(file.fileName),
+      "Content-Length": String(data.length),
+    });
+    res.send(data);
+  } catch (error) { sendTemplateError(res, error); }
+});
+
+// A test export of one version with sample data, so an administrator can check
+// a template before (or after) records use it. Nothing is saved.
+api.post("/admin/word-templates/versions/:versionId/sample", requireAdmin, async (req, res) => {
+  try {
+    const file = versionDownload(req.params.versionId);
+    const part = templatePart(file.row.part);
+    let buffer;
+    if (part === "checklist") {
+      const departments = JSON.parse(file.row.allowed_departments || "[]");
+      const item = {
+        ...sampleItemFor({ part, department: departments[0] || "ARCH" }),
+        checklistId: file.row.checklist_id,
+        checklistTemplateVersionId: file.version.id,
+      };
+      buffer = await createChecklistDocument(item);
+    } else {
+      const item = sampleItemFor({
+        part,
+        docType: file.row.doc_type,
+        department: file.row.department || "ARCH",
+        project: file.row.project || "SAMPLE-PROJECT",
+      });
+      buffer = await createWordDocument(item, "Template test", "main", {
+        templateOverride: { path: file.path, name: file.fileName, directory: path.dirname(file.path) },
+      });
+    }
+    res.set({
+      "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "Content-Disposition": attachmentHeader(`TEST-${file.fileName.replace(/\.docx$/i, "")}.docx`),
+      "Content-Length": String(buffer.length),
+      "X-Contech-Template": file.fileName,
+    });
+    res.send(buffer);
+  } catch (error) { sendTemplateError(res, error); }
 });
 
 api.get("/irs/next-number", (req, res) => {
@@ -1243,6 +1512,7 @@ function createRevisionForParent(body, { actionSourceId = "" } = {}) {
       requestType: parentRequestType,
       department,
       location: body.location,
+      project,
       configuration: currentChecklistConfiguration(checklistCatalog.templates),
       approvedTemplates: checklistCatalog.templates,
       requireLocation: false,
@@ -1261,7 +1531,9 @@ function createRevisionForParent(body, { actionSourceId = "" } = {}) {
       checklistId: selectedChecklist.id,
       checklistName: selectedChecklist.name,
       checklistNumber: selectedChecklist.number,
-    } : { checklistId: undefined, checklistName: undefined, checklistNumber: undefined }),
+      // The checklist file version this record was created with (kept after a Replace).
+      checklistTemplateVersionId: selectedChecklist.templateVersionId || undefined,
+    } : { checklistId: undefined, checklistName: undefined, checklistNumber: undefined, checklistTemplateVersionId: undefined }),
     actionSourceId: actionSourceId || undefined,
     revisionNumber,
     revNo: parent ? `${parent.irNo || projectCode(project)}-REV-${String(revisionNumber).padStart(3, "0")}` : standaloneNumber,
@@ -1288,7 +1560,7 @@ function createWorkItem(collection, body) {
   const now = timestamp();
   const requestedChecklistId = body.checklistId;
   const requestedNumberPreview = String(body.expectedIrNo || "").trim();
-  const { checklistTemplatePath: _checklistTemplatePath, checklistPath: _checklistPath, checklistName: _checklistName, expectedIrNo: _expectedIrNo, ...safeBody } = body;
+  const { checklistTemplatePath: _checklistTemplatePath, checklistTemplateVersionId: _checklistVersion, checklistPath: _checklistPath, checklistName: _checklistName, expectedIrNo: _expectedIrNo, ...safeBody } = body;
   body = safeBody;
   if (collection === "irs") {
     const requestType = String(body.requestType || "IR").toUpperCase();
@@ -1336,6 +1608,7 @@ function createWorkItem(collection, body) {
         requestType,
         department: body.department,
         location: body.location,
+        project: String(body.project || ""),
         configuration: currentChecklistConfiguration(checklistCatalog.templates),
         approvedTemplates: checklistCatalog.templates,
       });
@@ -1346,9 +1619,14 @@ function createWorkItem(collection, body) {
       throw error;
     }
     if (selectedChecklist) {
-      body = { ...body, checklistId: selectedChecklist.id, checklistName: selectedChecklist.name };
+      body = {
+        ...body,
+        checklistId: selectedChecklist.id,
+        checklistName: selectedChecklist.name,
+        ...(selectedChecklist.templateVersionId ? { checklistTemplateVersionId: selectedChecklist.templateVersionId } : {}),
+      };
     } else {
-      const { checklistId: _checklistId, ...withoutChecklist } = body;
+      const { checklistId: _checklistId, checklistTemplateVersionId: _versionId, ...withoutChecklist } = body;
       body = withoutChecklist;
     }
     const department = canonicalDepartment(body.department || "Civil");

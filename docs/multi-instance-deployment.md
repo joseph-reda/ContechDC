@@ -198,7 +198,7 @@ instances do not change.
 ## Local check with two instances
 
 ```powershell
-$env:ENV_FILE = ".env.badya-local"; $env:PORT = "5061"; $env:NODE_ENV = "production"; node backend/server.js
+$env:ENV_FILE = ".env.badya-local"; $env:PORT = "5063"; $env:NODE_ENV = "production"; node backend/server.js
 ```
 
 ```powershell
@@ -206,7 +206,11 @@ $env:ENV_FILE = ".env.sodic-local"; $env:PORT = "5062"; $env:NODE_ENV = "product
 ```
 
 Run each in its own terminal after `npm run build`, with two environment files
-that name different databases, template folders and cookie names. For the
+that name different databases, template folders and cookie names.
+
+Pick ports that browsers accept. Chrome and Edge refuse some ports outright
+(`ERR_UNSAFE_PORT`), among them 5060 and 5061, so an instance on one of them
+looks dead in the browser while `/api/health` still answers from PowerShell. For the
 Vite dev server against the second API:
 
 ```powershell

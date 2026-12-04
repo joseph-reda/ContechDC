@@ -22,11 +22,28 @@ function findEndOfCentralDirectory(buffer) {
   throw new Error("Invalid Office file: ZIP directory was not found");
 }
 
-export function readZipEntries(buffer) {
+/**
+ * Reads every entry of a ZIP (Office) file. With `maxUncompressedBytes`, the
+ * declared sizes are checked against the limit before anything is inflated,
+ * so an uploaded file cannot expand into an unbounded amount of memory.
+ */
+export function readZipEntries(buffer, { maxUncompressedBytes = Infinity } = {}) {
   const endOffset = findEndOfCentralDirectory(buffer);
   const entryCount = buffer.readUInt16LE(endOffset + 10);
   let centralOffset = buffer.readUInt32LE(endOffset + 16);
   const entries = [];
+  if (Number.isFinite(maxUncompressedBytes)) {
+    let declared = 0;
+    let offset = centralOffset;
+    for (let index = 0; index < entryCount; index += 1) {
+      if (offset + 46 > buffer.length || buffer.readUInt32LE(offset) !== 0x02014b50) {
+        throw new Error("Invalid Office file: corrupt ZIP directory entry");
+      }
+      declared += buffer.readUInt32LE(offset + 24);
+      if (declared > maxUncompressedBytes) throw new Error("Office file expands beyond the allowed size");
+      offset += 46 + buffer.readUInt16LE(offset + 28) + buffer.readUInt16LE(offset + 30) + buffer.readUInt16LE(offset + 32);
+    }
+  }
 
   for (let index = 0; index < entryCount; index += 1) {
     if (buffer.readUInt32LE(centralOffset) !== 0x02014b50) {

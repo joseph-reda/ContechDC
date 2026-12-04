@@ -43,3 +43,7 @@ Files/profile.txt
 Files/pythonstartup.py
 Files/vimrc.txt
 Files/gitconfig.txt
+
+# Word templates uploaded from the Admin page (stored under WORD_TEMPLATE_DIR,
+# or Files/ when it is not set). Office data: never commit.
+managed-templates/

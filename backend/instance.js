@@ -164,6 +164,16 @@ export function wordTemplateDirectories() {
   ].filter(Boolean);
 }
 
+/**
+ * Where templates uploaded from the Admin page are stored: a managed subfolder
+ * of WORD_TEMPLATE_DIR (the repository's Files/ folder when it is not set, as
+ * for the original instance). Files placed there by hand are never searched.
+ */
+export function templateStorageDirectory() {
+  const base = configuredDirectory("WORD_TEMPLATE_DIR") || path.join(projectDirectory, "Files");
+  return path.join(base, "managed-templates");
+}
+
 /** Checklist templates: CHECKLIST_TEMPLATE_DIR, else CheachList inside the instance's (strict) or the repository's Files folder. */
 export function checklistTemplateDirectory() {
   const configured = configuredDirectory("CHECKLIST_TEMPLATE_DIR");

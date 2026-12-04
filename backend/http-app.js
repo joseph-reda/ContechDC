@@ -181,10 +181,36 @@ function runHandlers(handlers, req, res, done) {
 export const createApp = createRouter;
 export const Router = createRouter;
 
-export function jsonMiddleware({ limit = 2 * 1024 * 1024 } = {}) {
+// Binary uploads (a Word template) are sent as the raw request body with one of
+// these content types. They are kept as `req.rawBody` and never parsed as JSON.
+const RAW_CONTENT_TYPES = new Set([
+  "application/octet-stream",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+]);
+
+export function jsonMiddleware({ limit = 2 * 1024 * 1024, rawLimit = 12 * 1024 * 1024 } = {}) {
   const maxBytes = typeof limit === "number" ? limit : 2 * 1024 * 1024;
   return (req, res, next) => {
     if (!["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) { req.body = {}; return next(); }
+    const contentType = String(req.headers["content-type"] || "").split(";", 1)[0].trim().toLowerCase();
+    if (RAW_CONTENT_TYPES.has(contentType)) {
+      let rawSize = 0;
+      let tooLarge = false;
+      const rawChunks = [];
+      req.on("data", (chunk) => {
+        rawSize += chunk.length;
+        if (rawSize > rawLimit) tooLarge = true;
+        else rawChunks.push(chunk);
+      });
+      req.on("end", () => {
+        req.body = {};
+        if (tooLarge) return res.status(413).json({ error: `The file is larger than ${Math.floor(rawLimit / (1024 * 1024))} MB` });
+        req.rawBody = Buffer.concat(rawChunks);
+        next();
+      });
+      req.on("error", next);
+      return;
+    }
     let size = 0;
     const chunks = [];
     req.on("data", (chunk) => {

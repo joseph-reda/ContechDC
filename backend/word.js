@@ -5,7 +5,7 @@ import { checklistLocationCode, validateChecklistSelection } from "./checklists.
 import { isFeatureEnabled } from "./features.js";
 import { instanceConfig, wordTemplateDirectories } from "./instance.js";
 import { decodeXml, encodeXml, readZipEntries, writeZipEntries } from "./office-zip.js";
-import { normalizeChecklistDepartment } from "../src/utils/checklistDepartments.js";
+import { checklistVersionFile, resolveTemplateForItem, templateDepartment } from "./word-templates.js";
 import { coverName } from "../src/utils/documentNumber.js";
 import { isSerialOrderedRecord } from "../src/utils/serialOrdering.js";
 
@@ -31,61 +31,9 @@ const requestTitles = {
   TR: "TEST REPORT (TR)",
 };
 
-const departmentTemplates = {
-  ARCH: "ARCH.docx",
-  ST: "ST.docx",
-  ELECT: "ELECT.docx",
-  MECH: "MECH.docx",
-  SURV: "SURV.docx",
-};
-
-const shopDrawingTemplates = {
-  ARCH: "SDARCH.docx",
-  ST: "SDST.docx",
-  ELECT: "SDELEC.docx",
-  MECH: "SDMEP.docx",
-  SURV: "SDSUR.docx",
-};
-
-function normalizeDepartment(value) {
-  const checklistDepartment = normalizeChecklistDepartment(value);
-  if (checklistDepartment === "ARCH") return "ARCH";
-  if (checklistDepartment === "ST") return "ST";
-  if (checklistDepartment === "MEP") return "MECH";
-  if (checklistDepartment === "ELEC") return "ELECT";
-  const department = String(value || "ST").trim().replace(/\s+/g, " ").toUpperCase();
-  if (department.includes("ARCH")) return "ARCH";
-  if (department.includes("ELECT")) return "ELECT";
-  if (department.includes("MECH") || department.includes("MEP")) return "MECH";
-  if (department.includes("SURV")) return "SURV";
-  return "ST";
-}
-
 // Template folders come from the instance configuration (backend/instance.js).
 const configuredTemplateDirectories = wordTemplateDirectories;
-
-function resolveTemplate(item) {
-  const department = normalizeDepartment(item.department || item.deptAbbr);
-  const isShopDrawing = Boolean(item.sdNo || Array.isArray(item.sheets));
-  const requestType = String(item.requestType || (item.isCPR ? "CPR" : "IR")).toUpperCase();
-  const templateName = isShopDrawing
-    ? (shopDrawingTemplates[department] || "SDARCH.docx")
-    : requestType === "CPR"
-      ? "CPR.docx"
-      : requestType === "TR"
-        ? "TR.docx"
-      : requestType === "PPIR"
-        ? "PPIR.docx"
-      : (departmentTemplates[department] || "DEFAULT.docx");
-
-  for (const directory of configuredTemplateDirectories()) {
-    const candidate = path.join(directory, templateName);
-    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-      return { path: candidate, name: templateName, directory };
-    }
-  }
-  throw new Error(`Word template not found: ${templateName}. Searched: ${configuredTemplateDirectories().join("; ")}. Configure WORD_TEMPLATE_DIR.`);
-}
+const normalizeDepartment = templateDepartment;
 
 function normalizedKey(value) {
   return String(value || "").replace(/[^a-z0-9]/gi, "").toLowerCase();
@@ -234,6 +182,64 @@ function replaceParagraphPlaceholders(paragraphXml, context) {
     const spaceAttribute = /\bxml:space=/.test(attributes) ? "" : ' xml:space="preserve"';
     return `<w:t${attributes}${spaceAttribute}>${value}</w:t>`;
   });
+}
+
+// ---------------------------------------------------------------------------
+// Placeholders: what a template asks for, compared with what this file fills.
+// ---------------------------------------------------------------------------
+
+/** Every placeholder key the export fills (normalized: letters and digits, lower case). */
+export const KNOWN_PLACEHOLDERS = Object.freeze(Object.keys(contextFor({}, "")).sort());
+
+/** Placeholders a template of this part and type must contain to be useful. */
+export function requiredPlaceholders(part, docType) {
+  if (part === "checklist") return ["irno"];
+  return docType === "SD" ? ["sdno"] : ["irno"];
+}
+
+/**
+ * The {{placeholders}} found in a template's Word parts (body, headers and
+ * footers), read the way the export reads them: per paragraph, across runs.
+ */
+export function templatePlaceholders(entries) {
+  const found = new Map();
+  for (const entry of entries) {
+    if (!/^word\/[^/]+\.xml$/.test(entry.name)) continue;
+    const xml = entry.data.toString("utf8");
+    for (const paragraph of xml.match(/<w:p\b[\s\S]*?<\/w:p>/g) || []) {
+      const text = [...paragraph.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)].map((match) => decodeXml(match[1])).join("");
+      for (const match of text.matchAll(/\{\{?\s*([^{}]+?)\s*\}\}/g)) {
+        const key = normalizedKey(match[1]);
+        if (key && !found.has(key)) found.set(key, match[1].trim());
+      }
+    }
+  }
+  return [...found.entries()].map(([key, written]) => ({ key, written, known: KNOWN_PLACEHOLDERS.includes(key) }))
+    .sort((left, right) => left.key.localeCompare(right.key));
+}
+
+/** Sample record for a test export of a template. Clearly marked as sample data. */
+export function sampleItemFor({ part = "cover", docType = "IR", department = "ARCH", project = "SAMPLE-PROJECT" } = {}) {
+  const departmentName = { ST: "Civil", ARCH: "ARCH", ELECT: "ELECT", MECH: "MECH", SURV: "SURV", MEP: "MECH", ELEC: "ELECT" }[department] || "ARCH";
+  const base = {
+    project: project || "SAMPLE-PROJECT",
+    department: departmentName,
+    serialNumber: 1,
+    revision: 0,
+    receivedDate: new Date().toISOString().slice(0, 10),
+    location: "Sample Building 01",
+    desc: "SAMPLE DATA - template test export",
+    subject: "Sample subject",
+    category: "Sample works",
+    refDrawings: ["SAMPLE-001"],
+    refMethod: "Sample method statement",
+    concreteGrade: "C30",
+    floorInput: "Ground Floor",
+  };
+  if (part !== "checklist" && docType === "SD") {
+    return { ...base, sdNo: "SAMPLE-SD-0001", sheets: [{ title: "Sample sheet" }], protoTypes: ["Sample type"] };
+  }
+  return { ...base, requestType: part === "checklist" ? "IR" : docType };
 }
 
 function renderXml(xml, context) {
@@ -612,14 +618,19 @@ function renderTemplateEntries(filename, context, omitReferences) {
   });
 }
 
-export async function createWordDocument(item, title = "Contech Document", part = "main") {
+/**
+ * Builds the Word file of a record. `templateOverride` ({ path, name, directory })
+ * renders with a given cover file instead of the registered one (test export).
+ */
+export async function createWordDocument(item, title = "Contech Document", part = "main", { templateOverride = null } = {}) {
   if (part !== "main") throw new Error("Separate CPR checklist downloads are no longer supported");
-  const template = resolveTemplate(item);
+  const template = templateOverride || resolveTemplateForItem(item);
   const context = contextFor(item, title);
   const omitReferences = ["CPR", "TR"].includes(String(item.requestType || (item.isCPR ? "CPR" : "IR")).toUpperCase());
   let entries = renderTemplateEntries(template.path, context, omitReferences);
   const sectionOrder = exportSectionOrder(item);
   let checklist;
+  let checklistName = "";
   // A stored checklist is kept on the record but only used while the feature is on.
   if (item.checklistId && sectionOrder.includes("checklist")) {
     checklist = validateChecklistSelection({
@@ -629,7 +640,10 @@ export async function createWordDocument(item, title = "Contech Document", part 
       location: item.location,
       requireConfigured: false,
     });
-    const checklistEntries = renderTemplateEntries(checklist.templatePath, context, false);
+    // A record keeps the checklist file it was created with, even after the checklist is replaced.
+    const pinned = checklistVersionFile(item.checklistTemplateVersionId);
+    checklistName = pinned?.name || checklist.sourceName;
+    const checklistEntries = renderTemplateEntries(pinned?.path || checklist.templatePath, context, false);
     entries = mergeChecklistDocument(entries, checklistEntries, checklist.id.replace(/[^a-z0-9_-]/gi, "_"), sectionOrder);
   } else {
     // No checklist selected, or the feature is off: the checklist section is skipped, covers remain.
@@ -637,7 +651,7 @@ export async function createWordDocument(item, title = "Contech Document", part 
     if (coverOrder.length > 1) entries = repeatCoverDocument(entries, coverOrder);
   }
   const output = writeZipEntries(entries);
-  output.templateName = checklist ? `${template.name} + ${checklist.sourceName}` : template.name;
+  output.templateName = checklist ? `${template.name} + ${checklistName}` : template.name;
   output.templateDirectory = template.directory;
   return output;
 }
@@ -654,9 +668,11 @@ export async function createChecklistDocument(item) {
     requireLocation: false,
   });
   if (!checklist) throw new Error("This revision does not have a selected checklist");
-  const entries = renderTemplateEntries(checklist.templatePath, contextFor(item, "Revision Checklist"), false);
+  const pinned = checklistVersionFile(item.checklistTemplateVersionId);
+  const checklistPath = pinned?.path || checklist.templatePath;
+  const entries = renderTemplateEntries(checklistPath, contextFor(item, "Revision Checklist"), false);
   const output = writeZipEntries(entries);
-  output.templateName = checklist.sourceName;
-  output.templateDirectory = path.dirname(checklist.templatePath);
+  output.templateName = pinned?.name || checklist.sourceName;
+  output.templateDirectory = path.dirname(checklistPath);
   return output;
 }
