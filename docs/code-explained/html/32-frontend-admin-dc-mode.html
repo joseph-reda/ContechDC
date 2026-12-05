@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Admin: DC Mode Tab</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-frontend">
+  <p class="eyebrow">Frontend</p>
+  <h1>Admin: DC Mode Tab</h1>
+  <p class="summary">How the administrator's &quot;DC Workspace&quot; tab lists, filters, approves, archives, deletes, renumbers and exports every IR, CPR, TR and revision record.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 1 file</span></div>
+</header>
+<main>
+<h2 id="at-a-glance">At a glance</h2>
+<table><thead><tr><th>Route(s)</th><th>Who uses it</th><th>Main file</th><th>Lines</th><th>API endpoints called</th></tr></thead><tbody><tr><td><code>/admin#dc</code> (tab &quot;DC Workspace&quot; of <code>SuperAdminPanel</code>)</td><td><code>admin</code> only</td><td><code>src/components/admin/DCModeTab.jsx</code></td><td>1,811</td><td><code>GET /api/irs</code>, <code>/api/revs</code>, <code>/api/shopdrawings</code> (and their <code>/all</code> variants), <code>GET /api/projects</code>, <code>POST /api/{irs,revs,shopdrawings}/mark-done</code>, <code>POST /api/{...}/delete</code>, <code>POST /api/archive</code>, <code>POST /api/unarchive</code>, <code>POST /api/update-action</code>, <code>POST /api/irs/update-ir-number</code>, <code>POST /api/generate-word</code>, <code>POST /api/shopdrawings/generate-word</code>, <code>POST /api/dc/documents/:id/references</code>, plus the group copy/archive endpoints through <code>useGroupActions</code></td></tr></tbody></table>
+<p><strong>Where it is shown.</strong> <code>src/App.jsx:126-133</code> mounts <code>SuperAdminPanel</code> at <code>/admin</code> behind <code>ProtectedRoute allowedRoles={[&quot;admin&quot;]}</code>; admins also land on <code>SuperAdminPanel</code> from <code>/</code> and from any unknown path (<code>src/App.jsx:284-319</code>). <code>SuperAdminPanel</code> declares its tabs in a <code>TABS</code> array (<code>src/pages/SuperAdminPanel.jsx:20-27</code>); this component is the last entry, <code>{ id: &quot;dc&quot;, label: &quot;DC Workspace&quot;, component: DCModeTab }</code> (line 26). The active tab comes from the URL hash, so the tab is reached at <code>/admin#dc</code> (lines 49-50, 85). The panel renders it as <code>&lt;ActiveComponent /&gt;</code> with <strong>no props</strong> (line 127), which matters because <code>DCModeTab</code> expects a <code>user</code> prop (see Notes).</p>
+<p>This tab is an older, admin-side copy of the document controller's workspace. The live DC screens (<code>/dc/*</code>, built on <code>src/components/dc/DcWorkspacePage.jsx</code> and <code>src/records/</code>) are explained in their own PDFs; this one only shares their grouped tables (<code>DcGroupedTables</code>), the Copy All / Archive All hook (<code>useGroupActions</code>) and the drawing-references cell (<code>DocumentReferences</code>).</p>
+<h2 id="what-the-user-sees-and-does">What the user sees and does</h2>
+<p>The administrator sees a heading &quot;Document Controller Mode&quot;, a <strong>Refresh Data</strong> button and a badge with the user name, then three view tabs with counts:</p>
+<ul><li><strong>Pending</strong>: records that are neither done nor archived.</li><li><strong>Archive</strong>: archived records.</li><li><strong>All</strong>: every record returned by the <code>/all</code> endpoints.</li></ul>
+<p>Below come three statistic cards (Pending, Completed, Archived; a fourth Shop Drawings card is commented out), a filter bar (search, project, department, type, status in the All view only, sort field and direction), a row of removable &quot;active filter&quot; chips, and finally the records. Records are drawn by <code>DcGroupedTables</code>, which groups them by type, then department, then project and gives each table its own Copy All and (outside the Archive view) Archive All buttons.</p>
+<p>Each row offers: details (eye icon), edit drawing references (paper clip, IR/TR only), download Word, update serial number (not for revisions, shop drawings or archived rows), approve (pending rows), archive or restore, delete permanently, and an A/B/C/D consultant <strong>action</strong> selector.</p>
+<p>States: a spinner while the first load runs (<code>loading &amp;&amp; currentData.length === 0</code>), an empty state &quot;No items found&quot; with a Clear Filters button, toasts for success, warning and error, and three modal dialogs (details, update serial number, edit drawing references), each with a keyboard focus trap.</p>
+<h2 id="diagrams">Diagrams</h2>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  panel[&quot;SuperAdminPanel (/admin#dc)&quot;] --&gt; tab[&quot;DCModeTab&quot;]
+  tab --&gt; filters[&quot;Filter bar and active-filter chips&quot;]
+  tab --&gt; grouped[&quot;DcGroupedTables (shared)&quot;]
+  grouped --&gt; row[&quot;renderItemRow (one tr per record)&quot;]
+  row --&gt; refs[&quot;DocumentReferences (shared)&quot;]
+  tab --&gt; hook[&quot;useGroupActions (Copy All / Archive All)&quot;]
+  hook --&gt; archDlg[&quot;archive confirmation dialog&quot;]
+  tab --&gt; details[&quot;Details dialog&quot;]
+  tab --&gt; serial[&quot;Update IR Number dialog&quot;]
+  tab --&gt; refEdit[&quot;Edit Ref Drawings dialog&quot;]
+  tab -.-&gt; dead[&quot;RevisionChip, AdminTableRow, ProjectSection (defined, never rendered)&quot;]</pre><figcaption>Component tree of the DC Mode tab</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+  actor Admin
+  participant Row as renderItemRow button
+  participant Tab as DCModeTab handler
+  participant API as Node API
+  participant DB as SQLite items
+  Admin-&gt;&gt;Row: click action
+  Row-&gt;&gt;Tab: handleArchive(item) for example
+  Tab-&gt;&gt;Admin: window.confirm
+  Admin--&gt;&gt;Tab: OK
+  Tab-&gt;&gt;API: POST /api/archive with uniqueId and collection
+  API-&gt;&gt;DB: set isArchived on the record
+  API--&gt;&gt;Tab: 200 success
+  Tab-&gt;&gt;Tab: showToast then loadAllData
+  Tab-&gt;&gt;API: 10 GET requests (irs, revs, shopdrawings x3, projects)
+  API--&gt;&gt;Tab: lists
+  Tab--&gt;&gt;Admin: re-render tables and counts</pre><figcaption>Data flow of a row action (archive, approve, delete, action, serial)</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">stateDiagram-v2
+  [*] --&gt; Pending : engineer submits
+  Pending --&gt; Completed : Approve or Word download (mark-done)
+  Pending --&gt; Archived : Archive
+  Completed --&gt; Archived : Archive
+  Archived --&gt; Pending : Restore (when isDone was false)
+  Archived --&gt; Completed : Restore (when isDone was true)
+  Pending --&gt; [*] : Delete (permanent)
+  Completed --&gt; [*] : Delete (permanent)
+  Archived --&gt; [*] : Delete (permanent)</pre><figcaption>Lifecycle of a record as this tab changes it</figcaption></figure>
+<h2 id="how-it-works">How it works</h2>
+<ol><li><strong>Mount.</strong> <code>useEffect</code> at line 571 calls <code>loadAllData()</code> once. That runs four loaders in parallel: <code>loadPendingData</code>, <code>loadArchiveData</code>, <code>loadAllIRsData</code> and <code>loadProjects</code>. The first three each fetch three collections (<code>irs</code>, <code>revs</code>, <code>shopdrawings</code>), so one refresh costs ten requests, and the <code>/all</code> endpoints are fetched twice (once for the archive view and once for the all view).</li><li><strong>Nine lists in state.</strong> The results go into nine arrays (<code>pendingIRs</code>, <code>pendingRevisions</code>, <code>pendingSD</code>, <code>archiveIRs</code>, ... <code>allSD</code>, lines 506-514). Pending lists are filtered client-side to <code>!isDone &amp;&amp; !isArchived</code>; archive lists to <code>isArchived</code>.</li><li><strong>Statistics.</strong> <code>stats</code> (<code>useMemo</code>, line 677) counts the pending and archive arrays by project, department and status. See the Notes for why &quot;Completed&quot; is always 0.</li><li><strong>Current view.</strong> <code>currentData</code> (line 715) concatenates the three arrays for the active view.</li><li><strong>Filtering and sorting.</strong> <code>filteredData</code> (line 728) applies, in order: free-text search over number, project, user, subject and description; project; department (matches <code>department</code> or <code>deptAbbr</code>); status (only in the All view); type (IR, CPR, TR compare <code>requestType</code>; REV keeps revisions; SD keeps shop drawings); then sorts by date, number, project or user.</li><li><strong>Rendering.</strong> <code>DcGroupedTables</code> receives <code>filteredData</code>, the column names and <code>renderItemRow</code>, and splits the records into one table per type, department and project. It also receives <code>copyAll</code> and <code>requestArchive</code> from <code>useGroupActions</code>, so the group buttons act only on records that share type, department and project (the cross-cutting rule in <code>CLAUDE.md</code>).</li><li><strong>Row actions.</strong> Every handler follows the same pattern: optional <code>window.confirm</code>, <code>setSaving(true)</code>, a <code>POST</code>, a toast, then <code>loadAllData()</code> to reload everything. The collection is derived from the record: <code>isRevision</code> means <code>revs</code>, <code>sdNo</code> means <code>shopdrawings</code>, otherwise <code>irs</code>.</li><li><strong>Word download.</strong> <code>handleDownloadWord</code> posts the whole record to <code>/api/generate-word</code> (or the SD endpoint), saves the returned blob as <code>{documentFileBase(item)}.docx</code>, and then, if the record is still pending, calls <code>handleApprove</code>, which asks a second confirmation and marks it done.</li><li><strong>Serial number change.</strong> The Update IR Number dialog takes a new serial, validates that it is a positive safe integer, and posts it to <code>/api/irs/update-ir-number</code>. The server enforces the serial rules (no duplicates in scope, counter raised, never lowered); a refusal is shown with the server's own message, and a <code>duplicateSerialRequests</code> warning is shown as an amber toast.</li><li><strong>Drawing references.</strong> The paper-clip button opens a textarea with one reference per line. Saving splits on new lines, commas and semicolons and posts the list to <code>/api/dc/documents/:id/references</code>; the server normalises and limits it.</li><li><strong>Dialogs and focus.</strong> Two effects (lines 1016 and 1049) trap Tab and Shift+Tab inside the open dialog, close it on Escape, focus the first control on open and return focus to the trigger on close.</li></ol>
+<h2 id="api-calls">API calls</h2>
+<table><thead><tr><th>Method + path</th><th>Called from</th><th>Purpose</th><th>Request body</th><th>Response used for</th></tr></thead><tbody><tr><td><code>GET /api/irs</code>, <code>/api/revs</code>, <code>/api/shopdrawings</code></td><td><code>loadPendingData</code></td><td>active records</td><td>none</td><td>pending lists (filtered again client-side)</td></tr><tr><td><code>GET /api/irs/all</code>, <code>/api/revs/all</code>, <code>/api/shopdrawings/all</code></td><td><code>loadArchiveData</code>, <code>loadAllIRsData</code></td><td>every record including archived</td><td>none</td><td>archive lists and all lists</td></tr><tr><td><code>GET /api/projects</code></td><td><code>loadProjects</code></td><td>project names for the filter</td><td>none</td><td><code>Object.keys(data.projects)</code></td></tr><tr><td><code>POST /api/{irs,revs,shopdrawings}/mark-done</code></td><td><code>handleApprove</code></td><td>mark a record done</td><td><code>uniqueId</code>, <code>downloadedBy</code></td><td>status only, then reload</td></tr><tr><td><code>POST /api/archive</code></td><td><code>handleArchive</code></td><td>archive one record</td><td><code>uniqueId</code>, <code>collection</code></td><td>status only, then reload</td></tr><tr><td><code>POST /api/unarchive</code></td><td><code>handleUnarchive</code></td><td>restore one record</td><td><code>uniqueId</code>, <code>collection</code></td><td>status only, then reload</td></tr><tr><td><code>POST /api/{irs,revs,shopdrawings}/delete</code></td><td><code>handleDelete</code></td><td>permanent delete</td><td><code>uniqueId</code></td><td>status only, then reload</td></tr><tr><td><code>POST /api/generate-word</code></td><td><code>handleDownloadWord</code></td><td>build the Word file</td><td>the record plus <code>requestType</code>, <code>downloadedBy</code> (and CPR fields)</td><td><code>.docx</code> blob</td></tr><tr><td><code>POST /api/shopdrawings/generate-word</code></td><td><code>handleDownloadWord</code></td><td>Word file for a shop drawing</td><td><code>uniqueId</code>, <code>downloadedBy</code></td><td><code>.docx</code> blob</td></tr><tr><td><code>POST /api/dc/documents/:id/references</code></td><td><code>handleSaveReferences</code></td><td>save drawing references</td><td><code>refDrawings</code> array</td><td>error message or success, then reload</td></tr><tr><td><code>POST /api/update-action</code></td><td><code>handleUpdateAction</code></td><td>set consultant action A to D</td><td><code>uniqueId</code>, <code>collection</code>, <code>action</code>, <code>updatedBy</code></td><td>status only; action C also makes the server create a revision</td></tr><tr><td><code>POST /api/irs/update-ir-number</code></td><td><code>handleUpdateIRNumber</code></td><td>change the serial</td><td><code>uniqueId</code>, <code>irNo</code>, <code>newSerial</code>, <code>project</code>, <code>department</code>, <code>requestType</code></td><td><code>duplicateSerialRequests</code> warning or error text</td></tr><tr><td>group copy / archive endpoints</td><td><code>useGroupActions</code> (<code>copyAll</code>, <code>requestArchive</code>)</td><td>Copy All / Archive All for one table</td><td>built in <code>src/archiveService.js</code></td><td>toast, reload through <code>onArchived</code></td></tr></tbody></table>
+<h2 id="files">Files</h2>
+<table><thead><tr><th>File</th><th>Lines</th><th>Role</th></tr></thead><tbody><tr><td><code>src/components/admin/DCModeTab.jsx</code></td><td>1,811</td><td>Constants (lines 15-45), three helpers (50-77), three unused memo components (82-485), and the <code>DCModeTab</code> component with all state, loaders, handlers, render helper and dialogs (495-1810).</td></tr></tbody></table>
+<h2 id="functions-reference" class="page-break">Functions reference</h2>
+<h4 id="srccomponentsadmindcmodetabjsx">src/components/admin/DCModeTab.jsx</h4>
+<p>The file starts with four constant tables: <code>DEPARTMENTS</code> (value, label, emoji icon and Tailwind colour per discipline: <code>ARCH</code>, <code>Civil</code>, <code>ELECT</code>, <code>MECH</code>, <code>SURV</code>), <code>STATUS_OPTIONS</code>, <code>TYPE_OPTIONS</code> (All, IR, CPR, TR, REV; SD is commented out &quot;per request&quot;) and <code>SORT_OPTIONS</code>.</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>getDeptInfo(dept)</code></td><td>50</td><td>Looks up a discipline in <code>DEPARTMENTS</code>; unknown values get a grey badge whose label is the raw value.</td></tr><tr><td><code>getStatusInfo(item)</code></td><td>57</td><td>Returns label, colour and icon: Archived if <code>isArchived</code>, Completed if <code>isDone</code>, otherwise Pending. Archived wins over Completed.</td></tr><tr><td><code>formatDate(dateString)</code></td><td>63</td><td>Formats a date as <code>dd Mon yyyy, hh:mm</code> with <code>Intl.DateTimeFormat(&quot;en-GB&quot;)</code>; returns an em dash for empty input. The <code>catch</code> is mostly unreachable: an invalid date makes <code>format</code> throw a <code>RangeError</code>, which is caught and the raw string returned.</td></tr></tbody></table>
+<h3 id="revisionchip-rev-onmarkdone-onarchive" class="fn"><code>RevisionChip({ rev, onMarkDone, onArchive })</code></h3>
+<p><code>src/components/admin/DCModeTab.jsx:82</code> · <code>memo</code> component · not exported · <strong>not rendered anywhere</strong></p>
+<p>A card for one revision: type badge (CPR REV in green or IR REV in amber), the display number <code>REV-IR-{n}</code> or <code>REV-CPR-{n}</code> built from <code>revisionOf(rev)</code> (the engineer's IR revision number, never the serial), project, department, user, note, time, and Mark Done / Archive buttons. It is only used by <code>ProjectSection</code>, which itself is never rendered, so this is dead code.</p>
+<table><thead><tr><th>Prop</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>rev</code></td><td>object</td><td>revision record from <code>/api/revs</code></td></tr><tr><td><code>onMarkDone</code></td><td>function</td><td>called with <code>rev</code> by Mark Done</td></tr><tr><td><code>onArchive</code></td><td>function</td><td>called with <code>rev</code> by Archive</td></tr></tbody></table>
+<p><strong>Inner functions of <code>RevisionChip</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>getRevDisplayNumber</code></td><td>84</td><td>Builds <code>REV-CPR-</code> or <code>REV-IR-</code> plus <code>revisionOf(rev)</code>.</td></tr><tr><td><code>getRevTypeClass</code></td><td>90</td><td>Green classes for CPR revisions (<code>revisionType === &quot;CPR_REVISION&quot;</code> or <code>isCPRRevision</code>), amber otherwise.</td></tr><tr><td><code>getRevTypeText</code></td><td>98</td><td>&quot;CPR REV&quot; or &quot;IR REV&quot; with the same test.</td></tr></tbody></table>
+<h3 id="admintablerow-item-onapprove-onarchive-ondelete-ondownloadword-onupdateirnumber-" class="fn"><code>AdminTableRow({ item, onApprove, onArchive, onDelete, onDownloadWord, onUpdateIRNumber, onUpdateAction, isSaving })</code></h3>
+<p><code>src/components/admin/DCModeTab.jsx:163</code> · <code>memo</code> component · not exported · <strong>not rendered anywhere</strong></p>
+<p>An older table row: coloured by type (CPR green, PPIR orange, TR cyan, IR blue), number, description with location and floor, department badge and user, date, status, and action buttons. Its Restore button calls <code>onArchive</code> instead of an unarchive handler (an inline comment at line 259 admits this). It has no inner functions. It is used only by <code>ProjectSection</code>, so it is dead code; <code>renderItemRow</code> replaced it.</p>
+<h3 id="projectsection-project-depts-handlers-onmarkrevdone-issaving" class="fn"><code>ProjectSection({ project, depts, ...handlers, onMarkRevDone, isSaving })</code></h3>
+<p><code>src/components/admin/DCModeTab.jsx:299</code> · <code>memo</code> component · not exported · <strong>not rendered anywhere</strong></p>
+<p>An older per-project layout: a dark header with counts (IR, CPR, REV, pending), a grid of <code>RevisionChip</code> cards, then one table per department for CPRs and one for IR/TR, each made of <code>AdminTableRow</code>. <code>depts</code> is an object of department to records. It has no inner functions. <code>DcGroupedTables</code> now does this grouping, so the component, together with <code>RevisionChip</code> and <code>AdminTableRow</code> (about 400 lines), can be deleted.</p>
+<h3 id="dcmodetab-user" class="fn"><code>DCModeTab({ user })</code></h3>
+<p><code>src/components/admin/DCModeTab.jsx:495</code> · React component · default export · many endpoints (see API calls)</p>
+<p>The whole tab. It owns the loading, saving and toast state, nine record arrays, seven filter and sort values, three dialogs and their refs, and the project list.</p>
+<table><thead><tr><th>Prop</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>user</code></td><td>object, optional</td><td>the signed-in user; only <code>user.username</code> is read (for <code>downloadedBy</code>, <code>updatedBy</code> and the header badge). <code>SuperAdminPanel</code> never passes it, so the fallback <code>&quot;admin&quot;</code> is always used.</td></tr></tbody></table>
+<p><strong>Returns:</strong> JSX: spinner, or the full screen with dialogs.
+<strong>Side effects:</strong> many network calls, downloads, <code>window.confirm</code> prompts, a document-level <code>keydown</code> listener while a dialog is open, and a toast timer cleared on unmount.
+<strong>Calls:</strong> <code>useGroupActions</code>, <code>DcGroupedTables</code>, <code>DocumentReferences</code>, <code>documentFileBase</code>, <code>revisionLabel</code>, <code>revisionNumberName</code>, <code>isCompletedDocument</code>, <code>displayedDescription</code>.</p>
+<div class="codeblock"><div class="caption">src/components/admin/DCModeTab.jsx:1135-1160</div><pre><code><span class="tok-k">const</span> handleUpdateIRNumber = <span class="tok-k">async</span> () =&gt; {
+  <span class="tok-k">const</span> { uniqueId, irNo, newSerial } = updatingIRNumber;
+  <span class="tok-k">if</span> (!uniqueId || !irNo || !/^\d+$/.test(String(newSerial).trim()) || !Number.isSafeInteger(Number(newSerial)) || Number(newSerial) &lt; <span class="tok-n">1</span>) {
+    showToast(<span class="tok-s">&quot;Please enter a valid IR number and serial&quot;</span>, <span class="tok-s">&quot;error&quot;</span>);
+    <span class="tok-k">return</span>;
+  }
+  setSaving(<span class="tok-k">true</span>);
+  <span class="tok-k">try</span> {
+    <span class="tok-k">const</span> item = currentData.find((item) =&gt; (item.uniqueId || item.id) === uniqueId);
+    ...
+    <span class="tok-k">const</span> res = <span class="tok-k">await</span> fetch(<span class="tok-s">`${API_URL}/irs/update-ir-number`</span>, {
+      method: <span class="tok-s">&quot;POST&quot;</span>,
+      headers: { <span class="tok-s">&quot;Content-Type&quot;</span>: <span class="tok-s">&quot;application/json&quot;</span> },
+      body: JSON.stringify({ uniqueId: item.uniqueId || item.id, irNo,
+        newSerial: parseInt(newSerial), project: item.project,
+        department: item.department, requestType: item.requestType || <span class="tok-s">&quot;IR&quot;</span> }),
+    });</code></pre></div>
+<p>The client only checks the shape of the number; uniqueness and the counter rule (&quot;next = MAX(counter, highest serial) + 1&quot;, never lowered) are enforced on the server, which is why the error branch shows <code>data.error</code> from the response.</p>
+<p><strong>Inner functions of <code>DCModeTab</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>closeIrNumberDialog</code></td><td>542</td><td>Resets <code>updatingIRNumber</code> to empty and hides the serial dialog.</td></tr><tr><td><code>closeDetailsDialog</code></td><td>543</td><td>Hides the details dialog.</td></tr><tr><td><code>showToast</code></td><td>552</td><td><code>useCallback</code>; shows a toast and hides it after 3 s (6 s for errors), cancelling any earlier timer.</td></tr><tr><td><code>loadAllData</code></td><td>575</td><td>Sets <code>loading</code>, runs the four loaders with <code>Promise.all</code>, and shows an error toast if one throws (they catch their own errors, so this rarely fires).</td></tr><tr><td><code>loadPendingData</code></td><td>587</td><td>Fetches <code>/irs</code>, <code>/revs</code>, <code>/shopdrawings</code> and keeps records that are not done and not archived.</td></tr><tr><td><code>loadArchiveData</code></td><td>612</td><td>Fetches the three <code>/all</code> endpoints and keeps archived records.</td></tr><tr><td><code>loadAllIRsData</code></td><td>637</td><td>Fetches the same three <code>/all</code> endpoints again and keeps everything.</td></tr><tr><td><code>loadProjects</code></td><td>662</td><td>Fetches <code>/projects</code> and stores the project names for the filter.</td></tr><tr><td><code>handleApprove</code></td><td>813</td><td>Confirms, picks <code>revs</code>, <code>shopdrawings</code> or <code>irs</code>, posts <code>mark-done</code> with <code>downloadedBy</code>, then reloads.</td></tr><tr><td><code>handleArchive</code></td><td>847</td><td>Guards against double clicks with the <code>archiveOperation</code> ref, confirms, posts <code>/archive</code> with the collection, then reloads.</td></tr><tr><td><code>handleUnarchive</code></td><td>880</td><td>Confirms and posts <code>/unarchive</code>; the server clears the archive fields and keeps <code>isDone</code>.</td></tr><tr><td><code>handleDelete</code></td><td>910</td><td>Confirms &quot;cannot be undone&quot;, posts <code>{collection}/delete</code>, then reloads.</td></tr><tr><td><code>handleDownloadWord</code></td><td>946</td><td>Posts to <code>generate-word</code> (or the SD variant), downloads the blob as <code>.docx</code>, revokes the object URL after 60 s, then calls <code>handleApprove</code> for pending records.</td></tr><tr><td><code>openReferencesEditor</code></td><td>1003</td><td>Remembers the focused element, loads <code>refDrawings</code> (or legacy <code>refSD</code> / <code>SDAttatch</code>) into the textarea, one per line, and closes the details dialog.</td></tr><tr><td><code>closeReferencesEditor</code></td><td>1011</td><td>Clears the record being edited and the draft text.</td></tr><tr><td><code>onKeyDown</code> (references dialog)</td><td>1020</td><td>Escape closes the references dialog; Tab and Shift+Tab wrap focus between its textarea and buttons.</td></tr><tr><td><code>focusFirst</code></td><td>1054</td><td>Focuses the element marked <code>data-dialog-initial-focus</code>, or the first enabled control, in the serial or details dialog.</td></tr><tr><td><code>onKeyDown</code> (serial and details dialogs)</td><td>1056</td><td>Escape closes whichever of the two dialogs is open; Tab wraps focus inside it.</td></tr><tr><td><code>handleSaveReferences</code></td><td>1082</td><td>Splits the draft on new lines, commas and semicolons, posts it, closes the dialog, reloads and confirms that Word can now be downloaded.</td></tr><tr><td><code>handleUpdateAction</code></td><td>1104</td><td>Ignores anything but A to D, posts <code>/update-action</code> with no confirmation, then reloads. On the server, action C on an IR or CPR also creates a revision.</td></tr><tr><td><code>handleUpdateIRNumber</code></td><td>1135</td><td>Validates the new serial, finds the record in <code>currentData</code>, posts <code>/irs/update-ir-number</code>, and shows a success, duplicate warning or server error toast.</td></tr><tr><td><code>renderItemRow</code></td><td>1187</td><td>Renders one <code>&lt;tr&gt;</code>: number and type, revision label, description with <code>DocumentReferences</code>, type icon and location type, project, department badge, user, date, status, and the action buttons. Completed IR/CPR/TR rows get the <code>row-done</code> class (from <code>completed-rows.css</code>).</td></tr></tbody></table>
+<p>The component also has three memoised values that are not functions but carry the logic: <code>stats</code> (line 677), <code>currentData</code> (line 715) and <code>filteredData</code> (line 728), described in &quot;How it works&quot;.</p>
+<h2 id="notes-and-gotchas">Notes and gotchas</h2>
+<ul><li><strong>The <code>user</code> prop is never passed.</strong> <code>SuperAdminPanel.jsx:127</code> renders <code>&lt;ActiveComponent /&gt;</code>. So <code>downloadedBy</code> and <code>updatedBy</code> are always the string <code>&quot;admin&quot;</code> and are stored on the record (<code>server.js</code> mark-done and update-action use <code>req.body</code> first and the session user only as a fallback). The header badge always reads &quot;admin • DC&quot;.</li><li><strong>The Completed card is always 0.</strong> <code>stats</code> counts only the pending arrays (never done) and the archive arrays (status &quot;archived&quot;), so no record ever counts as &quot;completed&quot;. For the same reason the &quot;All (N)&quot; tab label leaves out completed records that are not archived, while the All view itself shows them.</li><li><strong>Downloading Word approves.</strong> For a pending record the download is followed by a second confirm asking to approve it; declining leaves it pending.</li><li><strong>Action C is not just a label.</strong> Choosing C on an IR or CPR row makes the server create a correction revision. There is no confirmation in this tab.</li><li><strong>Edit references is offered on CPR rows,</strong> but the server refuses CPR (<code>CPR requests do not use drawing references</code>, <code>server.js:2160</code>); the error appears as a toast.</li><li><strong>The Status filter only applies in the All view,</strong> yet its chip stays visible in the Pending and Archive views after switching.</li><li><strong>Shop drawings are hidden but still loaded:</strong> the SD type option and statistic card are commented out, but every refresh still fetches the three shop-drawing endpoints.</li><li><strong>PPIR records</strong> are excluded by the server lists (<code>isPpirRecord</code>), so they do not appear here even though the dead <code>AdminTableRow</code> has a PPIR colour.</li><li><strong>Styling</strong> is the older Tailwind grey and blue look with emoji icons, not the direction C tokens used by the rest of the admin shell.</li><li>A leftover placeholder comment at lines 487-490 (&quot;... the rest of the code ...&quot;) can be removed.</li></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          pre.replaceWith(holder.firstElementChild || holder);
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "32-frontend-admin-dc-mode:1796489797585", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>

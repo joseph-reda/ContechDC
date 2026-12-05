@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Database, Audit Log and Data Migrations</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-backend">
+  <p class="eyebrow">Backend</p>
+  <h1>Database, Audit Log and Data Migrations</h1>
+  <p class="summary">How the SQLite database is opened and shaped, how JSON documents are stored and read, how transactions protect serial numbers, the administrator audit log, and the two one-off data migration scripts.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 4 files</span></div>
+</header>
+<main>
+<h2 id="at-a-glance">At a glance</h2>
+<table><thead><tr><th>Responsibility</th><th>Main file(s)</th><th>Lines</th><th>Depends on</th><th>Used by</th></tr></thead><tbody><tr><td>Open SQLite, create tables, seed admin, migrate, data helpers</td><td><code>backend/db.js</code></td><td>237</td><td><code>node:sqlite</code>, <code>node:crypto</code>, <code>instance.js</code>, <code>src/utils/serialOrdering.js</code></td><td><code>server.js</code>, both scripts below</td></tr><tr><td>Administrator audit trail</td><td><code>backend/audit.js</code></td><td>45</td><td>the <code>db</code> handle passed in</td><td><code>server.js</code>, <code>office-settings.js</code>, <code>word-templates.js</code></td></tr><tr><td>One-off: rename ST/structural to <code>Civil</code></td><td><code>backend/normalize-civil-discipline.js</code></td><td>45</td><td><code>db.js</code></td><td>run by hand</td></tr><tr><td>One-off: import projects and catalogs from the old Firestore app</td><td><code>backend/import-legacy-project-data.js</code></td><td>207</td><td><code>db.js</code>, Google OAuth and Firestore REST</td><td><code>npm run migrate:legacy-projects</code></td></tr></tbody></table>
+<h2 id="responsibilities">Responsibilities</h2>
+<p>The database layer owns:</p>
+<ul><li><strong>The storage engine.</strong> Node's built-in <code>node:sqlite</code> (<code>DatabaseSync</code>, Node 22.5 or newer). It is synchronous, with no ORM and no external driver. There is one database file per office instance (<code>DATABASE_FILE</code>, from <code>instance.js</code>).</li><li><strong>The schema.</strong> Five core tables (<code>users</code>, <code>sessions</code>, <code>projects</code>, <code>settings</code>, <code>items</code>). Two other modules add their own tables to the same file: <code>audit_log</code> (this PDF) and the Word template registry (<code>word_templates</code>, <code>word_template_versions</code>, PDF 55).</li><li><strong>A document store on top of SQL.</strong> IRs, CPRs, TRs, PPIRs, revisions and shop drawings are JSON blobs in <code>items.data</code>. Projects and settings are JSON blobs too. The SQL columns hold only the key, the collection and timestamps.</li><li><strong>Password hashing</strong> and the public user shape (used by PDF 51).</li><li><strong>Transactions</strong> for work that must not interleave, such as serial-number allocation.</li><li><strong>Start-up data tasks:</strong> creating the first admin and a one-time revision-number migration.</li></ul>
+<p>It does <strong>not</strong> validate document contents, compute serial numbers or decide permissions. That is all in <code>server.js</code> (PDFs 51, 53, 54).</p>
+<h2 id="diagrams">Diagrams</h2>
+<figure class="diagram"><pre class="mermaid">erDiagram
+users ||--o{ sessions : &quot;owns&quot;
+users {
+  string username PK
+  string password_hash
+  string fullname
+  string phone
+  string department
+  string role
+  json allowed_request_types
+  string created_at
+  string updated_at
+}
+sessions {
+  string token_hash PK
+  string username FK
+  string expires_at
+  string created_at
+}
+projects {
+  string name PK
+  json data
+  string created_at
+  string updated_at
+}
+settings {
+  string key PK
+  json data
+  string updated_at
+}
+items {
+  string id PK
+  string collection
+  json data
+  string created_at
+  string updated_at
+}
+audit_log {
+  int id PK
+  string at
+  string actor
+  string action
+  string target_type
+  string target_id
+  string summary
+  json details
+}
+word_templates ||--o{ word_template_versions : &quot;versions&quot;
+word_templates {
+  string id PK
+  string part
+  string active_version_id
+  int archived
+}
+word_template_versions {
+  string id PK
+  string template_id FK
+  int number
+  string storage
+  string file_name
+}</pre><figcaption>SQLite tables in one instance database (JSON columns hold the document shapes below)</figcaption></figure>
+<p>The only foreign keys SQLite enforces are <code>sessions.username</code> (with <code>ON DELETE CASCADE</code>) and <code>word_template_versions.template_id</code>. The links between JSON documents are by value only, so nothing in the database enforces them:</p>
+<ul><li>a revision's <code>parentDocumentId</code> points to an <code>irs</code> item;</li><li>an item's <code>project</code> names a <code>projects</code> row;</li><li>an item's <code>user</code> names a <code>users</code> row.</li></ul>
+<figure class="diagram"><pre class="mermaid">erDiagram
+PROJECT_DATA ||--o{ INSPECTION_ITEM : &quot;project name&quot;
+INSPECTION_ITEM ||--o{ REVISION_ITEM : &quot;parentDocumentId&quot;
+PROJECT_DATA ||--o{ SHOP_DRAWING_ITEM : &quot;project name&quot;
+PROJECT_DATA {
+  string name
+  string description
+  json counters
+  string updatedAt
+}
+INSPECTION_ITEM {
+  string id
+  string requestType
+  string irNo
+  int serialNumber
+  string project
+  string department
+  string location
+  string desc
+  int revision
+  int latestRevision
+  bool isCPR
+  bool isDone
+  bool isArchived
+  string checklistId
+  json refDrawings
+  string user
+  string createdAt
+}
+REVISION_ITEM {
+  string id
+  string parentDocumentId
+  string parentRequestType
+  int revisionNumber
+  string revNo
+  int revision
+  bool isRevision
+  bool isArchived
+}
+SHOP_DRAWING_ITEM {
+  string id
+  string sdNo
+  int serialNumber
+  string project
+  string department
+  bool isArchived
+}</pre><figcaption>JSON document shapes stored in the data columns (main fields only)</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+a[&quot;databaseFile() from instance.js&quot;] --&gt; b[&quot;mkdir the parent folder&quot;]
+b --&gt; c[&quot;open DatabaseSync&lt;br/&gt;WAL, foreign_keys ON&quot;]
+c --&gt; d[&quot;CREATE TABLE IF NOT EXISTS&lt;br/&gt;users, sessions, projects, settings, items&quot;]
+d --&gt; e{&quot;users has phone column?&quot;}
+e -- &quot;no&quot; --&gt; f[&quot;ALTER TABLE add phone&quot;]
+e -- &quot;yes&quot; --&gt; g[&quot;ensureInitialAdmin()&quot;]
+f --&gt; g
+g --&gt; h[&quot;migrateRevisionNumbers()&lt;br/&gt;skipped when already done&quot;]
+h --&gt; i[&quot;export db and helpers&quot;]</pre><figcaption>What importing db.js does, once per process</figcaption></figure>
+<h2 id="stored-shapes-in-detail">Stored shapes in detail</h2>
+<p><strong><code>items</code> collections.</strong> The <code>collection</code> column is limited to <code>irs</code>, <code>revs</code> and <code>shopdrawings</code> by a <code>CHECK</code> constraint.</p>
+<table><thead><tr><th>Collection</th><th>What it holds</th><th>Number fields written by <code>server.js</code></th></tr></thead><tbody><tr><td><code>irs</code></td><td>IR, CPR, TR and older PPIR records. The type is the <code>requestType</code> field (<code>isCPR</code> is kept for old records).</td><td><code>irNo</code> (for example <code>PREFIX-PROJECT-IR-ST-007</code>), <code>serialNumber</code>, <code>revision</code>, <code>latestRevision</code></td></tr><tr><td><code>revs</code></td><td>Revisions of an IR or CPR, linked to a parent or standalone</td><td><code>revNo</code>, <code>displayNumber</code>, <code>revisionNumber</code>, <code>revision</code>, <code>revText</code>, <code>userRevNumber</code></td></tr><tr><td><code>shopdrawings</code></td><td>Shop drawing (SD) requests</td><td><code>sdNo</code> (<code>PROJECT-SD-ST-001</code>), <code>serialNumber</code></td></tr></tbody></table>
+<p>Every item also carries:</p>
+<ul><li><code>id</code> and <code>uniqueId</code> (the same UUID);</li><li><code>isDone</code> and <code>isArchived</code> (archiving is a flag, not a move to another table);</li><li><code>sentAt</code> and <code>createdAt</code>;</li><li>whatever request fields the form sent (location, description, tags, references, checklist ids).</li></ul>
+<p><strong><code>projects.data</code>:</strong> <code>{ name, description, counters, updatedAt }</code>. <code>counters</code> maps a counter key to the last serial number used. The keys are:</p>
+<ul><li><code>ARCH</code> and <code>Civil</code> for IRs (one per discipline);</li><li><code>CPR</code> for CPRs (one per project);</li><li><code>TR_Civil</code> for TRs;</li><li><code>SD_&lt;department&gt;</code> for shop drawings.</li></ul>
+<p><strong><code>settings</code> keys</strong> (each <code>data</code> is one JSON value):</p>
+<table><thead><tr><th>Key</th><th>Content</th><th>Owner</th></tr></thead><tbody><tr><td><code>general_descriptions</code>, <code>general_descriptions_cpr</code>, <code>general_descriptions_ppir</code>, <code>general_descriptions_tr</code>, <code>general_descriptions_sd</code></td><td>Description catalogs per department (<code>base</code>, <code>floors</code>, <code>levels</code>, ...)</td><td>PDF 53</td></tr><tr><td><code>location_rules</code></td><td><code>{ [project]: { rules: [{ pattern, type, floors }] } }</code></td><td>PDF 53</td></tr><tr><td><code>word_checklists</code></td><td>Checklist configuration</td><td>PDF 53</td></tr><tr><td><code>serial_order_priorities</code></td><td><code>{ [scopeKey]: itemId }</code>: which record wins when two share a serial</td><td>PDF 54, read by <code>listItems</code></td></tr><tr><td><code>office_settings</code>, <code>office_logo</code></td><td>Office identity, switches and logo</td><td>PDF 57</td></tr><tr><td><code>migration_revision_number_v1</code></td><td><code>{ at, changed }</code>: marks the migration below as done</td><td>this PDF</td></tr></tbody></table>
+<h2 id="endpoints">Endpoints</h2>
+<p>This module has no HTTP routes. Its helpers are called by the routes documented in PDFs 50 to 57.</p>
+<h2 id="how-it-works">How it works</h2>
+<ol><li><strong>Opening.</strong> <code>databasePath</code> is computed once from <code>DATABASE_FILE</code> (default <code>backend/data/contech.sqlite</code>). The folder is created if needed. WAL journaling lets readers continue while a write is in progress. <code>foreign_keys = ON</code> makes the session cascade work.</li><li><strong>Schema evolution.</strong> Tables are created with <code>IF NOT EXISTS</code>. A column added later (<code>users.phone</code>) is added with <code>ALTER TABLE</code> when <code>PRAGMA table_info</code> does not list it. There is no general migration framework. One-off data changes are guarded by a marker in <code>settings</code>.</li><li><strong>Reading documents.</strong> <code>listItems</code> and <code>findItem</code> parse <code>data</code> and overlay <code>id</code>, <code>uniqueId</code> and <code>createdAt</code> from the SQL columns. A row with broken JSON becomes <code>{}</code> instead of crashing. <code>listItems(&quot;irs&quot;)</code> also marks each record that holds its scope's serial-order priority, then sorts with the shared <code>sortSerialRecords</code>, so the backend and the UI order records the same way.</li><li><strong>Writing documents.</strong> <code>saveItem</code> and <code>saveProject</code> are upserts (<code>INSERT ... ON CONFLICT DO UPDATE</code>). They replace the whole JSON blob and keep the original <code>created_at</code>.</li><li><strong>Transactions.</strong> <code>withTransaction(work)</code> runs <code>BEGIN IMMEDIATE</code>. That takes SQLite's write lock at the start, so two requests, or two server processes on the same file, cannot both read a counter before either writes it. Nested calls join the outer transaction. Any error rolls back and is re-thrown.</li><li><strong>Start-up tasks.</strong> <code>ensureInitialAdmin()</code> and <code>migrateRevisionNumbers()</code> run when the module loads, so they also run when either migration script imports <code>db.js</code>.</li></ol>
+<h2 id="functions-reference" class="page-break">Functions reference</h2>
+<h4 id="backenddbjs">backend/db.js</h4>
+<table><thead><tr><th>Function / export</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>databasePath</code></td><td>10</td><td>Absolute path of this instance's database file. Shown in the start-up log and in <code>/admin/system-info</code>.</td></tr><tr><td><code>db</code></td><td>14</td><td>The open <code>DatabaseSync</code> handle. <code>server.js</code> uses it directly for user and session SQL.</td></tr><tr><td><code>now()</code></td><td>61</td><td>The current time as an ISO string.</td></tr><tr><td><code>parseJson(value, fallback)</code></td><td>63</td><td><code>JSON.parse</code> that returns <code>fallback</code> instead of throwing.</td></tr><tr><td><code>canonicalDepartment(value)</code></td><td>67</td><td><code>st</code>, <code>civil</code>, <code>structural</code> or <code>structure</code> (any case) become <code>Civil</code>; anything else is trimmed and upper-cased. A duplicate of the function at <code>server.js:121</code>.</td></tr><tr><td><code>getSetting(key, fallback)</code></td><td>124</td><td>Parsed <code>settings.data</code> for <code>key</code>, or <code>fallback</code> (default <code>{}</code>) when the row is missing.</td></tr><tr><td><code>setSetting(key, value)</code></td><td>129</td><td>Upserts the JSON value and stamps <code>updated_at</code>.</td></tr><tr><td><code>listProjects()</code></td><td>135</td><td><code>{ [name]: data }</code> for every project, sorted by name (case-insensitive).</td></tr><tr><td><code>deleteItem(collection, id)</code></td><td>232</td><td>Hard-deletes one item. Returns <code>true</code> when a row was removed.</td></tr></tbody></table>
+<h3 id="hashpasswordpassword" class="fn"><code>hashPassword(password)</code></h3>
+<p><code>backend/db.js:73</code> · function · exported</p>
+<p>Hashes a password with scrypt: a 16-byte random salt and a 64-byte key, using Node's default cost parameters. <strong>Returns:</strong> <code>&quot;scrypt:&lt;saltHex&gt;:&lt;hashHex&gt;&quot;</code>. The algorithm name is stored in the string, so a stronger algorithm could be added later and recognised. <strong>Called by:</strong> <code>insertUser</code>, the <code>POST /users</code> update branch, <code>ensureInitialAdmin</code>.</p>
+<h3 id="verifypasswordpassword-stored" class="fn"><code>verifyPassword(password, stored)</code></h3>
+<p><code>backend/db.js:79</code> · function · exported</p>
+<p>Splits the stored string and rejects anything that is not <code>scrypt</code> with a salt and a hash. It then recomputes the hash with the stored salt and compares with <code>crypto.timingSafeEqual</code>. A length check comes first, because <code>timingSafeEqual</code> throws on different lengths. <strong>Returns:</strong> boolean. <strong>Called by:</strong> <code>POST /login</code>.</p>
+<blockquote class="note"><p><strong>Note:</strong> <code>scryptSync</code> is synchronous and deliberately slow, so every login attempt blocks the event loop briefly (PDF 51, notes).</p></blockquote>
+<h3 id="publicuserrow" class="fn"><code>publicUser(row)</code></h3>
+<p><code>backend/db.js:87</code> · function · exported</p>
+<p>Converts a <code>users</code> row to the shape the browser receives: <code>{ username, fullname, phone, department, role, allowedRequestTypes }</code>.</p>
+<ul><li>The password hash is never included.</li><li>The department is canonicalised, so <code>ST</code> becomes <code>Civil</code>.</li><li><code>allowed_request_types</code> is parsed, defaulting to <code>[&quot;ir&quot;]</code>. The retired <code>ppir</code> and <code>tr</code> entries are filtered out, because TR is not a per-engineer permission.</li></ul>
+<p><strong>Called by:</strong> every user and session route, and by the document routes to read an engineer's permissions.</p>
+<h3 id="ensureinitialadmin" class="fn"><code>ensureInitialAdmin()</code></h3>
+<p><code>backend/db.js:100</code> · function · exported · runs at load (line 236)</p>
+<p>Does nothing when any user exists. Otherwise it creates the first administrator:</p>
+<ul><li>username from <code>INITIAL_ADMIN_USERNAME</code> (default <code>admin</code>);</li><li>password from <code>INITIAL_ADMIN_PASSWORD</code> (default <code>Admin@12345</code>);</li><li>full name from <code>INITIAL_ADMIN_FULLNAME</code>;</li><li>department <code>ADMIN</code> and request types <code>ir</code>, <code>cpr</code>, <code>sd</code>.</li></ul>
+<p>In production it throws when <code>INITIAL_ADMIN_PASSWORD</code> is not set, which stops the first start. When the default password is used, it prints a warning to change it.</p>
+<h3 id="saveprojectproject" class="fn"><code>saveProject(project)</code></h3>
+<p><code>backend/db.js:143</code> · function · exported</p>
+<p>Trims the name, stamps <code>updatedAt</code> and upserts the row. It keeps the original <code>created_at</code> when the project already exists. <strong>Returns:</strong> the stored data object. <strong>Called by:</strong> the project routes and the serial counter helpers <code>nextCounter</code> and <code>raiseCounter</code> (PDF 54).</p>
+<h3 id="listitemscollection-includearchived-true" class="fn"><code>listItems(collection, { includeArchived = true })</code></h3>
+<p><code>backend/db.js:154</code> · function · exported</p>
+<p>Loads <strong>every</strong> row of a collection, newest first, and parses each JSON blob. Archived records are included unless <code>includeArchived: false</code>. For <code>irs</code> it then adds the derived <code>serialOrderPriority</code> flag and sorts by serial order (see <code>src/utils/serialOrdering.js</code>, PDF 40).</p>
+<div class="codeblock"><div class="caption">backend/db.js:161-166</div><pre><code><span class="tok-k">if</span> (collection !== <span class="tok-s">&quot;irs&quot;</span>) <span class="tok-k">return</span> items;
+<span class="tok-k">const</span> priorities = getSetting(<span class="tok-s">&quot;serial_order_priorities&quot;</span>, {});
+<span class="tok-k">return</span> sortSerialRecords(items.map((item) =&gt; ({
+  ...item,
+  serialOrderPriority: priorities[serialPriorityScopeKey(item)] === item.id,
+})));</code></pre></div>
+<p><code>serialOrderPriority</code> is computed, not stored. Code that saves an item it got from <code>listItems</code> should drop the flag first, as <code>migrateRevisionNumbers</code> does (line 223).</p>
+<p>Almost every API route calls <code>listItems</code>, often more than once. The cost grows with the total number of records.</p>
+<h3 id="finditemcollection-id" class="fn"><code>findItem(collection, id)</code></h3>
+<p><code>backend/db.js:169</code> · function · exported</p>
+<p>Returns one item from the given collection with the same overlay of <code>id</code>, <code>uniqueId</code> and <code>createdAt</code> as <code>listItems</code>, or <code>null</code>. It is not sorted and has no <code>serialOrderPriority</code> flag.</p>
+<h3 id="saveitemcollection-item" class="fn"><code>saveItem(collection, item)</code></h3>
+<p><code>backend/db.js:176</code> · function · exported</p>
+<p>Upserts an item. The id is <code>item.id</code>, or <code>item.uniqueId</code> when <code>id</code> is missing. The whole object becomes the new JSON blob. <code>created_at</code> is taken from <code>item.createdAt</code>, falling back to now. On conflict, only <code>data</code> and <code>updated_at</code> change. The <code>collection</code> column is <strong>not</strong> updated, so saving an existing id under another collection changes the data but leaves the row in its old collection. <strong>Returns:</strong> the stored object.</p>
+<h3 id="withtransactionwork" class="fn"><code>withTransaction(work)</code></h3>
+<p><code>backend/db.js:192</code> · function · exported</p>
+<p>Runs <code>work()</code> inside <code>BEGIN IMMEDIATE ... COMMIT</code>, and <code>ROLLBACK</code> on any thrown error. A module-level <code>transactionDepth</code> makes nested calls run inside the outer transaction, with no savepoints. <strong>Returns:</strong> whatever <code>work</code> returns.</p>
+<p><strong>Called by:</strong></p>
+<ul><li>IR, CPR and TR creation (<code>createWorkItem</code>);</li><li>serial edits and other counter work in <code>server.js</code>;</li><li><code>migrateRevisionNumbers</code>.</li></ul>
+<blockquote class="warning"><p><strong>Warning:</strong> <code>work</code> must be synchronous. An <code>async</code> function would return a promise at once, the transaction would commit before the awaited work ran, and later writes would happen outside it.</p></blockquote>
+<h3 id="migraterevisionnumbers" class="fn"><code>migrateRevisionNumbers()</code></h3>
+<p><code>backend/db.js:212</code> · function · internal · runs at load (line 237)</p>
+<p>A one-time data migration, skipped once the <code>migration_revision_number_v1</code> setting exists. It gives every <code>irs</code> and <code>revs</code> record an integer <code>revision</code>:</p>
+<ul><li>a valid existing value is kept;</li><li>a revision record otherwise takes the number the engineer typed (<code>userRevNumber</code>) when it is a whole number;</li><li>everything else gets 0.</li></ul>
+<p><code>irs</code> records also get <code>latestRevision</code>. All changes and the marker are written in one transaction.</p>
+<p><strong>Inner functions of <code>migrateRevisionNumbers</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>whole(value)</code></td><td>214</td><td>Returns a non-negative safe integer (a number, or a string of up to 9 digits), otherwise <code>null</code>.</td></tr></tbody></table>
+<h4 id="backendauditjs">backend/audit.js</h4>
+<p>The audit log records administrator changes: office settings, Word templates and checklist configuration. The application only appends to it. Its handle is set by <code>configureAudit</code>, and before that both functions do nothing. So unit tests that never open a database can still call code that audits.</p>
+<h3 id="configureauditdb" class="fn"><code>configureAudit(db)</code></h3>
+<p><code>backend/audit.js:6</code> · function · exported · called at <code>server.js:199</code></p>
+<p>Stores the database handle and creates <code>audit_log</code>. It also creates an index on <code>(target_type, target_id, at DESC)</code> for the per-target history queries.</p>
+<h3 id="writeaudit-actor-action-targettype-targetid-summary-details" class="fn"><code>writeAudit({ actor, action, targetType, targetId, summary, details })</code></h3>
+<p><code>backend/audit.js:24</code> · function · exported</p>
+<p>Appends one row with the current time. The actor defaults to <code>system</code>. <code>targetId</code> is turned into a string, and <code>details</code> is stored as JSON. It is a no-op when the log is not configured.</p>
+<p><strong>Called by:</strong></p>
+<ul><li>office settings (<code>office-settings.js</code>);</li><li>Word template create, replace, archive and restore (<code>word-templates.js</code>);</li><li><code>PUT /admin/checklists</code> (<code>server.js:969</code> onwards).</li></ul>
+<h3 id="listaudit-targettype-targetid-limit-100" class="fn"><code>listAudit({ targetType, targetId, limit = 100 })</code></h3>
+<p><code>backend/audit.js:31</code> · function · exported</p>
+<p>Returns the newest entries first. It can filter by target type and id, and clamps the limit to 1 to 500. Each row is mapped to camelCase with <code>details</code> parsed (<code>{}</code> when the JSON is broken). Values are bound as SQL parameters; only the fixed clause text is concatenated.</p>
+<p><strong>Called by:</strong> <code>GET /admin/office-settings</code> (history, 50 entries) and <code>GET /admin/word-templates/:id/history</code>.</p>
+<h4 id="backendnormalize-civil-disciplinejs">backend/normalize-civil-discipline.js</h4>
+<p>A script with no functions: three top-level loops run when it is executed with <code>node backend/normalize-civil-discipline.js</code>. It has no npm script. It rewrites old structural department names to the canonical <code>Civil</code>, and prints a JSON summary <code>{ usersUpdated, itemsUpdated, projectsUpdated }</code>.</p>
+<table><thead><tr><th>Step</th><th>Lines</th><th>What it changes</th></tr></thead><tbody><tr><td>Users</td><td>8–14</td><td><code>users.department</code> set to <code>canonicalDepartment(department)</code> when it differs (this also upper-cases other departments)</td></tr><tr><td>Items</td><td>16–24</td><td><code>data.department</code> in every item, in every collection</td></tr><tr><td>Projects</td><td>26–43</td><td>Merges the counters <code>ST</code> into <code>Civil</code> and <code>SD_ST</code> into <code>SD_Civil</code>, keeping the higher number, then deletes the old keys</td></tr></tbody></table>
+<p>It runs without a transaction, and <code>JSON.parse</code> on a broken row would stop it half-way. It does not touch the <code>TR_ST</code> counter key or the department keys inside the description catalogs in <code>settings</code>. Importing <code>db.js</code> also runs <code>ensureInitialAdmin</code> and the revision migration. Take a copy of the database file before running it.</p>
+<h4 id="backendimport-legacy-project-datajs">backend/import-legacy-project-data.js</h4>
+<p>Imports <strong>projects, location rules and description catalogs</strong> from the previous Firestore-based application. Records (<code>requests</code>, <code>shopdrawings</code>) are read only to discover project names. No IR or SD documents are imported.</p>
+<div class="codeblock"><pre><code>npm run migrate:legacy-projects -- --service-account &lt;key.json&gt; [--dry-run]
+npm run migrate:legacy-projects -- --source-json &lt;export.json&gt; [--dry-run]</code></pre></div>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>argument(name)</code></td><td>8</td><td>The value after a command-line flag, or <code>&quot;&quot;</code>.</td></tr><tr><td><code>base64url(value)</code></td><td>13</td><td>Base64url encoding for the JWT parts.</td></tr><tr><td><code>firestoreValue(value)</code></td><td>41</td><td>Converts one Firestore REST typed value (<code>stringValue</code>, <code>integerValue</code>, <code>mapValue</code>, <code>arrayValue</code> and so on) into plain JSON, recursively.</td></tr><tr><td><code>documentValue(document)</code></td><td>53</td><td><code>{ id, data }</code> from a Firestore document (the id is the last segment of <code>name</code>).</td></tr><tr><td><code>cleanName(value)</code></td><td>74</td><td>Trimmed text, at most 100 characters.</td></tr><tr><td><code>uniqueText(values)</code></td><td>78</td><td>Trimmed, non-empty, de-duplicated strings from an array.</td></tr><tr><td><code>cleanRules(rules)</code></td><td>82</td><td>Normalises location rules to <code>{ pattern, type, floors? }</code>. The type defaults to <code>IR</code>. Rules without a pattern and exact duplicates are dropped.</td></tr><tr><td><code>mergeCatalog(existing, imported)</code></td><td>97</td><td>A union of the <code>base</code>, <code>floors</code>, <code>levels</code>, <code>elements</code> and <code>grades</code> lists. Existing values come first.</td></tr><tr><td><code>maxCounters(existing, imported)</code></td><td>106</td><td>Per counter key, the higher of the two numbers. Serial counters never go backwards.</td></tr></tbody></table>
+<h3 id="accesstokenaccount" class="fn"><code>accessToken(account)</code></h3>
+<p><code>backend/import-legacy-project-data.js:17</code> · async function · calls <code>https://oauth2.googleapis.com/token</code></p>
+<p>Creates a service-account JWT by hand: an RS256 header and the <code>datastore</code> scope, valid for one hour, signed with <code>crypto.createSign</code>. It then exchanges the JWT for an OAuth access token. This avoids depending on the Google SDK. Throws with Google's error description on failure.</p>
+<h3 id="fetchcollectionprojectid-token-collection" class="fn"><code>fetchCollection(projectId, token, collection)</code></h3>
+<p><code>backend/import-legacy-project-data.js:58</code> · async function · calls the Firestore REST API</p>
+<p>Pages through one collection, 300 documents at a time, following <code>nextPageToken</code>. <strong>Returns:</strong> <code>[{ id, data }]</code>. Throws on any HTTP error.</p>
+<h3 id="main" class="fn"><code>main()</code></h3>
+<p><code>backend/import-legacy-project-data.js:111</code> · async function · entry point</p>
+<ol><li>Prints usage on <code>--help</code>. Requires exactly one of <code>--service-account</code> or <code>--source-json</code>.</li><li>Loads the six source collections, from the JSON export or live from Firestore.</li><li><strong>Projects.</strong> Each project is merged into the existing ones: a description is added only when there is none yet, and counters are combined with <code>maxCounters</code>. A project named only by a location rule, request or shop drawing is created empty.</li><li><strong>Location rules.</strong> Merged per project with <code>cleanRules</code>.</li><li><strong>Catalogs.</strong> <code>general_descriptions</code> and <code>general_descriptions_cpr</code> are merged per department with <code>mergeCatalog</code>.</li><li>Unless <code>--dry-run</code> is given, everything is written in one <code>BEGIN IMMEDIATE</code> transaction.</li><li>Prints a JSON summary of added, merged and unchanged counts.</li></ol>
+<p>The script's last lines (204–207) print a clear failure message, set exit code 1 on error, and always close the database. It can be run again safely: merges are unions and counters only rise.</p>
+<h2 id="notes-and-gotchas">Notes and gotchas</h2>
+<ul><li><strong>One file per office.</strong> Never point two instances at the same <code>DATABASE_FILE</code>. WAL mode plus <code>BEGIN IMMEDIATE</code> keep a second process on the same file <em>consistent</em>, but the offices' data would mix.</li><li><strong>Do not commit the database.</strong> <code>backend/data/</code> is git-ignored.</li><li><strong>Everything is synchronous.</strong> <code>node:sqlite</code> blocks the event loop for each query. This is fine at office scale, but large <code>listItems</code> scans happen on almost every request.</li><li><strong>No indexes on JSON fields.</strong> Lookups by project, serial number or parent are done in JavaScript after loading a whole collection.</li><li><strong>Deletion is real deletion.</strong> <code>deleteItem</code> removes the row. The workflow normally archives (<code>isArchived: true</code>) instead.</li><li><strong>Timestamps</strong> are ISO 8601 UTC strings everywhere, so string comparison is time comparison.</li></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          pre.replaceWith(holder.firstElementChild || holder);
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "52-backend-database:1796489808045", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>

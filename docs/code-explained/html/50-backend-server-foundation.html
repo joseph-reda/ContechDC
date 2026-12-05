@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Server Foundation: HTTP Layer, Instances and Feature Flags</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-backend">
+  <p class="eyebrow">Backend</p>
+  <h1>Server Foundation: HTTP Layer, Instances and Feature Flags</h1>
+  <p class="summary">How the Node backend starts, routes requests without Express, loads one office's environment file, and exposes per-office values and feature flags.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 6 files</span></div>
+</header>
+<main>
+<h2 id="at-a-glance">At a glance</h2>
+<table><thead><tr><th>Responsibility</th><th>Main file(s)</th><th>Lines</th><th>Depends on</th><th>Used by</th></tr></thead><tbody><tr><td>Router, request/response helpers, body parsing, cookies, CORS, static files</td><td><code>backend/http-app.js</code></td><td>318</td><td><code>node:http</code>, <code>node:fs</code>, <code>node:path</code></td><td><code>backend/server.js</code></td></tr><tr><td>Load the instance's <code>.env</code> / <code>ENV_FILE</code> once</td><td><code>backend/env.js</code></td><td>46</td><td><code>node:fs</code></td><td><code>instance.js</code>, <code>features.js</code></td></tr><tr><td>Run API and Vite together in development</td><td><code>backend/dev.js</code></td><td>34</td><td><code>node:child_process</code></td><td><code>npm run dev:all</code></td></tr><tr><td>Per-office values and data folders</td><td><code>backend/instance.js</code></td><td>259</td><td><code>env.js</code>, <code>src/utils/documentNumber.js</code></td><td>almost every backend module</td></tr><tr><td>Feature flags (<code>FEATURE_*</code>)</td><td><code>backend/features.js</code></td><td>90</td><td><code>env.js</code></td><td><code>server.js</code>, <code>office-settings.js</code>, <code>word.js</code></td></tr><tr><td>Imports, department helpers, middleware set-up, dates</td><td><code>backend/server.js</code></td><td>1–144, 215–226</td><td>all of the above, <code>db.js</code></td><td>the whole API</td></tr><tr><td>Public config endpoints, system info, start-up</td><td><code>backend/server.js</code></td><td>742–781, 2380–2444</td><td><code>office-settings.js</code>, <code>features.js</code></td><td>the frontend (<code>InstanceConfigProvider</code>), Admin panel</td></tr></tbody></table>
+<p><code>backend/server.js</code> is about 2,400 lines and is split over several PDFs. This one covers only the ranges listed above. Authentication is in <em>51 Authentication, Sessions and Users</em>, the database in <em>52 Database</em>, and the business routes in sections 53 to 57.</p>
+<h2 id="responsibilities">Responsibilities</h2>
+<p>This module owns the plumbing every request goes through:</p>
+<ul><li><strong>A tiny web framework.</strong> The project does not use Express. <code>backend/http-app.js</code> gives an Express-like API (<code>app.use</code>, <code>api.get</code>, <code>res.json</code>, <code>res.cookie</code>, <code>req.params</code>) in about 300 lines. The API looks familiar, but it is not Express. Behaviour differs in small ways, listed in the notes.</li><li><strong>Instance configuration.</strong> One code base runs as several office instances. <code>env.js</code> loads the right environment file. <code>instance.js</code> validates the per-office values (name, document prefix, session cookie name, data folders). <code>features.js</code> does the same for feature flags.</li><li><strong>Start-up order.</strong> Configuration is validated before the database opens. Then the database, audit log, office settings and template registry are configured, the middleware is mounted, the API router is mounted under <code>/api</code>, the built frontend is served, and finally the server listens.</li><li><strong>Public configuration.</strong> <code>GET /api/config</code> gives the frontend everything it needs to brand itself and switch features, without secrets.</li></ul>
+<p>It does <strong>not</strong> own login, users, documents, templates or reports.</p>
+<h2 id="diagrams">Diagrams</h2>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+envjs[&quot;env.js&lt;br/&gt;load .env or ENV_FILE&quot;] --&gt; instjs[&quot;instance.js&lt;br/&gt;validate office values&quot;]
+instjs --&gt; featjs[&quot;features.js&lt;br/&gt;validate FEATURE_* flags&quot;]
+featjs --&gt; dbjs[&quot;db.js&lt;br/&gt;open SQLite, create tables,&lt;br/&gt;seed admin, migrate&quot;]
+dbjs --&gt; cat[&quot;ensureDefaultDescriptionCatalogs&quot;]
+cat --&gt; conf[&quot;configureAudit, configureOfficeSettings,&lt;br/&gt;configureTemplateRegistry&quot;]
+conf --&gt; mw[&quot;app.use: CORS, JSON body, cookies&quot;]
+mw --&gt; routes[&quot;api routes, then app.use('/api', api)&quot;]
+routes --&gt; spa[&quot;dist/ static files + index.html fallback&quot;]
+spa --&gt; errs[&quot;404 handler, error handler&quot;]
+errs --&gt; listen{&quot;run directly?&quot;}
+listen -- &quot;yes&quot; --&gt; port[&quot;app.listen(PORT, HOST)&quot;]
+listen -- &quot;no, imported by tests&quot; --&gt; exported[&quot;export app only&quot;]</pre><figcaption>Start-up order when node backend/server.js runs</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+participant B as Browser
+participant N as node:http server
+participant R as app router
+participant M as middleware layers
+participant A as api router
+participant H as route handler
+B-&gt;&gt;N: GET /api/config
+N-&gt;&gt;N: prepareRequest and prepareResponse
+N-&gt;&gt;R: router.handle(req, res, done)
+R-&gt;&gt;M: corsMiddleware, jsonMiddleware, cookieParser
+M-&gt;&gt;R: next()
+R-&gt;&gt;A: path starts with /api, strip prefix
+A-&gt;&gt;H: regex matches /config
+H--&gt;&gt;B: res.json(publicInstanceConfig())
+Note over R,H: no match anywhere gives 404 JSON, a thrown error gives the error handler</pre><figcaption>How one request travels through http-app.js</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">flowchart LR
+envfile[&quot;.env or ENV_FILE&quot;] --&gt; envInst[&quot;environmentInstance&lt;br/&gt;(loadInstanceConfig)&quot;]
+envfile --&gt; envFlags[&quot;environmentFlags&lt;br/&gt;(parseFeatureFlags)&quot;]
+settings[&quot;settings table&lt;br/&gt;(Admin, Settings)&quot;] --&gt; idOverride[&quot;setIdentityOverride&quot;]
+settings --&gt; flagOverride[&quot;setFeatureOverrides&quot;]
+envInst --&gt; active[&quot;instanceConfig()&quot;]
+idOverride --&gt; active
+envFlags --&gt; flags[&quot;featureFlags()&quot;]
+flagOverride --&gt; flags
+active --&gt; cfg[&quot;GET /api/config&quot;]
+flags --&gt; cfg</pre><figcaption>Where each office value comes from</figcaption></figure>
+<h2 id="endpoints">Endpoints</h2>
+<table><thead><tr><th>Method</th><th>Path</th><th>Roles allowed</th><th>What it does</th><th>Main validation / errors</th></tr></thead><tbody><tr><td>GET</td><td><code>/api/health</code> (<code>/health</code> in the router)</td><td>public</td><td>Liveness check: status, database type, number of users, server time.</td><td>none</td></tr><tr><td>GET</td><td><code>/api/config</code> (<code>/config</code>)</td><td>public</td><td>Returns <code>publicInstanceConfig()</code>: office name, prefixes, storage namespace, logo URL, feature flags, enabled document types. Sent with <code>Cache-Control: no-store</code>.</td><td>none</td></tr><tr><td>GET</td><td><code>/api/config/logo</code> (<code>/config/logo</code>)</td><td>public</td><td>Returns the office logo bytes stored in the database.</td><td>404 when the office uses the built-in logo</td></tr><tr><td>GET</td><td><code>/api/admin/system-info</code> (<code>/admin/system-info</code>)</td><td>admin</td><td>Version, database path, environment, uptime, record counts per collection, and the full instance and folder configuration.</td><td>401 without a session, 403 for non-admins</td></tr></tbody></table>
+<p>Paths are registered on the <code>api</code> router without the <code>/api</code> prefix; <code>app.use(&quot;/api&quot;, api)</code> at <code>server.js:2412</code> adds it.</p>
+<h2 id="how-it-works">How it works</h2>
+<ol><li><strong>Environment.</strong> <code>server.js:8</code> imports <code>./instance.js</code> first, and <code>instance.js</code> imports <code>./env.js</code>. <code>env.js</code> runs <code>loadEnvironmentFile()</code> at import time. It reads <code>ENV_FILE</code> (or <code>.env</code>) and copies every key that is not already set into <code>process.env</code>. Real environment variables always win. A named <code>ENV_FILE</code> that does not exist stops the start, so an office can never run on another office's defaults by mistake.</li><li><strong>Validation.</strong> <code>instance.js</code> calls <code>loadInstanceConfig()</code> at import time. <code>features.js</code> calls <code>parseFeatureFlags()</code> at import time. An invalid value (a bad <code>DOC_PREFIX</code>, <code>FEATURE_CHECKLIST=yes</code>, a missing folder with <code>STRICT_INSTANCE_PATHS=true</code>) throws, and the process exits before the database is touched.</li><li><strong>Database and registries.</strong> Importing <code>db.js</code> opens SQLite (see PDF 52). Lines 194–204 then seed default description catalogs, set up the audit log, copy office settings from the environment on the first start (<code>configureOfficeSettings</code>), and register Word templates.</li><li><strong>Middleware.</strong> <code>server.js:206–213</code> creates the app and mounts CORS (origins from <code>CORS_ORIGIN</code>, default <code>http://localhost:5173,http://127.0.0.1:5173</code>), the JSON body parser and the cookie parser, in that order.</li><li><strong>Routes.</strong> Every API route is registered on <code>api</code>. Public routes come first. <code>api.use(requireAuth)</code> at line 801 protects every route after it (see PDF 51).</li><li><strong>Frontend.</strong> When <code>dist/</code> exists (after <code>npm run build</code>), <code>staticMiddleware</code> serves the files. Any other <code>GET</code> outside <code>/api</code> gets <code>index.html</code> with <code>Cache-Control: no-store</code>, so React Router can handle deep links and Back after logout cannot show a cached page.</li><li><strong>Errors.</strong> Unmatched requests get <code>404 {&quot;error&quot;:&quot;Route not found&quot;}</code>. Errors passed to <code>next(error)</code> reach the last handler. It logs the error and answers with <code>error.statusCode</code> or 500. In production, messages of 5xx errors are hidden.</li><li><strong>Listening.</strong> <code>app.listen</code> runs only when <code>server.js</code> is the main module. Tests import <code>app</code> and call it without opening a port.</li></ol>
+<h2 id="functions-reference" class="page-break">Functions reference</h2>
+<h4 id="backendhttp-appjs">backend/http-app.js</h4>
+<p>The router keeps an ordered list of <strong>layers</strong>. A layer is one of three kinds:</p>
+<ul><li><code>route</code>: a method, a compiled path and handlers;</li><li><code>middleware</code>: a path prefix and one function, which is an error handler when it takes four arguments;</li><li><code>router</code>: a nested router mounted on a prefix.</li></ul>
+<p><code>dispatch</code> walks the list in order, like Express does.</p>
+<h3 id="compilerouteroutepath" class="fn"><code>compileRoute(routePath)</code></h3>
+<p><code>backend/http-app.js:21</code> · function · internal</p>
+<p>Turns a route path such as <code>/users/:username</code> into a regular expression and a list of parameter names. A <code>:name</code> segment becomes <code>([^/]+)</code>. Every other segment is regex-escaped. The final regex is anchored and allows one optional trailing slash.</p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>routePath</code></td><td>string</td><td>Express-style path, e.g. <code>/dc/documents/:id/word</code></td></tr></tbody></table>
+<p><strong>Returns:</strong> <code>{ regex, names }</code>. <strong>Called by:</strong> <code>addRoute</code>.</p>
+<h3 id="preparerequestreq" class="fn"><code>prepareRequest(req)</code></h3>
+<p><code>backend/http-app.js:33</code> · function · internal</p>
+<p>Adds Express-like fields to the raw Node request:</p>
+<ul><li><code>req.path</code>, the URL-decoded pathname;</li><li><code>req.query</code>, the query string as a plain object (the last value wins for repeated keys);</li><li><code>req.params = {}</code>;</li><li><code>req.get(name)</code>, which reads a header without caring about case.</li></ul>
+<p><strong>Called by:</strong> the request listener in <code>listen</code>.</p>
+<blockquote class="danger"><p><strong>Danger:</strong> <code>decodeURIComponent</code> throws a <code>URIError</code> on a malformed URL such as <code>/%E0</code>. The call runs outside any <code>try</code>, so the exception is uncaught and the whole server process exits. This was reproduced against <code>http-app.js</code>. See the improvement notes.</p></blockquote>
+<h3 id="prepareresponseres" class="fn"><code>prepareResponse(res)</code></h3>
+<p><code>backend/http-app.js:41</code> · function · internal</p>
+<p>Attaches helper methods to the Node response. Every helper returns <code>res</code>, so calls can be chained (<code>res.status(404).json(...)</code>).</p>
+<p><strong>Inner functions of <code>prepareResponse</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>res.status(code)</code></td><td>42</td><td>Sets <code>statusCode</code>.</td></tr><tr><td><code>res.set(headers)</code></td><td>43</td><td>Sets several headers from an object.</td></tr><tr><td><code>res.json(value)</code></td><td>44</td><td>Serialises to JSON and sets <code>Content-Type</code> and <code>Content-Length</code>. Does nothing if the response has already ended.</td></tr><tr><td><code>res.send(value)</code></td><td>52</td><td>Sends a Buffer or a string. The default content type is <code>text/plain</code>.</td></tr><tr><td><code>res.cookie(name, value, options)</code></td><td>60</td><td>Builds a <code>Set-Cookie</code> header with <code>Path</code>, <code>HttpOnly</code>, <code>SameSite</code>, <code>Secure</code> and <code>Expires</code>, and appends it to any cookies already set. The value is URL-encoded.</td></tr><tr><td><code>res.clearCookie(name, options)</code></td><td>71</td><td>Sets the cookie empty with an expiry date in 1970.</td></tr><tr><td><code>res.sendFile(filename)</code></td><td>72</td><td>Reads the whole file synchronously and sends it with a MIME type from the <code>mimeTypes</code> table (line 5). Answers 404 JSON when the file cannot be read.</td></tr></tbody></table>
+<h3 id="createrouter-exported-as-createapp-and-router" class="fn"><code>createRouter()</code> (exported as <code>createApp</code> and <code>Router</code>)</h3>
+<p><code>backend/http-app.js:83</code> · function · exported (line 181–182)</p>
+<p>Creates a router object. The same function makes the top-level <code>app</code> and the <code>api</code> sub-router.</p>
+<table><thead><tr><th>Method</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>disable()</code></td><td>86</td><td>No-op, kept so <code>app.disable(&quot;x-powered-by&quot;)</code> from the Express days still works. No <code>X-Powered-By</code> header is ever sent.</td></tr><tr><td><code>use(path?, handler)</code></td><td>87</td><td>Adds a middleware layer, or a nested router when the handler has a <code>handle</code> method. A four-argument function becomes an error handler.</td></tr><tr><td><code>get</code> / <code>post</code> / <code>put</code> / <code>delete</code></td><td>97–100</td><td>Add a route layer through <code>addRoute</code>. Several handlers may be given (guards first).</td></tr><tr><td><code>listen(port, host, callback)</code></td><td>101</td><td>Creates the <code>node:http</code> server. Each request is prepared, then handled. The final <code>done</code> answers 500 with the error message or 404 <code>Route not found</code>.</td></tr><tr><td><code>handle(req, res, done)</code></td><td>113</td><td>Runs the layer list through <code>dispatch</code>.</td></tr></tbody></table>
+<p><strong>Inner functions of <code>createRouter</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>dispatch(error)</code></td><td>115</td><td>Takes the next layer. A route layer runs when there is no error, the method matches and the regex matches. It then decodes the captured params and calls <code>runHandlers</code>. A router layer strips its prefix from <code>req.path</code> and restores it afterwards. A middleware layer runs when its prefix matches and its kind (normal or error) fits the current state. Thrown errors and rejected promises are passed on as errors.</td></tr><tr><td><code>addRoute(method, routePath, handlers)</code></td><td>157</td><td>Compiles the path and pushes a route layer.</td></tr></tbody></table>
+<div class="codeblock"><div class="caption">backend/http-app.js:121-126</div><pre><code><span class="tok-k">if</span> (layer.type === <span class="tok-s">&quot;route&quot;</span>) {
+  <span class="tok-k">if</span> (error || req.method !== layer.method) <span class="tok-k">return</span> dispatch(error);
+  <span class="tok-k">const</span> match = layer.regex.exec(requestPath);
+  <span class="tok-k">if</span> (!match) <span class="tok-k">return</span> dispatch();
+  req.params = Object.fromEntries(layer.names.map((name, position) =&gt; [name, decodeURIComponent(match[position + <span class="tok-n">1</span>])]));
+  <span class="tok-k">return</span> runHandlers(layer.handlers, req, res, dispatch);
+}</code></pre></div>
+<p>Notice two things:</p>
+<ul><li>A path that matches but has the wrong method falls through to 404. There is no 405 response.</li><li><code>requestPath</code> was already decoded by <code>prepareRequest</code>, so params are decoded a second time. <code>/users/%2541</code> gives the param <code>A</code>, and <code>/users/%25</code> throws (the client gets a 500).</li></ul>
+<h3 id="runhandlershandlers-req-res-done" class="fn"><code>runHandlers(handlers, req, res, done)</code></h3>
+<p><code>backend/http-app.js:165</code> · function · internal</p>
+<p>Runs a route's handlers one after another. Each handler gets a <code>next</code> that moves to the following handler. <code>next(error)</code> jumps to <code>done(error)</code>. Synchronous throws and rejected promises from <code>async</code> handlers are forwarded to <code>done</code>. When the last handler calls <code>next()</code>, nothing more happens: a route that calls <code>next()</code> without answering leaves the request hanging. This differs from Express, which would continue to the next matching route.</p>
+<p><strong>Inner functions of <code>runHandlers</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>next(error)</code></td><td>167</td><td>Calls the next handler, or <code>done(error)</code> on error.</td></tr></tbody></table>
+<h3 id="body-parsing-helpers">Body-parsing helpers</h3>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>requestContentType(req)</code></td><td>199</td><td>The media type of <code>Content-Type</code>, lower-case, without parameters.</td></tr><tr><td><code>sizeLabel(bytes)</code></td><td>203</td><td><code>&quot;5 MB&quot;</code> for whole megabytes, otherwise <code>&quot;512 KB&quot;</code>. Used in the 413 message.</td></tr></tbody></table>
+<h3 id="rawbodymiddleware-limit-error-code" class="fn"><code>rawBodyMiddleware({ limit, error, code })</code></h3>
+<p><code>backend/http-app.js:215</code> · function · exported</p>
+<p>Builds a middleware that reads a binary upload into <code>req.rawBody</code>. Only <code>application/octet-stream</code> and the <code>.docx</code> MIME type count as raw (<code>RAW_CONTENT_TYPES</code>, line 189). Other content types pass through untouched.</p>
+<p>The global JSON parser never reads these bodies. Each upload route mounts this middleware <strong>after</strong> its permission check. So an anonymous client cannot make the server buffer a large file.</p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>limit</code></td><td>number</td><td>Maximum bytes. Must be positive, or the factory throws.</td></tr><tr><td><code>error</code></td><td>string</td><td>Optional message for the 413 response.</td></tr><tr><td><code>code</code></td><td>string</td><td>Error code in the 413 body, default <code>UPLOAD_TOO_LARGE</code>.</td></tr></tbody></table>
+<p><strong>Returns:</strong> a middleware.</p>
+<p><strong>Side effects:</strong> answers <code>413 { error, code }</code> as soon as the body is known to be too large. It knows this from <code>Content-Length</code>, or while streaming. It then keeps reading and dropping up to 16 MB (<code>RAW_DRAIN_BYTES</code>), so the browser can read the 413 answer. Past that, it destroys the socket.</p>
+<p><strong>Used by:</strong> the office-logo upload (<code>server.js:1028</code>) and the Word-template uploads (<code>server.js:1091</code>).</p>
+<p><strong>Inner functions of <code>rawBodyMiddleware</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>refuse</code></td><td>223</td><td>Stops collecting, drains the rest of the body (up to the drain cap) and sends 413.</td></tr><tr><td><code>onData</code></td><td>235</td><td>Adds the chunk size. Refuses past <code>limit</code>, otherwise keeps the chunk.</td></tr><tr><td><code>onEnd</code></td><td>240</td><td>Joins the chunks into <code>req.rawBody</code> and calls <code>next()</code>.</td></tr></tbody></table>
+<h3 id="jsonmiddleware-limit" class="fn"><code>jsonMiddleware({ limit })</code></h3>
+<p><code>backend/http-app.js:253</code> · function · exported</p>
+<p>Parses JSON bodies for <code>POST</code>, <code>PUT</code>, <code>PATCH</code> and <code>DELETE</code>, with a default limit of 2 MB. Other methods, and raw upload content types, get <code>req.body = {}</code>. An empty body becomes <code>{}</code>. Invalid JSON gets <code>400 Invalid JSON body</code>.</p>
+<p>The parser does not check <code>Content-Type</code>, so a <code>text/plain</code> body is parsed as JSON too. A body over the limit destroys the request with an error, which reaches the error handler as a 500, not a 413.</p>
+<h3 id="cookieparserreq-res-next" class="fn"><code>cookieParser(req, res, next)</code></h3>
+<p><code>backend/http-app.js:278</code> · function · exported</p>
+<p>Splits the <code>Cookie</code> header into <code>req.cookies</code>. Values are URL-decoded. A malformed percent sequence in <strong>any</strong> cookie throws, and that request fails with 500. Since cookies ignore the port, another app on the same host could set such a cookie.</p>
+<h3 id="corsmiddlewareorigins" class="fn"><code>corsMiddleware(origins)</code></h3>
+<p><code>backend/http-app.js:288</code> · function · exported</p>
+<p>For a request whose <code>Origin</code> is in the allow-list, it echoes the origin, allows credentials and sends <code>Vary: Origin</code>. It also exposes the <code>X-Contech-Template</code> and <code>Content-Disposition</code> headers, so the frontend can read which template a Word download used.</p>
+<p>Every <code>OPTIONS</code> request is answered <code>204</code> with the allowed headers and methods. That includes requests from origins that are not allowed, but a browser still blocks those, because no <code>Access-Control-Allow-Origin</code> is sent.</p>
+<h3 id="staticmiddlewaredirectory" class="fn"><code>staticMiddleware(directory)</code></h3>
+<p><code>backend/http-app.js:309</code> · function · exported</p>
+<p>Serves files from <code>directory</code> for <code>GET</code> requests. The path is resolved with <code>path.resolve</code>, and anything that does not stay inside <code>root + path.sep</code> is skipped. This blocks <code>..</code> traversal. Missing files and folders fall through to the next layer, which is the SPA fallback in <code>server.js</code>. Files are read synchronously and whole.</p>
+<h4 id="backendenvjs">backend/env.js</h4>
+<table><thead><tr><th>Function / export</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>projectDirectory</code></td><td>14</td><td>The repository root (one level above <code>backend/</code>).</td></tr><tr><td><code>resolveProjectPath(value)</code></td><td>16</td><td>Absolute paths are kept as given. Relative paths are resolved from the repository root, not from the current working directory.</td></tr><tr><td><code>parseEnvironmentFile(filename)</code></td><td>20</td><td>Minimal <code>.env</code> parser. Skips blank lines and <code>#</code> comments. Splits on the first <code>=</code>. Trims, and strips one pair of matching quotes. No <code>export</code> prefix, inline comments, escapes or multi-line values.</td></tr><tr><td><code>loadEnvironmentFile()</code></td><td>33</td><td>Chooses <code>ENV_FILE</code> or <code>.env</code>. Throws if a named file is missing. Returns <code>null</code> if <code>.env</code> is missing. Copies only the keys not already in <code>process.env</code>.</td></tr><tr><td><code>environmentFile</code></td><td>46</td><td>The loaded file's path (or <code>null</code>). Evaluating this export is what loads the file, once per process.</td></tr></tbody></table>
+<h4 id="backenddevjs">backend/dev.js</h4>
+<p><code>npm run dev:all</code> runs this script. It spawns two children with inherited output:</p>
+<ul><li><code>node --watch backend/server.js</code>, which restarts the API when a backend file changes;</li><li>Vite, through <code>node_modules/vite/bin/vite.js</code>.</li></ul>
+<p>It also sets <code>CHOKIDAR_USEPOLLING=1</code>, because SMB shares on Windows do not report file changes reliably.</p>
+<h3 id="stopexitcode" class="fn"><code>stop(exitCode)</code></h3>
+<p><code>backend/dev.js:14</code> · function · internal</p>
+<p>Stops both children once: a <code>stopping</code> flag guards against running twice. It sends <code>SIGTERM</code> to every child still alive, then exits the parent 100 ms later. It is called when either child exits (with that child's code), when a child fails to spawn (code 1), or on <code>SIGINT</code>/<code>SIGTERM</code> (code 0). So when one server dies, the other is stopped too.</p>
+<h4 id="backendinstancejs">backend/instance.js</h4>
+<p>Everything that differs between two offices is a <strong>value</strong> here. Code must never test for an instance name. The defaults (<code>INSTANCE_DEFAULTS</code>, line 16) equal the original Badya deployment:</p>
+<ul><li>name <code>Badya</code>;</li><li>the document prefix from <code>DEFAULT_COVER_PREFIX</code>;</li><li>cookie <code>contech_session</code>;</li><li>database <code>backend/data/contech.sqlite</code>.</li></ul>
+<p>So an office with no new variables behaves exactly as before.</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>configError(message)</code></td><td>31</td><td>An <code>Error</code> prefixed with <code>Instance configuration:</code>.</td></tr><tr><td><code>text(env, name)</code></td><td>35</td><td><code>env[name]</code> as a trimmed string (<code>&quot;&quot;</code> when unset).</td></tr><tr><td><code>parseBoolean(env, name, fallback)</code></td><td>39</td><td><code>true</code>/<code>false</code> (any case). Empty gives <code>fallback</code>. Anything else throws.</td></tr><tr><td><code>parsePrefix(raw, name)</code></td><td>50</td><td>Upper-cases the value and checks it against <code>DOC_PREFIX_PATTERN</code> (letters and digits in parts joined by single dashes) and the 40-character limit. Throws otherwise.</td></tr><tr><td><code>deriveSdReferencePrefix(docPrefix)</code></td><td>62</td><td>Puts <code>SD</code> after the first part: <code>BADYA-CON</code> gives <code>BADYA-SD-CON</code>, and <code>X</code> gives <code>X-SD</code>. Exported.</td></tr><tr><td><code>instanceConfig()</code></td><td>139</td><td>The active, frozen configuration: environment values merged with the identity saved from Admin, Settings. Exported.</td></tr><tr><td><code>environmentInstanceConfig()</code></td><td>144</td><td>The values from the environment file only. <code>office-settings.js</code> copies them into the database on the first start.</td></tr><tr><td><code>reloadInstanceConfig(env)</code></td><td>187</td><td>Re-reads the environment values. For tests.</td></tr><tr><td><code>configuredDirectory(name)</code></td><td>206</td><td>A folder variable resolved against the project, or <code>&quot;&quot;</code>. Read at call time, so tests can change it.</td></tr><tr><td><code>databaseFile()</code></td><td>211</td><td><code>DATABASE_FILE</code>, or the default database path. Called once by <code>db.js</code>.</td></tr><tr><td><code>templateStorageDirectory()</code></td><td>236</td><td><code>&lt;WORD_TEMPLATE_DIR or repo Files&gt;/managed-templates</code>, where templates uploaded from the Admin page are stored.</td></tr><tr><td><code>checklistTemplateDirectory()</code></td><td>242</td><td><code>CHECKLIST_TEMPLATE_DIR</code>, else <code>CheachList</code> inside the instance folder (strict) or the repository <code>Files</code> folder.</td></tr></tbody></table>
+<h3 id="loadinstanceconfigenv-processenv" class="fn"><code>loadInstanceConfig(env = process.env)</code></h3>
+<p><code>backend/instance.js:68</code> · function · exported</p>
+<p>Reads and validates every office value. It throws a clear <code>Instance configuration:</code> error on the first invalid one.</p>
+<table><thead><tr><th>Variable</th><th>Rule</th></tr></thead><tbody><tr><td><code>INSTANCE_NAME</code></td><td>At most 40 characters, no control characters. Default <code>Badya</code>.</td></tr><tr><td><code>DOC_PREFIX</code></td><td><code>parsePrefix</code>. Default <code>DEFAULT_COVER_PREFIX</code>.</td></tr><tr><td><code>SD_REF_PREFIX</code></td><td><code>parsePrefix</code> when set, otherwise <code>deriveSdReferencePrefix(docPrefix)</code>.</td></tr><tr><td><code>SESSION_COOKIE_NAME</code></td><td>1–64 letters, digits, <code>-</code> or <code>_</code>. Default <code>contech_session</code>.</td></tr><tr><td><code>BRAND_LOGO_PATH</code></td><td>Resolved against the project. Only the extension is checked here (<code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.svg</code>, <code>.webp</code>). The file is read only on the first start.</td></tr><tr><td><code>STRICT_INSTANCE_PATHS</code></td><td>When <code>true</code>: <code>DATABASE_FILE</code>, <code>WORD_TEMPLATE_DIR</code> and <code>EXCEL_FILES_DIR</code> are required, and the template folder must exist.</td></tr></tbody></table>
+<p><strong>Returns:</strong> a frozen object <code>{ instanceName, docPrefix, sdReferencePrefix, sessionCookieName, brandLogoPath, strictPaths, environmentFile }</code>. It runs at module load (line 126), so a bad value stops the start.</p>
+<h3 id="recompute-instance" class="fn"><code>recompute()</code> (instance)</h3>
+<p><code>backend/instance.js:132</code> · function · internal</p>
+<p>Builds <code>activeInstance</code> by merging the environment values with <code>identityOverride</code>. It then calls <code>setCoverPrefix(docPrefix)</code> in <code>src/utils/documentNumber.js</code>, so the shared <code>coverName</code> builder uses the current prefix on both the frontend and the backend.</p>
+<h3 id="setidentityoverrideidentity" class="fn"><code>setIdentityOverride(identity)</code></h3>
+<p><code>backend/instance.js:152</code> · function · exported · used by <code>office-settings.js</code></p>
+<p>Applies the identity saved in the database: <code>{ instanceName, docPrefix, sdReferencePrefix, previousSdReferencePrefixes }</code>.</p>
+<ul><li>Prefixes are upper-cased.</li><li>An empty drawing prefix is derived from the document prefix.</li><li>Passing <code>null</code> clears the override and the prefix history.</li></ul>
+<p><strong>Returns:</strong> the new active configuration.</p>
+<h3 id="knownsdreferenceprefixes" class="fn"><code>knownSdReferencePrefixes()</code></h3>
+<p><code>backend/instance.js:176</code> · function · exported · used by <code>word.js:70</code></p>
+<p>Lists every drawing-reference prefix this office has used, without duplicates and longest first:</p>
+<ul><li>the current prefix;</li><li>the earlier prefixes saved by office settings;</li><li>the environment file's prefix;</li><li>the original default.</li></ul>
+<p>The Word export uses it to replace an old prefix on a stored reference, instead of putting the new prefix in front of the old one. Longest first, so <code>BADYA-SD-CON</code> is matched before <code>BADYA-SD</code>.</p>
+<h3 id="brandlogo" class="fn"><code>brandLogo()</code></h3>
+<p><code>backend/instance.js:193</code> · function · exported · used by <code>office-settings.js:166</code></p>
+<p>Returns <code>{ filename, contentType }</code> for <code>BRAND_LOGO_PATH</code>, or <code>null</code> when it is not set. Throws if the file is missing. Only the first start's copy into the database calls it.</p>
+<h3 id="wordtemplatedirectories-and-exceldirectories" class="fn"><code>wordTemplateDirectories()</code> and <code>excelDirectories()</code></h3>
+<p><code>backend/instance.js:220</code>, <code>:251</code> · functions · exported</p>
+<p>These give the folders searched, in order:</p>
+<ul><li><strong>Strict instances:</strong> only the configured folder.</li><li><strong>Word templates, otherwise:</strong> <code>WORD_TEMPLATE_DIR</code>, the repository <code>Files/</code>, <code>../Files</code>, then the built-in <code>backend/templates</code>.</li><li><strong>Excel registers, otherwise:</strong> <code>EXCEL_FILES_DIR</code>, <code>../Files/ExcelFiles</code>, then the repository <code>Files/ExcelFiles</code>.</li></ul>
+<p>Empty entries are removed.</p>
+<h4 id="backendfeaturesjs">backend/features.js</h4>
+<p><code>FEATURE_DEFINITIONS</code> (line 19) currently holds one flag, <code>checklist</code> (<code>FEATURE_CHECKLIST</code>, default <code>true</code>, label &quot;Word checklists&quot;). Adding a flag takes three steps:</p>
+<ol><li>Add a definition line here.</li><li>Add a line to <code>.env.example</code>.</li><li>Wrap the feature with <code>isFeatureEnabled</code> or <code>requireFeature</code> in the backend, or <code>useFeature</code> in the frontend.</li></ol>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>parseBoolean(raw, variable)</code></td><td>23</td><td>Accepts exactly <code>true</code> or <code>false</code> (any case). Throws with a fix-it message otherwise.</td></tr><tr><td><code>parseFeatureFlags(env)</code></td><td>31</td><td>Reads every defined flag. Unset or empty gives the default. Returns a frozen object. Runs at module load (line 40).</td></tr><tr><td><code>recompute()</code> (features)</td><td>46</td><td><code>activeFlags</code> = environment flags merged with the database overrides.</td></tr><tr><td><code>featureFlags()</code></td><td>51</td><td>The active flags. Sent to the browser in <code>/api/config</code>.</td></tr><tr><td><code>environmentFeatureFlags()</code></td><td>56</td><td>The environment values only. Copied into the database on the first start.</td></tr><tr><td><code>isFeatureEnabled(name)</code></td><td>60</td><td><code>true</code> or <code>false</code>. Throws on an unknown flag name, so typos fail loudly.</td></tr><tr><td><code>setFeatureOverrides(values)</code></td><td>66</td><td>Applies the switches saved from Admin, Settings. Keeps only known names with boolean values. <code>null</code> clears the overrides.</td></tr><tr><td><code>reloadFeatureFlags(env)</code></td><td>74</td><td>Re-reads the environment. For tests.</td></tr></tbody></table>
+<h3 id="requirefeaturename" class="fn"><code>requireFeature(name)</code></h3>
+<p><code>backend/features.js:80</code> · function · exported</p>
+<p>A route guard factory. When the feature is off, the route answers <code>404 { error: &quot;&lt;label&gt; are turned off for this office&quot;, code: &quot;FEATURE_DISABLED&quot;, feature }</code>, as if it did not exist. The check runs on every request, so switching a feature in Admin, Settings takes effect without a restart.</p>
+<p><strong>Used by:</strong></p>
+<ul><li><code>GET /checklists/options</code>;</li><li><code>GET /admin/checklists</code> and <code>PUT /admin/checklists</code>;</li><li><code>POST /dc/documents/:id/checklist</code>.</li></ul>
+<h4 id="backendserverjs-lines-1144-215226-742781-2380end">backend/server.js (lines 1–144, 215–226, 742–781, 2380–end)</h4>
+<p>Lines 1–89 import Node built-ins, the backend modules and shared helpers from <code>src/utils/</code>. Importing <code>./instance.js</code> and <code>./features.js</code> first (lines 8–9) is deliberate: invalid configuration stops the start before <code>db.js</code> opens the database.</p>
+<p>Lines 91–119 define constants used across the API:</p>
+<table><thead><tr><th>Constant</th><th>Value / meaning</th></tr></thead><tbody><tr><td><code>allowedCollections</code></td><td><code>irs</code>, <code>revs</code>, <code>shopdrawings</code></td></tr><tr><td><code>allowedRoles</code>, <code>creatableRoles</code></td><td><code>admin</code>, <code>dc</code>, <code>engineer</code>, <code>head</code></td></tr><tr><td><code>allowedDepartments</code></td><td><code>ARCH</code>, <code>Civil</code>, <code>ELECT</code>, <code>MECH</code>, <code>SURV</code></td></tr><tr><td><code>allowedRequestTypes</code></td><td><code>ir</code>, <code>cpr</code>, <code>sd</code> (per-engineer permissions)</td></tr><tr><td><code>inspectionRequestTypes</code> / <code>creatableInspectionRequestTypes</code></td><td><code>IR CPR PPIR TR</code> / <code>IR CPR TR</code> (PPIR records can still exist but cannot be created)</td></tr><tr><td><code>REV_PARENT_SELECTION_REQUIRED</code></td><td><code>false</code>: a temporary switch that lets revisions be created without a linked parent</td></tr><tr><td><code>projectArchiveRequestTypes</code></td><td><code>IR</code>, <code>CPR</code>, <code>TR</code></td></tr><tr><td><code>bulkDisciplineAliases</code></td><td>Maps codes and long names (<code>ST</code>, <code>CIVIL</code>, <code>ELEC</code>, <code>MEP</code>, <code>SUR</code>, <code>ELECTRICAL</code> ...) to the canonical department</td></tr></tbody></table>
+<h3 id="canonicaldepartmentvalue" class="fn"><code>canonicalDepartment(value)</code></h3>
+<p><code>backend/server.js:121</code> · function · internal</p>
+<p>Normalises a department name. <code>st</code>, <code>civil</code>, <code>structural</code> and <code>structure</code> (any case) become <code>Civil</code>. Everything else is trimmed and upper-cased. <code>Civil</code> is the stored name for the structural discipline. An identical function is exported from <code>db.js:67</code>, so the two copies must stay in step.</p>
+<h3 id="documentdepartmentcodevalue" class="fn"><code>documentDepartmentCode(value)</code></h3>
+<p><code>backend/server.js:127</code> · function · internal</p>
+<p>The code printed in document numbers: <code>Civil</code> is shown as <code>ST</code>, and every other department as its canonical name. <strong>Called by:</strong> <code>inspectionDocumentNumber</code> (line 1464) and shop-drawing numbering in <code>createWorkItem</code> (line 1759).</p>
+<h3 id="canonicalbulkdepartmentvalue" class="fn"><code>canonicalBulkDepartment(value)</code></h3>
+<p><code>backend/server.js:132</code> · function · internal</p>
+<p>Like <code>canonicalDepartment</code>, but it first looks the value up in <code>bulkDisciplineAliases</code>, so <code>ELEC</code>, <code>MEP</code> or <code>ELECTRICAL</code> match the department the Document Control tables group by (<code>src/utils/dcSections.js</code>). <strong>Called by:</strong> the group-action helpers <code>groupActionScope</code>, <code>resolveGroupRequest</code> and <code>eligibleProjectRequestArchiveItems</code> (lines 376, 404, 433, documented in PDF 54).</p>
+<h3 id="sessioncookiename" class="fn"><code>sessionCookieName()</code></h3>
+<p><code>backend/server.js:138</code> · arrow function · internal</p>
+<p>Returns <code>instanceConfig().sessionCookieName</code>. It is a function, not a constant, so tests that reload the instance get the new name. Cookies ignore the port, so two instances on one host need different names, or they would overwrite each other's sessions.</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>timestamp()</code></td><td>215</td><td>The current time as an ISO 8601 UTC string. Used for every <code>created_at</code>, <code>updated_at</code> and <code>expires_at</code> comparison.</td></tr><tr><td><code>cairoDate(value)</code></td><td>219</td><td>The calendar date <code>YYYY-MM-DD</code> in the <code>Africa/Cairo</code> time zone, built with <code>Intl.DateTimeFormat.formatToParts</code>. Used for a TR's <code>receivedDate</code> (line 1695), so a request sent after midnight Cairo time gets the local date, not the UTC one.</td></tr></tbody></table>
+<p><strong>Inner functions of <code>cairoDate</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>part(name)</code></td><td>223</td><td>Finds the <code>year</code>, <code>month</code> or <code>day</code> part in the formatted parts.</td></tr></tbody></table>
+<h3 id="get-health" class="fn"><code>GET /health</code></h3>
+<p><code>backend/server.js:742</code> · route · public</p>
+<p>Counts the users and returns <code>{ status: &quot;ok&quot;, database: &quot;sqlite&quot;, users, time }</code>. The office server's health check (<code>/api/health</code>) uses it. Note that it shows the number of accounts to anyone.</p>
+<h3 id="publicinstanceconfig" class="fn"><code>publicInstanceConfig()</code></h3>
+<p><code>backend/server.js:749</code> · function · exported</p>
+<p>Builds the office values the browser may see. It includes no paths, no cookie value and no credentials:</p>
+<table><thead><tr><th>Field</th><th>Source</th></tr></thead><tbody><tr><td><code>instanceName</code>, <code>docPrefix</code>, <code>sdReferencePrefix</code></td><td><code>instanceConfig()</code> (environment plus database identity)</td></tr><tr><td><code>storageNamespace</code></td><td>the session cookie name. The frontend namespaces <code>localStorage</code> keys with it (<code>src/utils/storage.js</code>).</td></tr><tr><td><code>logoUrl</code></td><td><code>/api/config/logo?v=&lt;updatedAt&gt;</code> when a custom logo exists, otherwise <code>null</code>. The version changes when the logo is replaced, which defeats the browser cache.</td></tr><tr><td><code>features</code></td><td><code>featureFlags()</code></td></tr><tr><td><code>documentTypes</code></td><td><code>enabledDocumentTypes()</code> (IR/CPR/TR switches)</td></tr></tbody></table>
+<p><strong>Called by:</strong> <code>GET /config</code>, <code>officeSettingsResponse</code> (line 1012) and <code>GET /admin/system-info</code>.</p>
+<h3 id="get-config" class="fn"><code>GET /config</code></h3>
+<p><code>backend/server.js:764</code> · route · public</p>
+<p>Sends <code>publicInstanceConfig()</code> with <code>Cache-Control: no-store</code>, so a settings change shows up on the next page load. <code>InstanceConfigProvider</code> reads it once when the app starts.</p>
+<h3 id="get-configlogo" class="fn"><code>GET /config/logo</code></h3>
+<p><code>backend/server.js:769</code> · route · public</p>
+<p>Sends the logo bytes stored in the database with its content type, plus these headers:</p>
+<ul><li><code>X-Content-Type-Options: nosniff</code>;</li><li>a sandboxing <code>Content-Security-Policy</code> (<code>default-src 'none'; style-src 'unsafe-inline'; sandbox</code>), so an uploaded SVG cannot run script, even when opened directly;</li><li><code>Cache-Control: no-cache</code>.</li></ul>
+<p>Answers 404 when there is no custom logo.</p>
+<h3 id="get-adminsystem-info" class="fn"><code>GET /admin/system-info</code></h3>
+<p><code>backend/server.js:2386</code> · route · admin only</p>
+<p>Returns the facts shown on the Admin dashboard: the fixed <code>version: &quot;2.0.0&quot;</code>, <code>databasePath</code>, <code>NODE_ENV</code>, uptime in seconds, item counts for each collection, and an <code>instance</code> block. That block holds <code>publicInstanceConfig()</code> plus deployment values:</p>
+<ul><li>the cookie name, environment file and strict-paths switch;</li><li>the template, checklist and Excel folders;</li><li>the export section order for a sample IR;</li><li>the feature definitions.</li></ul>
+<p>The checklist folder is <code>null</code> when the checklist feature is off. Counting loads every item of every collection (<code>listItems</code>), so the call gets slower as data grows.</p>
+<h3 id="start-up-serverjs2412-2444">Start-up (<code>server.js:2412-2444</code>)</h3>
+<table><thead><tr><th>Step</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>app.use(&quot;/api&quot;, api)</code></td><td>2412</td><td>Mounts the API router.</td></tr><tr><td>static + SPA fallback</td><td>2414–2424</td><td>Only when <code>dist/</code> exists. Static files first, then <code>index.html</code> for any other non-API <code>GET</code>, with <code>Cache-Control: no-store</code>.</td></tr><tr><td>404 handler</td><td>2426</td><td><code>Route not found</code> JSON for anything left.</td></tr><tr><td>error handler</td><td>2427</td><td>Logs the error. The status is <code>error.statusCode</code> or 500. For 5xx in production the message is replaced by <code>Internal server error</code>.</td></tr><tr><td><code>isMainModule</code></td><td>2433</td><td>True only when <code>server.js</code> is the script Node was started with. Then <code>app.listen(PORT or 5055, HOST or 127.0.0.1)</code> runs and four lines go to the log (API URL, office and prefix, database path, features and document types).</td></tr></tbody></table>
+<div class="codeblock"><div class="caption">backend/server.js:2427-2431</div><pre><code>app.use((error, _req, res, _next) =&gt; {
+  console.error(error);
+  <span class="tok-k">const</span> status = Number(error.statusCode) || <span class="tok-n">500</span>;
+  res.status(status).json({ error: status &lt; <span class="tok-n">500</span> || process.env.NODE_ENV !== <span class="tok-s">&quot;production&quot;</span> ? error.message : <span class="tok-s">&quot;Internal server error&quot;</span> });
+});</code></pre></div>
+<h2 id="notes-and-gotchas">Notes and gotchas</h2>
+<ul><li><strong>Not Express.</strong> There is no <code>res.redirect</code>, <code>res.download</code>, <code>req.ip</code>, <code>app.set</code>, 405 handling or automatic <code>HEAD</code>. A route that matches but calls <code>next()</code> without answering leaves the request hanging (<code>runHandlers</code> simply stops).</li><li><strong>Order matters.</strong> <code>api.use(requireAuth)</code> at <code>server.js:801</code> protects only the routes registered after it. A new public route must be added above that line; a new private route anywhere below.</li><li><strong>Malformed URLs.</strong> <code>prepareRequest</code> can crash the process on a malformed percent-encoding (reproduced). Params are decoded twice. Fixes are listed in the improvement notes.</li><li><strong>Configuration is read once.</strong> The environment file is read once per process. Identity and feature switches can change at runtime (from Admin, Settings, through the override setters). Port, host, cookie name, folders and database file need a restart.</li><li><strong>The development port is not the production port.</strong> The API listens on <code>127.0.0.1:5055</code> by default. In production, <code>server-start.ps1</code> sets <code>NODE_ENV=production</code> and serves both the API and <code>dist/</code> on port 5173.</li><li><strong>CORS.</strong> <code>CORS_ORIGIN</code> matters only when the frontend is served from another origin. In development, Vite proxies <code>/api</code>, so requests are same-origin.</li></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          pre.replaceWith(holder.firstElementChild || holder);
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "50-backend-server-foundation:1796489804071", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>

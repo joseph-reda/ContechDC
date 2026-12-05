@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Documents Workflow: Requests, Serials, Revisions and Archive</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-backend">
+  <p class="eyebrow">Backend</p>
+  <h1>Documents Workflow: Requests, Serials, Revisions and Archive</h1>
+  <p class="summary">How the backend creates IR, CPR, TR, revision and shop-drawing records, allocates serial numbers, lists and filters them for Document Control, and moves them through done, action, revision and archive states.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 1 file</span></div>
+</header>
+<main>
+<h2 id="at-a-glance">At a glance</h2>
+<table><thead><tr><th>Responsibility</th><th>Main file(s)</th><th>Lines</th><th>Depends on</th><th>Used by</th></tr></thead><tbody><tr><td>Record classification, filtering, summaries</td><td><code>backend/server.js</code></td><td>253–570</td><td><code>src/utils/documentNumber.js</code> (<code>revisionOf</code>), <code>db.js</code></td><td>DC queue, archive, reports, records workspace</td></tr><tr><td>Bulk (group) archive and copy</td><td><code>backend/server.js</code></td><td>318–458, 1886–1950</td><td><code>db.js</code> (<code>findItem</code>, <code>saveItem</code>, <code>listItems</code>)</td><td><code>src/archiveService.js</code>, DC grouped tables</td></tr><tr><td>Serial counters and document numbers</td><td><code>backend/server.js</code></td><td>1266–1281, 1393–1488</td><td><code>db.js</code> (<code>listProjects</code>, <code>saveProject</code>), <code>serialOrdering.js</code>, <code>instance.js</code> (<code>docPrefix</code>)</td><td>Request forms (number preview), <code>createWorkItem</code>, <code>update-ir-number</code></td></tr><tr><td>Payload normalisation, revisions, creation</td><td><code>backend/server.js</code></td><td>1490–1766</td><td><code>checklists.js</code>, <code>office-settings.js</code> (<code>assertDocumentTypeEnabled</code>), <code>features.js</code></td><td>`<code> POST </code>/${collection}<code> </code><code>, </code>POST /update-action`</td></tr><tr><td>List, queue and state-change routes</td><td><code>backend/server.js</code></td><td>1769–2070</td><td>all of the above</td><td>Engineer page, DC workspace, records workspace, DC Mode admin tab</td></tr></tbody></table>
+<p>Routes are on the <code>api</code> router mounted at <code>/api</code> (<code>server.js:2412</code>) behind <code>requireAuth</code>. <code>requireDocumentControl</code> allows the roles <code>admin</code> and <code>dc</code>.</p>
+<h2 id="responsibilities">Responsibilities</h2>
+<p>This part of <code>server.js</code> owns the <strong>life of a document record</strong>:</p>
+<ul><li><strong>Classifying</strong> a stored JSON record as IR, CPR, PPIR, TR, SD or a revision. There is no type column: the type is derived from fields.</li><li><strong>Creating</strong> records in the three collections <code>irs</code>, <code>revs</code> and <code>shopdrawings</code>, including validation, checklist selection and number allocation.</li><li><strong>Serial numbers</strong>: the per-scope sequence, the next-number preview, and manual renumbering by the document controller.</li><li><strong>Workflow state</strong>: done (downloaded), consultant action A–D (C creates a revision), archived and unarchived, and hard delete.</li><li><strong>Listing</strong>: the paged DC queue, the archive, per-collection lists, and the filter/summary data the pages show.</li><li><strong>Bulk actions</strong> limited to one table (type × department × project).</li></ul>
+<p>It does not build Word files (<em>55</em>), reports or Excel (<em>56</em>), or the catalogs and checklists it validates against (<em>53</em>).</p>
+<h3 id="vocabulary">Vocabulary</h3>
+<table><thead><tr><th>Term</th><th>Meaning in the code</th></tr></thead><tbody><tr><td>IR</td><td>Inspection Request; <code>irs</code> collection, <code>requestType</code> <code>IR</code> (or missing and <code>isCPR</code> false).</td></tr><tr><td>CPR</td><td>Concrete Pouring Request; <code>irs</code>, <code>requestType: &quot;CPR&quot;</code>, also flagged <code>isCPR: true</code>.</td></tr><tr><td>TR</td><td>Test Results request; <code>irs</code>, <code>requestType: &quot;TR&quot;</code>, always department <code>Civil</code>, created only by admin/dc.</td></tr><tr><td>PPIR</td><td>Post-Pour IR; a legacy type that is still recognised but no longer creatable and is hidden from every list here.</td></tr><tr><td>SD</td><td>Shop drawing; <code>shopdrawings</code> collection, recognised by <code>sdNo</code>.</td></tr><tr><td>Revision</td><td>Either a record in <code>revs</code> (<code>isRevision: true</code>), or an IR/CPR/TR whose entered <code>revision</code> is above 0.</td></tr><tr><td>Serial</td><td><code>serialNumber</code>, an integer in a sequence scoped by project + counter key.</td></tr><tr><td>Counter key</td><td><code>inspectionCounterKey</code>: the department for IR (<code>ARCH</code>, <code>Civil</code>, …), <code>CPR</code> for CPR, <code>TR_&lt;dept&gt;</code> for TR. SD uses <code>SD_&lt;dept&gt;</code>.</td></tr></tbody></table>
+<h2 id="diagrams">Diagrams</h2>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  start[&quot;POST /irs with project, type, department&quot;] --&gt; tx[&quot;withTransaction BEGIN IMMEDIATE&quot;]
+  tx --&gt; exp{&quot;expectedIrNo sent?&quot;}
+  exp -- yes --&gt; prev[&quot;nextInspectionNumberPreview&quot;]
+  prev --&gt; same{&quot;preview equals expectedIrNo?&quot;}
+  same -- no --&gt; conflict[&quot;409 with the new preview, rollback&quot;]
+  same -- yes --&gt; key
+  exp -- no --&gt; key[&quot;counterKey = inspectionCounterKey(type, dept)&quot;]
+  key --&gt; counter[&quot;stored counter = project.counters[key]&quot;]
+  key --&gt; scan[&quot;highest serialNumber in scope, archived included&quot;]
+  counter --&gt; max[&quot;serial = MAX(counter, highest) + 1&quot;]
+  scan --&gt; max
+  max --&gt; save1[&quot;saveProject with counters[key] = serial&quot;]
+  save1 --&gt; num[&quot;irNo = inspectionDocumentNumber(...)&quot;]
+  num --&gt; save2[&quot;saveItem irs record&quot;]
+  save2 --&gt; commit[&quot;COMMIT, 201 with item and duplicate warning list&quot;]</pre><figcaption>Serial-number allocation when an IR, CPR or TR is created</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+  participant ui as Engineer page
+  participant route as POST /api/irs
+  participant cw as createWorkItem
+  participant chk as checklists.js
+  participant db as SQLite
+  ui-&gt;&gt;route: GET /api/irs/next-number first, then POST body with expectedIrNo
+  route-&gt;&gt;route: project exists, type creatable and enabled, role allowed
+  route-&gt;&gt;cw: body plus user, engineer department forced
+  cw-&gt;&gt;cw: parse revision, TR or PPIR field rules
+  cw-&gt;&gt;chk: validateChecklistSelection when feature on
+  cw-&gt;&gt;db: BEGIN IMMEDIATE
+  cw-&gt;&gt;db: compare preview, bump counter, insert item
+  db--&gt;&gt;cw: COMMIT
+  cw--&gt;&gt;route: saved item
+  route-&gt;&gt;db: duplicateSerialRequests(item)
+  route--&gt;&gt;ui: 201 success, item, duplicateSerialRequests</pre><figcaption>Creating a request (engineer submits an IR)</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">stateDiagram-v2
+  [*] --&gt; Pending : POST create
+  Pending --&gt; Done : mark-done
+  Pending --&gt; Actioned : update-action A B D
+  Done --&gt; Actioned : update-action A B D
+  Pending --&gt; Corrected : update-action C
+  Done --&gt; Corrected : update-action C
+  Corrected --&gt; Actioned : later action
+  Pending --&gt; Archived : archive or archive group
+  Done --&gt; Archived : archive or archive group
+  Actioned --&gt; Archived : archive or archive group
+  Corrected --&gt; Archived : archive or archive group
+  Archived --&gt; Pending : unarchive, isDone false
+  Archived --&gt; Done : unarchive, isDone true
+  Pending --&gt; [*] : delete
+  Done --&gt; [*] : delete
+  Archived --&gt; [*] : delete</pre><figcaption>Record lifecycle</figcaption></figure>
+<p>The diagram combines three independent fields: <code>isDone</code>, <code>action</code> and <code>isArchived</code>. <em>Corrected</em> means action C, which also creates a linked record in <code>revs</code> (once per parent, see <code>createRevisionForParent</code>). Unarchive only clears the archive fields, so the record returns to whatever done/action state it had.</p>
+<h2 id="endpoints">Endpoints</h2>
+<table><thead><tr><th>Method</th><th>Path</th><th>Roles allowed</th><th>What it does</th><th>Main validation / errors</th></tr></thead><tbody><tr><td>GET</td><td><code>/irs/next-number</code></td><td>signed-in; engineers only for their allowed types</td><td>Preview of the next serial and <code>irNo</code> for project + type + department.</td><td>no project 400; type not IR/CPR/TR 400; type switched off 403 <code>DOCUMENT_TYPE_DISABLED</code>; engineer not allowed 403; unknown project 400</td></tr><tr><td>GET</td><td><code>/dc/queue</code></td><td>admin, dc</td><td>Paged, filtered, sorted list of unarchived non-SD records with summaries and filter options.</td><td>none; <code>pageSize</code> 1–100 or <code>all</code></td></tr><tr><td>GET</td><td>`<code> </code>/${collection}<code> </code>`</td><td>signed-in</td><td>Unarchived records of <code>irs</code>, <code>revs</code> or <code>shopdrawings</code>; admin/dc see all, others only their own.</td><td>none</td></tr><tr><td>GET</td><td>`<code> </code>/${collection}/all<code> </code>`</td><td>admin, dc</td><td>Every record of the collection, archived included.</td><td>none</td></tr><tr><td>POST</td><td>`<code> </code>/${collection}<code> </code>`</td><td>signed-in, per-role rules</td><td>Creates a record through <code>createWorkItem</code>.</td><td>see &quot;Creation rules&quot; below; 400, 403, 409</td></tr><tr><td>POST</td><td>`<code> </code>/${collection}/mark-done<code> </code>`</td><td>admin, dc</td><td>Sets <code>isDone</code>, <code>downloadedBy</code>, <code>downloadedAt</code>; may overwrite <code>irNo</code>.</td><td>404 unknown id</td></tr><tr><td>POST</td><td>`<code> </code>/${collection}/delete<code> </code>`</td><td>admin, dc</td><td>Permanently deletes one record.</td><td>404 unknown id</td></tr><tr><td>POST</td><td><code>/archive</code></td><td>admin, dc</td><td>Archives one record (idempotent).</td><td>invalid collection 400; 404</td></tr><tr><td>POST</td><td><code>/archive/project-requests</code></td><td>admin, dc</td><td>Archives (or previews) every unarchived normal IR/CPR/TR of one project + department.</td><td><code>projectRequestArchiveCriteria</code>: 400/404</td></tr><tr><td>POST</td><td><code>/archive/group</code></td><td>admin, dc</td><td>Archives (or previews) the listed ids of one table.</td><td><code>resolveGroupRequest</code>: 400 <code>GROUP_MISMATCH</code>, 404 <code>GROUP_RECORD_MISSING</code></td></tr><tr><td>POST</td><td><code>/copy/group</code></td><td>admin, dc</td><td>Returns the listed records of one table, sorted by serial, for clipboard copy.</td><td>as above</td></tr><tr><td>POST</td><td><code>/copy/project-requests</code></td><td>admin, dc</td><td>Returns the normal IR/CPR/TR records of one project + department, sorted.</td><td>as <code>/archive/project-requests</code></td></tr><tr><td>POST</td><td><code>/unarchive</code></td><td>admin, dc</td><td>Clears <code>isArchived</code>, <code>archivedAt</code>, <code>archivedBy</code>, <code>archivedByRole</code>.</td><td>invalid collection 400; 404</td></tr><tr><td>GET</td><td><code>/archive/dc</code></td><td>admin, dc</td><td>Paged, filtered archive with offset/cursor paging, summaries and filter options.</td><td>none</td></tr><tr><td>POST</td><td><code>/update-action</code></td><td>admin, dc</td><td>Sets consultant action A/B/C/D or clears it; C on an IR/CPR creates a revision.</td><td>action not A–D 400; 404; C with type switched off 403</td></tr><tr><td>POST</td><td><code>/irs/update-ir-number</code></td><td>admin, dc</td><td>Renumbers an IR/CPR/TR, raises the counter, records the serial-order priority.</td><td>serial not a positive integer 400; 404</td></tr></tbody></table>
+<h2 id="how-it-works">How it works</h2>
+<h3 id="1-classifying-records">1. Classifying records</h3>
+<p>Every stored record is a JSON blob. <code>documentType(item)</code> derives the type: <code>SD</code> when <code>sdNo</code> is set, <code>REVISION</code> when <code>isRevision</code>, otherwise <code>requestType</code> (or <code>CPR</code>/<code>IR</code> from <code>isCPR</code>), falling back to <code>IR</code>. <code>baseType</code> puts a revision under the type it revises, so revisions sit next to their family in grouped tables. <code>isRevisionRecord</code> adds the second kind of revision: an IR/CPR/TR whose typed <code>revision</code> number is above 0. It is never derived from the serial. <code>recordKind</code> reduces that to <code>&quot;revision&quot;</code> or <code>&quot;normal&quot;</code>, which is the <code>kind</code> used by group actions and filters.</p>
+<p>PPIR records are filtered out of every list and group action here (<code>isPpirRecord</code>).</p>
+<h3 id="2-serial-numbers">2. Serial numbers</h3>
+<p>The rules (see also CLAUDE.md &quot;Serial numbers and cover names&quot;):</p>
+<ul><li>A sequence is <strong>project + counter key</strong>. IR and TR are per discipline (<code>ARCH</code>, <code>Civil</code>, …; TR is always <code>Civil</code>, so its key is <code>TR_Civil</code>). CPR has one sequence per project. Shop drawings use <code>SD_&lt;dept&gt;</code>.</li><li>The next number is <code>MAX(stored counter, highest existing serial in scope, archived included) + 1</code> (<code>nextSerialNumber</code>). A manually raised serial therefore pushes the sequence forward even if the counter was not updated, and nothing ever lowers it.</li><li>Creation runs the optional preview check, the counter bump and the insert in <strong>one write transaction</strong> (<code>withTransaction</code> → <code>BEGIN IMMEDIATE</code>). If the preview the user saw (<code>expectedIrNo</code>) is no longer the next number, the server answers 409 with the new preview and nothing is saved.</li><li>Renumbering (<code>POST /irs/update-ir-number</code>) sets any positive serial, rebuilds <code>irNo</code>, and calls <code>raiseCounter</code>, which only moves the counter up. <strong>Duplicates are allowed</strong>: the response lists records with the same project, type and serial in <code>duplicateSerialRequests</code> as a warning (<code>backend/test/serial-counter.test.js:102-108</code>).</li></ul>
+<blockquote class="note"><p><strong>Note:</strong> CLAUDE.md says duplicates in scope are rejected. The code and tests accept them and only warn. Creation can never produce a duplicate, because it always takes <code>MAX + 1</code>.</p></blockquote>
+<p><strong>Two number formats.</strong> The stored <code>irNo</code> is built here by <code>inspectionDocumentNumber</code>: <code>{DOC_PREFIX}-{PROJECT}-{TYPE}-{DEPT}-{NNN}</code>, or <code>{DOC_PREFIX}-{PROJECT}-CPR-{NNN}</code>, with the serial padded to <strong>3</strong> digits and no revision. The cover name shown on Word documents is built separately by <code>coverName</code> in <code>src/utils/documentNumber.js</code>, with a 4-digit serial and the revision suffix. The two are expected to differ.</p>
+<h3 id="3-creating-a-record">3. Creating a record</h3>
+<p>`<code> POST </code>/${collection}<code> </code>` checks, in order:</p>
+<ol><li><code>project</code> is present and exists, or 400.</li><li>For <code>irs</code>: type is IR, CPR or TR (400), the type is switched on (403), TR only for admin/dc (403), engineers only for types in <code>allowedRequestTypes</code> (403).</li><li>For <code>shopdrawings</code>: engineers need <code>sd</code>. For <code>revs</code>: engineers need <code>ir</code> or <code>cpr</code>.</li><li><code>user</code> is set to the caller, and engineers are forced to their own department.</li></ol>
+<p><code>createWorkItem</code> then:</p>
+<ul><li>strips client-supplied checklist path, version, name and <code>expectedIrNo</code> fields;</li><li>for <code>irs</code>, parses <code>revision</code> (whole number ≥ 0, default 0) and applies the type rules:<ul><li><strong>TR</strong> keeps only a fixed set of fields. It requires a configured location, a description that is <code>SOG</code> or one of <code>general_descriptions_tr.Civil.base</code>, and a test age of <code>7 Days</code> or <code>28 Days</code>. It generates <code>desc</code> and sets <code>receivedDate</code> to today in Cairo.</li><li><strong>PPIR</strong> has required-field checks. They are unreachable through the route, because PPIR is not creatable.</li></ul></li><li>validates the checklist with <code>validateChecklistSelection</code> when the <code>checklist</code> feature is on, and requires the location to be a configured one when a checklist is chosen;</li><li>allocates the serial and saves inside the transaction;</li><li>for <code>revs</code>, delegates to <code>createRevisionForParent</code>;</li><li>for <code>shopdrawings</code>, takes <code>nextCounter(project, &quot;SD_&lt;dept&gt;&quot;)</code> (counter only, no scan, no transaction) and builds <code>sdNo = {PROJECT}-SD-{DEPT}-{NNN}</code>.</li></ul>
+<p>Error mapping in the route: 409 for a stale preview, 403 for <code>DOCUMENT_TYPE_DISABLED</code>, 400 for <code>statusCode === 400</code> or any message on a fixed allow-list, and anything else is re-thrown to the app's 500 handler.</p>
+<h3 id="4-revisions">4. Revisions</h3>
+<p><code>createRevisionForParent</code> creates a <code>revs</code> record. The parent selection is optional (<code>REV_PARENT_SELECTION_REQUIRED = false</code>). With a parent, the project must match, the type is taken from the parent, <code>revisionNumber</code> is the next for that parent, and <code>revNo</code> is <code>&lt;parent irNo&gt;-REV-NNN</code>. Without a parent, the number is the next standalone one for project + type, and <code>revNo</code> is <code>&lt;PROJECT&gt;-&lt;TYPE&gt;-REV-NNN</code>. The engineer must type the &quot;IR Revision Number&quot; (<code>revText</code> or <code>revision</code>). It is stored as <code>revision</code>, and it raises the parent's <code>latestRevision</code> when higher.</p>
+<p>Action C (<code>POST /update-action</code>) calls the same function with <code>actionSourceId = parent id</code>. If a revision with that <code>actionSourceId</code> exists, it is returned instead of a new one, so pressing C twice creates only one revision.</p>
+<h3 id="5-listing-filtering-and-paging">5. Listing, filtering and paging</h3>
+<p><code>allDocuments({ archived })</code> merges the three collections, drops PPIR, and adds <code>collection</code>, <code>requestType</code>, <code>baseType</code>, <code>kind</code> and <code>locationType</code>. <code>filterDocuments</code> applies the query string (table below). <code>summarizeDocuments</code> and <code>filterOptions</code> produce the counters and drop-down values the pages show. <code>GET /dc/queue</code> sorts by the requested grouping, then by <code>compareSerialRecords</code>. <code>GET /archive/dc</code> sorts by serial and supports page numbers, <code>offset</code>, or a JSON <code>cursors</code> value.</p>
+<table><thead><tr><th>Query parameter</th><th>Effect in <code>filterDocuments</code></th></tr></thead><tbody><tr><td><code>q</code> / <code>search</code></td><td>substring match on numbers, project, department, description, location, users</td></tr><tr><td><code>type</code></td><td><code>ALL</code>, <code>REVISION</code>, <code>IR_CPR</code>, or a base type (<code>IR</code>, <code>CPR</code>, <code>TR</code>, <code>SD</code>)</td></tr><tr><td><code>kind</code></td><td><code>normal</code> or <code>revision</code></td></tr><tr><td><code>project</code>, <code>department</code>, <code>requester</code>, <code>archivedBy</code></td><td>exact match (department through <code>canonicalDepartment</code>, requester case-insensitive)</td></tr><tr><td><code>action</code></td><td><code>none</code>, or a specific action letter</td></tr><tr><td><code>description</code>, <code>location</code></td><td>substring match</td></tr><tr><td><code>minRevision</code></td><td>entered revision at least this number</td></tr><tr><td><code>status</code></td><td><code>pending</code> or <code>completed</code> (<code>isDone</code>)</td></tr><tr><td><code>dateFrom</code>, <code>dateTo</code></td><td><code>YYYY-MM-DD</code> comparison on <code>reportDate</code> (received date first)</td></tr><tr><td><code>dateRange</code></td><td><code>today</code>, <code>week</code>, <code>month</code>, <code>year</code> relative to now, on <code>documentDate</code></td></tr></tbody></table>
+<h3 id="6-bulk-actions-on-one-table">6. Bulk actions on one table</h3>
+<p>The DC pages show records grouped type → department → project. &quot;Archive All&quot; and &quot;Copy All&quot; send the ids shown plus that triple. <code>groupActionScope</code> validates the triple and the ids (1 to 2,000 non-empty strings, <code>kind</code> normal/revision/all). <code>groupRecordsFor</code> loads every id and checks that it belongs to the triple. A single missing id (404) or a single mismatching id (400) rejects the whole request, so nothing outside the table can change. <code>archiveItems</code> writes all records in one transaction with the same <code>archivedAt</code>.</p>
+<p>The older <code>/archive/project-requests</code> and <code>/copy/project-requests</code> select by criteria instead of ids. They act on normal (non-revision) IR/CPR/TR in <code>irs</code> only. They appear to be used only by tests now: the frontend calls the <code>/group</code> routes.</p>
+<h2 id="functions-reference" class="page-break">Functions reference</h2>
+<h4 id="record-classification-lines-253302">Record classification (lines 253–302)</h4>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>recordKind(item)</code></td><td>280</td><td><code>&quot;revision&quot;</code> when <code>isRevisionRecord(item)</code>, otherwise <code>&quot;normal&quot;</code>.</td></tr><tr><td><code>isPpirRecord(item)</code></td><td>282</td><td>True for a PPIR record, or a revision whose <code>parentRequestType</code> is PPIR.</td></tr><tr><td><code>documentDate(item)</code></td><td>286</td><td>The first of <code>sentAt</code>, <code>receivedDate</code>, <code>createdAt</code>, <code>archivedAt</code>, or <code>&quot;&quot;</code>.</td></tr><tr><td><code>reportDate(item)</code></td><td>290</td><td><code>receivedDate</code> when set, otherwise <code>documentDate(item)</code>; the business date used by date filters and summaries.</td></tr></tbody></table>
+<h3 id="documenttypeitem" class="fn"><code>documentType(item)</code></h3>
+<p><code>backend/server.js:253</code> · function · internal</p>
+<p>Returns the record's own type: <code>&quot;SD&quot;</code> if <code>sdNo</code> is set (even when flagged as a revision of a drawing), <code>&quot;REVISION&quot;</code> if <code>isRevision</code>, otherwise <code>requestType</code> upper-cased, or <code>&quot;CPR&quot;</code>/<code>&quot;IR&quot;</code> from <code>isCPR</code>. Unknown values fall back to <code>&quot;IR&quot;</code>.</p>
+<p><strong>Called by:</strong> almost every list, filter, summary and copy helper in this section.</p>
+<h3 id="basetypeitem" class="fn"><code>baseType(item)</code></h3>
+<p><code>backend/server.js:263</code> · function · internal</p>
+<p>The type used for display and grouping. A <code>revs</code> record takes its <code>parentRequestType</code> (<code>IR</code>, <code>CPR</code> or <code>TR</code>, default <code>IR</code>); everything else is <code>documentType</code>. This is why revisions appear under their family's tables.</p>
+<h3 id="isrevisionrecorditem" class="fn"><code>isRevisionRecord(item)</code></h3>
+<p><code>backend/server.js:274</code> · function · internal</p>
+<p>True for <code>revs</code> records, and for IR/CPR/TR records whose entered revision (<code>revisionOf(item)</code>, from <code>src/utils/documentNumber.js</code>) is above 0. Shop drawings are never revisions here.</p>
+<h3 id="alldocuments-archived" class="fn"><code>allDocuments({ archived })</code></h3>
+<p><code>backend/server.js:294</code> · function · internal · reads all three collections</p>
+<p>Concatenates <code>irs</code>, <code>revs</code> and <code>shopdrawings</code> (<code>listItems</code>). It drops PPIR, keeps only archived or only unarchived records when <code>archived</code> is a boolean, and decorates each record with <code>collection</code>, <code>sourceCollection</code>, <code>requestType</code> (= <code>documentType</code>), <code>baseType</code>, <code>kind</code> and <code>locationType</code> (with a shared cache).</p>
+<p><strong>Returns:</strong> array of decorated records. <strong>Called by:</strong> <code>GET /dc/queue</code>, <code>GET /archive/dc</code>, and the reports code (<em>56</em>).</p>
+<h3 id="withrecordattributionitems" class="fn"><code>withRecordAttribution(items)</code></h3>
+<p><code>backend/server.js:304</code> · function · internal · reads <code>users</code></p>
+<p>Adds <code>requesterName</code> (from <code>item.user</code>) and, when archived, <code>archivedByName</code>. The names come from a single query of all users, keyed by lower-cased username. Unknown users show as <code>&quot;Unknown&quot;</code>.</p>
+<p><strong>Inner functions of <code>withRecordAttribution</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>identity</code></td><td>307</td><td>Looks a username up case-insensitively and returns its <code>fullname</code>, else <code>username</code>, else <code>&quot;Unknown&quot;</code>.</td></tr></tbody></table>
+<h4 id="bulk-action-scope-and-archive-helpers-lines-318458">Bulk-action scope and archive helpers (lines 318–458)</h4>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>shopDrawingGeneralType(item)</code></td><td>358</td><td>The &quot;Type&quot; column for a copied shop drawing: <code>protoTypesText</code>, else <code>protoTypes</code> joined as <code>type (level)</code>, else <code>protoType</code>.</td></tr><tr><td><code>eligibleProjectRequestArchiveItems({ project, requestType, department })</code></td><td>427</td><td>Unarchived, non-PPIR, non-revision <code>irs</code> records of that project, type and (bulk-canonical) department, as <code>{ collection: &quot;irs&quot;, item }</code>.</td></tr></tbody></table>
+<h3 id="projectrequestarchivecriteriabody" class="fn"><code>projectRequestArchiveCriteria(body)</code></h3>
+<p><code>backend/server.js:318</code> · function · internal · used by <code>/archive/project-requests</code> and <code>/copy/project-requests</code></p>
+<p>Validates <code>{ project, requestType, department }</code>. The project must exist (404 otherwise; the stored spelling is used). The type must be <code>IR</code>, <code>CPR</code> or <code>TR</code>. The department is required and must be a known alias in <code>bulkDisciplineAliases</code> (<code>ARCH</code>, <code>ST</code>/<code>CIVIL</code>, <code>ELEC</code>/<code>ELECT</code>, <code>MEP</code>/<code>MECH</code>, <code>SUR</code>/<code>SURV</code>, long names).</p>
+<p><strong>Returns:</strong> <code>{ project, requestType, department, label }</code>, or <code>{ error, status }</code>.</p>
+<h3 id="groupactionscopebody-allowedtypes" class="fn"><code>groupActionScope(body, allowedTypes)</code></h3>
+<p><code>backend/server.js:367</code> · function · internal</p>
+<p>Validates a group action request: <code>project</code>, <code>requestType</code> (or <code>type</code>) in <code>allowedTypes</code>, <code>department</code> (canonicalised with <code>canonicalBulkDepartment</code>), and <code>ids</code>. The ids must be a non-empty array of at most <code>GROUP_ACTION_MAX_IDS</code> (2,000) non-empty strings. <code>kind</code> must be <code>normal</code>, <code>revision</code> or <code>all</code>, and <code>revision</code> is refused for <code>SD</code>. Ids are trimmed and de-duplicated.</p>
+<p><strong>Returns:</strong> <code>{ project, requestType, department, kind, ids, label }</code>, or <code>{ error, status: 400 }</code>.</p>
+<h3 id="grouprecordsforscope" class="fn"><code>groupRecordsFor(scope)</code></h3>
+<p><code>backend/server.js:393</code> · function · internal · reads items by id</p>
+<p>For each id, finds the collection that holds it and the record. Missing ids and PPIR records go to <code>missingIds</code>. A record belongs to the table when its project equals <code>scope.project</code> exactly, its <code>baseType</code> equals <code>scope.requestType</code>, its <code>recordKind</code> matches (unless <code>kind</code> is <code>all</code>), and its canonical department matches. Others go to <code>mismatchedIds</code>.</p>
+<p><strong>Returns:</strong> <code>{ records: [{ collection, item }], missingIds, mismatchedIds }</code>.</p>
+<h3 id="resolvegrouprequestreq-res-allowedtypes" class="fn"><code>resolveGroupRequest(req, res, allowedTypes)</code></h3>
+<p><code>backend/server.js:412</code> · function · internal · writes the error response itself</p>
+<p>Runs <code>groupActionScope</code> and <code>groupRecordsFor</code>. On any problem it sends the response (400 scope error, 404 <code>GROUP_RECORD_MISSING</code> with <code>missingIds</code>, or 400 <code>GROUP_MISMATCH</code> with <code>mismatchedIds</code>) and returns <code>null</code>. &quot;Nothing was changed&quot; is part of the message, because one bad id rejects all.</p>
+<p><strong>Returns:</strong> <code>{ scope, records }</code> or <code>null</code>. <strong>Called by:</strong> <code>POST /archive/group</code>, <code>POST /copy/group</code>.</p>
+<h3 id="archiveitemsrecords-user" class="fn"><code>archiveItems(records, user)</code></h3>
+<p><code>backend/server.js:437</code> · function · internal · writes items in a transaction</p>
+<p>Marks every record <code>isArchived: true</code> with one shared <code>archivedAt</code>, <code>archivedBy</code> (username) and <code>archivedByRole</code>. It uses its own <code>BEGIN IMMEDIATE</code> / <code>COMMIT</code> / <code>ROLLBACK</code>, so a failure archives nothing.</p>
+<p><strong>Returns:</strong> the saved records (empty array for no input).</p>
+<h4 id="filtering-and-summaries-lines-460569">Filtering and summaries (lines 460–569)</h4>
+<h3 id="filterdocumentsitems-query" class="fn"><code>filterDocuments(items, query)</code></h3>
+<p><code>backend/server.js:460</code> · function · internal</p>
+<p>Applies the query-string filters listed in the table under &quot;How it works §5&quot; and returns the matching records. Two date systems exist. <code>dateFrom</code>/<code>dateTo</code> compare the first 10 characters of <code>reportDate</code> as plain business dates, and a record with no valid date is excluded once either bound is set. <code>dateRange</code> compares <code>documentDate</code> as an instant against &quot;now&quot; in the server's time zone. The free-text <code>search</code> runs last, over thirteen fields.</p>
+<h3 id="summarizedocumentsitems" class="fn"><code>summarizeDocuments(items)</code></h3>
+<p><code>backend/server.js:514</code> · function · internal</p>
+<p>Counts <code>total</code>, <code>pending</code>, <code>completed</code>, <code>archived</code> and <code>downloaded</code>, plus maps by type, kind, project, department, action, location and date (<code>reportDate</code>, <code>YYYY-MM-DD</code>), and <code>byStatus</code>. Missing values are counted under labels such as <code>&quot;Unknown&quot;</code>, <code>&quot;No action&quot;</code> and <code>&quot;No location&quot;</code>.</p>
+<h3 id="filteroptionsitems" class="fn"><code>filterOptions(items)</code></h3>
+<p><code>backend/server.js:558</code> · function · internal</p>
+<p>Sorted distinct values for the filter drop-downs: projects, departments, archivedBy, requesters, locations (or floors), actions, descriptions (<code>desc</code>/<code>subject</code>/<code>revNote</code>) and document types.</p>
+<h4 id="serial-counters-and-document-numbers-lines-13931488">Serial counters and document numbers (lines 1393–1488)</h4>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>sameProject(left, right)</code></td><td>1402</td><td>Case-insensitive, trimmed project-name comparison.</td></tr><tr><td><code>projectCode(value)</code></td><td>1450</td><td>Project name upper-cased with spaces replaced by <code>-</code> (<code>&quot;New Cairo&quot;</code> → <code>&quot;NEW-CAIRO&quot;</code>), default <code>PROJECT</code>.</td></tr></tbody></table>
+<h3 id="projectrecordprojectname" class="fn"><code>projectRecord(projectName)</code></h3>
+<p><code>backend/server.js:1393</code> · function · internal · reads <code>projects</code></p>
+<p>Finds the stored project case-insensitively and returns its data with the stored <code>name</code>. When not found, it returns a blank record <code>{ name, description: &quot;&quot;, counters: {} }</code>. Callers that then save it would create the project; this does not happen in practice, because routes check <code>projectExists</code> first.</p>
+<h3 id="inscopeofcounteritem-projectname-counterkey" class="fn"><code>inScopeOfCounter(item, projectName, counterKey)</code></h3>
+<p><code>backend/server.js:1408</code> · function · internal</p>
+<p>True when a record shares the serial sequence: same project (case-insensitive), type IR/CPR/TR (<code>serialRequestType</code>), and <code>inspectionCounterKey(type, item.department)</code> equal to <code>counterKey</code>.</p>
+<h3 id="highestserialinscopeprojectname-counterkey-excludeid" class="fn"><code>highestSerialInScope(projectName, counterKey, { excludeId })</code></h3>
+<p><code>backend/server.js:1416</code> · function · internal · scans all <code>irs</code> records</p>
+<p>The largest safe-integer <code>serialNumber</code> among in-scope records, <strong>archived included</strong>, optionally excluding one id. Returns 0 when there are none.</p>
+<h3 id="nextserialnumberprojectname-counterkey-existingmax" class="fn"><code>nextSerialNumber(projectName, counterKey, { existingMax })</code></h3>
+<p><code>backend/server.js:1427</code> · function · internal</p>
+<div class="codeblock"><div class="caption">backend/server.js:1427-1431</div><pre><code><span class="tok-k">function</span> nextSerialNumber(projectName, counterKey, { existingMax = <span class="tok-k">true</span> } = {}) {
+  <span class="tok-k">const</span> counter = Number(projectRecord(projectName).counters?.[counterKey] || <span class="tok-n">0</span>);
+  <span class="tok-k">const</span> highest = existingMax ? highestSerialInScope(projectName, counterKey) : <span class="tok-n">0</span>;
+  <span class="tok-k">return</span> Math.max(counter, highest) + <span class="tok-n">1</span>;
+}</code></pre></div>
+<p>This is the core rule: the next number is one above the larger of the stored counter and the highest serial in use. With <code>existingMax: false</code> (shop drawings) only the counter counts.</p>
+<h3 id="nextcounterprojectname-counterkey-existingmax" class="fn"><code>nextCounter(projectName, counterKey, { existingMax })</code></h3>
+<p><code>backend/server.js:1433</code> · function · internal · writes <code>projects</code></p>
+<p>Computes <code>nextSerialNumber</code> and stores it as the project's counter for that key, then returns it. <code>existingMax</code> defaults to <code>false</code>; IR/CPR/TR creation passes <code>true</code>.</p>
+<h3 id="raisecounterprojectname-counterkey-serial" class="fn"><code>raiseCounter(projectName, counterKey, serial)</code></h3>
+<p><code>backend/server.js:1441</code> · function · internal · writes <code>projects</code></p>
+<p>Stores <code>serial</code> as the counter only when it is higher than the current counter. Returns the resulting counter. It never lowers a counter, so renumbering a record downward leaves the sequence where it was.</p>
+<h3 id="inspectioncounterkeyrequesttype-department" class="fn"><code>inspectionCounterKey(requestType, department)</code></h3>
+<p><code>backend/server.js:1454</code> · function · internal</p>
+<p>The sequence key: the canonical department for IR (<code>ARCH</code>, <code>Civil</code>, <code>ELECT</code>, <code>MECH</code>, <code>SURV</code>), <code>CPR</code> for CPR, and <code>&lt;TYPE&gt;_&lt;department&gt;</code> for others (<code>TR_Civil</code>). The department defaults to <code>Civil</code>.</p>
+<h3 id="inspectiondocumentnumberproject-requesttype-department-serial" class="fn"><code>inspectionDocumentNumber(project, requestType, department, serial)</code></h3>
+<p><code>backend/server.js:1462</code> · function · internal · reads <code>instanceConfig().docPrefix</code></p>
+<p>Builds the stored <code>irNo</code>. CPR: <code>{prefix}-{PROJECT}-CPR-{NNN}</code>. Others: <code>{prefix}-{PROJECT}-{TYPE}-{DEPT}-{NNN}</code>, where Civil is written <code>ST</code> (<code>documentDepartmentCode</code>). The serial is padded to 3 digits (longer serials are kept whole, for example <code>…-ARCH-1000</code>).</p>
+<h3 id="nextinspectionnumberpreviewprojectname-requesttype-department" class="fn"><code>nextInspectionNumberPreview(projectName, requestType, department)</code></h3>
+<p><code>backend/server.js:1472</code> · function · internal</p>
+<p>Returns <code>{ project, requestType, department, counterKey, serialNumber, irNo }</code> for the next record, without saving anything. Throws &quot;Select an existing project&quot; when <code>listProjects()[projectName]</code> is missing (an exact-case key lookup), and &quot;Invalid request type&quot; for types other than IR/CPR/TR.</p>
+<p><strong>Called by:</strong> <code>GET /irs/next-number</code>, and <code>createWorkItem</code> (inside the transaction) to detect a stale preview.</p>
+<h4 id="payload-normalisation-and-revisions-lines-14901653">Payload normalisation and revisions (lines 1490–1653)</h4>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>optionalReference(value, field)</code></td><td>1490</td><td>Trims a free-text reference; throws &quot;<code>field</code> must be 500 characters or fewer&quot;.</td></tr><tr><td><code>normalizedTags(tags)</code></td><td>1515</td><td>Returns the <code>tags</code> object without its legacy <code>sd</code> entry (<code>{}</code> for a non-object).</td></tr><tr><td><code>invalidRevisionError()</code></td><td>1567</td><td>A 400 <code>Error</code>: &quot;Revision Number must be a whole number, 0 or more&quot;.</td></tr></tbody></table>
+<h3 id="normalizerefdrawingsbody" class="fn"><code>normalizeRefDrawings(body)</code></h3>
+<p><code>backend/server.js:1496</code> · function · internal</p>
+<p>Collects referenced shop drawings from the canonical <code>refDrawings</code> and six legacy aliases (<code>refSD</code>, <code>SDAttatch</code>, <code>sdAttachment</code>, <code>SDattach</code>, <code>sdAttach</code>, <code>tags.sd</code>). It accepts strings or arrays, trims, drops blanks and de-duplicates case-insensitively. Limits: at most 20 values of up to 250 characters each.</p>
+<p><strong>Returns:</strong> <code>string[]</code>.</p>
+<h3 id="normalizedinspectionpayloadbody" class="fn"><code>normalizedInspectionPayload(body)</code></h3>
+<p><code>backend/server.js:1521</code> · function · internal</p>
+<p>Removes all legacy reference fields from an IR/CPR/TR body and puts back the canonical ones. Non-CPR records get <code>refDrawings</code> (always, possibly empty) and <code>refMethod</code> when given (from <code>refMethod</code> or legacy <code>RefMethod</code>). <code>tags</code> is kept without <code>sd</code>. CPR records get no reference drawings or method. <code>source</code> is also dropped.</p>
+<h3 id="duplicateserialrequestsitem" class="fn"><code>duplicateSerialRequests(item)</code></h3>
+<p><code>backend/server.js:1543</code> · function · internal · scans all <code>irs</code> records</p>
+<p>Lists other records with the same <code>project</code> (exact match), the same <code>serialRequestType</code> and the same <code>serialNumber</code>, as <code>{ id, irNo, requestType }</code>. It is returned after creation and renumbering as a warning, not an error.</p>
+<blockquote class="note"><p><strong>Note:</strong> The match ignores the department, while IR and TR sequences are per discipline. An IR in ARCH and an IR in MECH with the same serial appear to be reported as duplicates although they are in different sequences.</p></blockquote>
+<h3 id="revisionnumberforparentdocumentid" class="fn"><code>revisionNumberFor(parentDocumentId)</code></h3>
+<p><code>backend/server.js:1552</code> · function · internal</p>
+<p>One above the highest <code>revisionNumber</code> of <code>revs</code> records with this parent.</p>
+<h3 id="standalonerevisionnumberforproject-parentrequesttype" class="fn"><code>standaloneRevisionNumberFor(project, parentRequestType)</code></h3>
+<p><code>backend/server.js:1558</code> · function · internal</p>
+<p>One above the highest <code>revisionNumber</code> of <code>revs</code> records without a parent, for the same project (trimmed, case-sensitive) and parent type.</p>
+<h3 id="createrevisionforparentbody-actionsourceid" class="fn"><code>createRevisionForParent(body, { actionSourceId })</code></h3>
+<p><code>backend/server.js:1573</code> · function · internal · writes <code>revs</code> and possibly the parent in <code>irs</code></p>
+<p>Creates a revision record.</p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>body</code></td><td>object</td><td>revision form, or the fields built by action C</td></tr><tr><td><code>actionSourceId</code></td><td>string</td><td>id of the record whose action C caused this; makes the call idempotent</td></tr></tbody></table>
+<p>Steps:</p>
+<ol><li>Resolve the optional parent. An invalid id, or a project mismatch, throws.</li><li>Determine the type (parent's, else <code>body.parentRequestType</code>, else IR). It must be IR or CPR and switched on (<code>assertDocumentTypeEnabled</code>), and must match the body's type when both are given.</li><li>If <code>actionSourceId</code> matches an existing revision, return <code>{ item: existing, created: false }</code>.</li><li>Compute <code>revisionNumber</code> (per parent or standalone).</li><li>Require the typed revision: the first non-blank of <code>revText</code>, <code>revision</code>. Parse it with <code>parseRevision</code> (400 when invalid).</li><li>Validate an optional checklist with <code>requireLocation: false</code>.</li><li>Save the <code>revs</code> record with <code>revNo</code>, <code>displayNumber</code> (<code>REV-&lt;TYPE&gt;-NNN</code>), <code>revision</code>, <code>revText</code>, <code>userRevNumber</code>, <code>isRevision: true</code>, and fresh state flags.</li><li>If the entered revision is higher than the parent's <code>latestRevision</code>, update the parent.</li></ol>
+<p><strong>Returns:</strong> <code>{ item, created }</code>. Throws plain <code>Error</code>s, mapped to 400 by the route's message list. This function does <strong>not</strong> run in a transaction, so a failure in step 8 would leave the revision saved without the parent update.</p>
+<h3 id="createworkitemcollection-body" class="fn"><code>createWorkItem(collection, body)</code></h3>
+<p><code>backend/server.js:1655</code> · function · internal · writes <code>items</code>, <code>projects</code></p>
+<p>Creates a record in <code>irs</code>, <code>revs</code> or <code>shopdrawings</code>, as described in &quot;How it works §3&quot;.</p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>collection</code></td><td>string</td><td><code>irs</code>, <code>revs</code> or <code>shopdrawings</code></td></tr><tr><td><code>body</code></td><td>object</td><td>request body with <code>user</code> and (for engineers) <code>department</code> already set by the route</td></tr></tbody></table>
+<div class="codeblock"><div class="caption">backend/server.js:1732-1752</div><pre><code><span class="tok-k">return</span> withTransaction(() =&gt; {
+  <span class="tok-k">if</span> (requestedNumberPreview) {
+    <span class="tok-k">const</span> currentPreview = nextInspectionNumberPreview(body.project, requestType, department);
+    <span class="tok-k">if</span> (currentPreview.irNo !== requestedNumberPreview) {
+      <span class="tok-k">const</span> error = <span class="tok-k">new</span> Error(<span class="tok-s">`The next number changed to ${currentPreview.irNo}. Review the updated preview and submit again.`</span>);
+      error.statusCode = <span class="tok-n">409</span>;
+      error.preview = currentPreview;
+      <span class="tok-k">throw</span> error;
+    }
+  }
+  <span class="tok-k">const</span> counterKey = inspectionCounterKey(requestType, department);
+  <span class="tok-k">const</span> serial = nextCounter(body.project, counterKey, { existingMax: <span class="tok-k">true</span> });
+  <span class="tok-k">const</span> irNo = inspectionDocumentNumber(body.project, requestType, department, serial);
+  <span class="tok-k">const</span> inspection = normalizedInspectionPayload(body);
+  <span class="tok-k">return</span> saveItem(collection, {
+    ...inspection, id, uniqueId: id, irNo, serialNumber: serial, requestType,
+    isCPR: requestType === <span class="tok-s">&quot;CPR&quot;</span>,
+    ...</code></pre></div>
+<p>The preview check makes the number the user saw on the form binding. If someone else took it in the meantime, the user gets a 409 with the new number instead of a silently different one.</p>
+<p><strong>Returns:</strong> the saved record. <strong>Throws:</strong> <code>Error</code> with <code>statusCode</code> 400 or 409, or plain <code>Error</code>s whose messages the route maps to 400.</p>
+<h4 id="paging-line-1769">Paging (line 1769)</h4>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>pageSizeFrom(query, fallback)</code></td><td>1769</td><td><code>Number.MAX_SAFE_INTEGER</code> for <code>pageSize=all</code> (grouped tables need whole groups), otherwise <code>pageSize</code> clamped to 1–100, default 25.</td></tr></tbody></table>
+<h4 id="routes">Routes</h4>
+<h3 id="get-irsnext-number" class="fn"><code>GET /irs/next-number</code></h3>
+<p><code>backend/server.js:1266</code> · route · signed-in</p>
+<p>Validates <code>?project=</code> and <code>?requestType=</code> (default IR). It checks that the type is switched on and, for engineers, allowed. Engineers always use their own department; other roles pass <code>?department=</code>. Returns <code>nextInspectionNumberPreview(...)</code>. Errors are 403 for <code>DOCUMENT_TYPE_DISABLED</code> and 400 otherwise (including an unknown project).</p>
+<h3 id="get-dcqueue" class="fn"><code>GET /dc/queue</code></h3>
+<p><code>backend/server.js:1774</code> · route · admin, dc</p>
+<p>Loads unarchived records except shop drawings, filters them with <code>filterDocuments</code>, and sorts them by <code>?group=</code> (<code>project</code>, <code>project-department</code>, <code>project-type</code>, <code>type</code>, <code>type-project</code>, <code>type-project-department</code>). Ties fall back to <code>compareSerialRecords</code>. Pages with <code>pageSizeFrom</code> and <code>?page=</code>. The response holds <code>items</code>, paging fields, <code>summary</code> (filtered), <code>allSummary</code> and <code>filters</code> (unfiltered).</p>
+<h3 id="get-collection-and-get-collectionall" class="fn">`<code> GET </code>/${collection}<code> </code><code> and </code><code> GET </code>/${collection}/all<code> </code>`</h3>
+<p><code>backend/server.js:1808</code>, <code>1817</code> · generated routes for <code>irs</code>, <code>revs</code>, <code>shopdrawings</code></p>
+<p>The first returns unarchived non-PPIR records. Admin and dc see all of them; every other role, <code>head</code> included, sees only records whose <code>user</code> is the caller. The second (admin, dc) returns every record including archived ones. Both add <code>locationType</code>.</p>
+<h3 id="post-collection" class="fn">`<code> POST </code>/${collection}<code> </code>`</h3>
+<p><code>backend/server.js:1822</code> · generated route · signed-in</p>
+<p>Runs the permission checks in &quot;How it works §3&quot;, calls <code>createWorkItem</code> and answers 201 with <code>{ success, item }</code>, plus <code>duplicateSerialRequests</code> for <code>irs</code>. Error mapping: 409 with <code>preview</code>, 403 <code>DOCUMENT_TYPE_DISABLED</code>, 400 for known validation messages, otherwise re-thrown (500).</p>
+<h3 id="post-collectionmark-done" class="fn">`<code> POST </code>/${collection}/mark-done<code> </code>`</h3>
+<p><code>backend/server.js:1866</code> · generated route · admin, dc</p>
+<p>Marks a record done (downloaded). It records <code>downloadedBy</code> (from the body, else the caller) and <code>downloadedAt</code>. When the body has <code>irNo</code>, it <strong>overwrites</strong> the stored number without validation.</p>
+<h3 id="post-collectiondelete" class="fn">`<code> POST </code>/${collection}/delete<code> </code>`</h3>
+<p><code>backend/server.js:1879</code> · generated route · admin, dc</p>
+<p>Permanently deletes a record with <code>deleteItem</code>. It writes no audit entry and does no counter change; the serial stays used because counters never go down.</p>
+<h3 id="post-archive" class="fn"><code>POST /archive</code></h3>
+<p><code>backend/server.js:1886</code> · route · admin, dc</p>
+<p>Archives one record. The collection comes from <code>body.collection</code>, else <code>revs</code> when <code>isRevision</code>, else <code>irs</code>. Already archived → <code>archivedCount: 0</code>.</p>
+<h3 id="post-archiveproject-requests" class="fn"><code>POST /archive/project-requests</code></h3>
+<p><code>backend/server.js:1896</code> · route · admin, dc</p>
+<p>Validates with <code>projectRequestArchiveCriteria</code> and selects with <code>eligibleProjectRequestArchiveItems</code>. <code>preview: true</code> returns only the count; otherwise it archives them in one transaction and returns the ids.</p>
+<h3 id="post-archivegroup" class="fn"><code>POST /archive/group</code></h3>
+<p><code>backend/server.js:1912</code> · route · admin, dc</p>
+<p>Resolves the table with <code>resolveGroupRequest</code> (types IR, CPR, TR, SD) and archives the listed records that are not yet archived. <code>preview: true</code> returns <code>eligibleCount</code> and <code>requestedCount</code> without changing anything.</p>
+<h3 id="post-copygroup" class="fn"><code>POST /copy/group</code></h3>
+<p><code>backend/server.js:1929</code> · route · admin, dc</p>
+<p>Same scope check. Returns the records with <code>requestType</code>, a <code>locationType</code> (the shop-drawing general type for SDs) and attribution names, sorted by serial, for the &quot;Copy All&quot; clipboard action.</p>
+<h3 id="post-copyproject-requests" class="fn"><code>POST /copy/project-requests</code></h3>
+<p><code>backend/server.js:1938</code> · route · admin, dc</p>
+<p>The criteria-based variant of copy, for normal IR/CPR/TR of one project + department.</p>
+<h3 id="post-unarchive" class="fn"><code>POST /unarchive</code></h3>
+<p><code>backend/server.js:1952</code> · route · admin, dc</p>
+<p>Clears <code>isArchived</code> and deletes <code>archivedAt</code>, <code>archivedBy</code>, <code>archivedByRole</code>. Done state and action are kept.</p>
+<h3 id="get-archivedc" class="fn"><code>GET /archive/dc</code></h3>
+<p><code>backend/server.js:1964</code> · route · admin, dc</p>
+<p>Archived records with attribution, filtered and sorted by serial. Paging uses <code>?page=</code> when above 0, otherwise <code>?offset=</code> or <code>?cursors={&quot;offset&quot;:n}</code>. Returns <code>archive</code>, <code>cursors</code>, <code>hasMore</code>, paging fields, summaries and filter options.</p>
+<h3 id="post-update-action" class="fn"><code>POST /update-action</code></h3>
+<p><code>backend/server.js:1990</code> · route · admin, dc</p>
+<p>Sets <code>action</code> to A, B, C or D, or clears it with an empty value. It records <code>actionUpdatedBy</code> (body <code>updatedBy</code> or the caller) and <code>actionUpdatedAt</code>. For action C on an <code>irs</code> record, it first checks that the type is switched on (403 otherwise, record unchanged). After saving, it calls <code>createRevisionForParent</code> with the next revision (<code>max(entered, latestRevision) + 1</code>) and <code>actionSourceId</code> = the record id. Returns <code>{ item, revision, revisionCreated }</code>.</p>
+<blockquote class="warning"><p><strong>Warning:</strong> The action is saved before the revision is created and outside a transaction. If <code>createRevisionForParent</code> throws (for example a TR parent, which it refuses as &quot;Revision type must be IR or CPR&quot;), the action C stays saved and the route answers 500.</p></blockquote>
+<h3 id="post-irsupdate-ir-number" class="fn"><code>POST /irs/update-ir-number</code></h3>
+<p><code>backend/server.js:2022</code> · route · admin, dc</p>
+<p>Renumbers an IR/CPR/TR (or legacy PPIR) record to <code>newSerial</code>, a positive integer given as a number or digit string. Inside one transaction it:</p>
+<ul><li>reloads the record;</li><li>rebuilds <code>irNo</code>;</li><li>moves the record's entry in the <code>serial_order_priorities</code> setting to the new <code>[project, type, serial]</code> scope key, so that within duplicates the edited record sorts first (see <code>serialOrdering.js</code>);</li><li>saves the record;</li><li>calls <code>raiseCounter</code>.</li></ul>
+<p>Returns <code>{ irNo, item, duplicateSerialRequests }</code>. The <code>error.duplicate</code> branch in the catch is never triggered by current code.</p>
+<h2 id="notes-and-gotchas">Notes and gotchas</h2>
+<ul><li><strong>Single process assumption.</strong> <code>node:sqlite</code> is synchronous, so handlers never interleave inside one process. The <code>BEGIN IMMEDIATE</code> transactions protect atomicity (counter and insert both or neither) and would also protect against a second process sharing the file.</li><li><strong>Mass assignment.</strong> Creation spreads the request body into the saved record. Only <code>id</code>, numbers, type flags, <code>isDone</code>, <code>isArchived</code>, <code>sentAt</code>, <code>createdAt</code>, <code>user</code> and (for engineers) <code>department</code> are overwritten. A client could set fields such as <code>action</code> or <code>downloadedAt</code> at creation time.</li><li><strong>Full scans.</strong> <code>highestSerialInScope</code>, <code>duplicateSerialRequests</code>, the revision number helpers and every list route parse all records of a collection on each call. This is fine for thousands of records, slow for hundreds of thousands.</li><li><strong>Shop-drawing numbers</strong> do not scan existing serials and are not created in a transaction. A manual edit of an SD number therefore does not move its counter.</li><li><strong><code>head</code> role</strong> can create IR, CPR, SD and revisions (the engineer-only type checks do not apply to it) but not TR, and sees only its own records in `<code> GET </code>/${collection}<code> </code>`.</li><li><strong>Project name casing.</strong> Counters and scope use case-insensitive matching (<code>projectRecord</code>, <code>sameProject</code>). <code>nextInspectionNumberPreview</code>, <code>duplicateSerialRequests</code> and <code>groupRecordsFor</code> compare exactly.</li></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          pre.replaceWith(holder.firstElementChild || holder);
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "54-backend-documents-workflow:1796489812804", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>

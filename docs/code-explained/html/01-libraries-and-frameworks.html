@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Libraries &amp; Frameworks</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-libraries">
+  <p class="eyebrow">Libraries &amp; Frameworks</p>
+  <h1>Libraries &amp; Frameworks</h1>
+  <p class="summary">Every library, framework and Node built-in the project relies on, how the Vite and ESLint configurations work, and a short list of libraries worth adding.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 2 files</span></div>
+</header>
+<main>
+<h2 id="the-stack-at-a-glance">The stack at a glance</h2>
+<table><thead><tr><th>Layer</th><th>Technology</th><th>Version (installed)</th><th>Role in this project</th></tr></thead><tbody><tr><td>UI library</td><td><code>react</code></td><td>19.2.4</td><td>All screens are React function components with hooks.</td></tr><tr><td>DOM renderer</td><td><code>react-dom</code></td><td>19.2.4</td><td><code>createRoot</code> in <code>src/main.jsx</code> mounts the app into <code>#root</code>.</td></tr><tr><td>Client routing</td><td><code>react-router-dom</code></td><td>7.13.1</td><td><code>BrowserRouter</code> plus <code>&lt;Routes&gt;</code> in <code>src/App.jsx</code>, role guards through <code>ProtectedRoute</code>.</td></tr><tr><td>Styling</td><td><code>tailwindcss</code> (v4) + plain CSS files</td><td>4.3.3</td><td>Utility classes in older screens, hand-written CSS with <code>--ui-*</code> tokens for the direction-C screens.</td></tr><tr><td>Fonts</td><td><code>@fontsource*</code> packages</td><td>5.3.0</td><td>Self-hosted web fonts, bundled by Vite, so nothing is fetched from a CDN.</td></tr><tr><td>Build and dev server</td><td>Vite (pulled in as a peer, see below)</td><td>7.3.1</td><td>Dev server with hot reload and <code>/api</code> proxy; production build into <code>dist/</code>.</td></tr><tr><td>Lint</td><td><code>eslint</code> (flat config)</td><td>10.16.0</td><td>Run by hand with <code>npx eslint .</code>; there is no lint script.</td></tr><tr><td>HTTP server</td><td><code>node:http</code> + <code>backend/http-app.js</code></td><td>Node 22.21</td><td>Small self-built router, no Express.</td></tr><tr><td>Database</td><td><code>node:sqlite</code> (<code>DatabaseSync</code>)</td><td>Node 22.21</td><td>One SQLite file per office instance.</td></tr><tr><td>Office files</td><td><code>node:zlib</code> + <code>backend/office-zip.js</code></td><td>Node 22.21</td><td>Reads and writes <code>.docx</code> and <code>.xlsx</code> zip packages without an Office library.</td></tr><tr><td>Tests</td><td><code>node:test</code></td><td>Node 22.21</td><td><code>npm test</code> runs <code>backend/test/*.test.js</code>.</td></tr></tbody></table>
+<p>ContechDC is a React single-page app served by a small Node server that has no web
+framework at all. The server stores documents as JSON in SQLite through Node's own
+<code>node:sqlite</code> module and builds Word and Excel files by editing their zip packages
+directly. As a result the project has only <strong>8 runtime packages</strong>, and 5 of them are
+font files. The other 9 packages are development tools. Node 22.5 or newer is
+required (<code>&quot;engines&quot;: { &quot;node&quot;: &quot;&gt;=22.5&quot; }</code> in <code>package.json</code>) because <code>node:sqlite</code>
+first shipped in that release.</p>
+<p>Two project rules shape every choice in this document (see <code>CLAUDE.md</code> and
+<code>OFFLINE_RUNTIME_AUDIT.md</code>):</p>
+<ul><li><strong>Offline first.</strong> The office server may have no internet. Fonts are bundled, and no CDN or external service may be added.</li><li><strong>Few dependencies.</strong> Problems are solved with Node built-ins and small local modules before a package is considered.</li></ul>
+<h2 id="stack-diagram">Stack diagram</h2>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  browser[&quot;Browser&quot;]
+  react[&quot;React 19 + react-dom&quot;]
+  router[&quot;react-router-dom 7&lt;br/&gt;lazy routes, ProtectedRoute&quot;]
+  styles[&quot;Tailwind CSS 4 + CSS tokens&lt;br/&gt;@fontsource fonts&quot;]
+  vite[&quot;Vite dev server :5173&lt;br/&gt;or built files in dist/&quot;]
+  http[&quot;node:http + backend/http-app.js&lt;br/&gt;Router, cookies, static files&quot;]
+  server[&quot;backend/server.js&lt;br/&gt;routes, validation, workflows&quot;]
+  sqlite[(&quot;node:sqlite&lt;br/&gt;one .sqlite file per office&quot;)]
+  zip[&quot;backend/office-zip.js&lt;br/&gt;node:zlib&quot;]
+  files[&quot;Word templates and Excel files&lt;br/&gt;on disk&quot;]
+
+  browser --&gt; react
+  react --&gt; router
+  react --&gt; styles
+  browser -- &quot;fetch /api (cookie)&quot; --&gt; vite
+  vite -- &quot;proxy /api in dev&quot; --&gt; http
+  http --&gt; server
+  server --&gt; sqlite
+  server --&gt; zip
+  zip --&gt; files</pre><figcaption>Runtime stack: what runs where, and the main library on each layer</figcaption></figure>
+<p>In development the browser talks to Vite on port 5173 and Vite forwards <code>/api</code> to the
+Node API on port 5055. In production there is no Vite: <code>npm start</code> runs
+<code>backend/server.js</code>, which serves both <code>dist/</code> and <code>/api</code> from one port.</p>
+<h2 id="frameworks">Frameworks</h2>
+<h3 id="react-19-react-react-dom">React 19 (<code>react</code>, <code>react-dom</code>)</h3>
+<p>React renders every screen. The app uses function components and hooks only; there
+are no class components. A quick count over <code>src/</code> shows <code>useCallback</code> (54 uses),
+<code>useMemo</code> (51), <code>useRef</code> (51), <code>createContext</code>/<code>useContext</code> (7 each), <code>useId</code> (6) and
+<code>lazy</code> (20). None of the newer React 19 APIs (<code>useActionState</code>, <code>useOptimistic</code>,
+<code>use</code>) are used yet, so the code would run on React 18 with few changes.</p>
+<p>How it is wired:</p>
+<ul><li><code>src/main.jsx</code> calls <code>createRoot(container).render(...)</code> inside <code>React.StrictMode</code>, so effects run twice in development. Loaders that fetch data must therefore be safe to run twice.</li><li><code>src/App.jsx</code> loads every page with <code>lazy(() =&gt; import(...))</code> behind one <code>&lt;Suspense fallback={&lt;AppLoading /&gt;}&gt;</code>. Each screen becomes its own chunk in <code>dist/</code>.</li><li>Shared state lives in a few small contexts: instance configuration (<code>InstanceConfigProvider</code>, <code>src/components/instanceContext.js</code>), notifications (<code>FeedbackProvider</code> in <code>src/components/Feedback.jsx</code>) and route transitions (<code>RouteTransitionProvider</code>). There is no global store such as Redux.</li></ul>
+<blockquote class="note"><p><strong>Note:</strong> There is no error boundary anywhere in <code>src/</code>. When a lazy chunk fails
+to load (for example after a new build has replaced the hashed files), the whole
+tree unmounts and the user sees an empty page. See &quot;Suggested new libraries&quot;.</p></blockquote>
+<h3 id="react-router-7-react-router-dom">React Router 7 (<code>react-router-dom</code>)</h3>
+<p>Version 7 is used in its classic &quot;library&quot; mode: <code>&lt;BrowserRouter&gt;</code> in
+<code>src/main.jsx</code>, <code>&lt;Routes&gt;</code>/<code>&lt;Route&gt;</code> in <code>src/App.jsx</code>, and hooks such as
+<code>useNavigate</code> (8 files), <code>useLocation</code> (4) and <code>useSearchParams</code> (2). The data APIs of
+v7 (loaders, actions, <code>createBrowserRouter</code>) are not used; each page fetches its own
+data in effects.</p>
+<p>Points worth knowing:</p>
+<ul><li><code>BrowserRouter</code> gets <code>basename={BASE || undefined}</code>, where <code>BASE</code> comes from <code>src/utils/basePath.js</code> and follows Vite's <code>BASE_URL</code>. A build made with <code>vite build --base /contechdc/</code> (the public demo) therefore works under a sub-path.</li><li>Role checks are done by wrapping a route element in <code>&lt;ProtectedRoute allowedRoles={[...]}&gt;</code>. This is a convenience for the user interface only; the API checks the role again on every request.</li><li><code>Navigate</code> is used for redirects such as <code>/dc</code> to <code>/dc/all</code>.</li></ul>
+<h3 id="tailwind-css-4-tailwindcss-tailwindcssvite">Tailwind CSS 4 (<code>tailwindcss</code>, <code>@tailwindcss/vite</code>)</h3>
+<p>Tailwind 4 needs no <code>tailwind.config.js</code> and no PostCSS file. <code>src/main.css</code> starts
+with <code>@import &quot;tailwindcss&quot;;</code>, and the <code>@tailwindcss/vite</code> plugin scans the source
+for class names at build time. Older screens (for example
+<code>src/components/ProtectedRoute.jsx</code>) use utility classes such as
+<code>min-h-screen flex items-center</code>. The newer direction-C screens (admin, DC,
+records) mostly use hand-written CSS files (<code>src/pages/admin-c.css</code>,
+<code>src/records/records-workspace.css</code>, <code>src/components/dc/dc-workspace-c.css</code> and
+others) built on shared <code>--ui-*</code> custom properties in <code>src/main.css</code>. Read
+<code>DESIGN.md</code> before changing either.</p>
+<h3 id="vite">Vite</h3>
+<p>Vite is the development server and the production bundler. The configuration is
+short and explained in full below. Vite is <strong>not listed</strong> in <code>package.json</code>: npm
+installs it only because <code>@vitejs/plugin-react</code> and <code>@tailwindcss/vite</code> declare it
+as a peer dependency (<code>package-lock.json</code> marks <code>node_modules/vite</code> with
+<code>&quot;peer&quot;: true</code>). The installed version is 7.3.1. See the note under &quot;Development and
+build tooling&quot;.</p>
+<h3 id="the-backend-has-no-framework">The backend has no framework</h3>
+<p><code>backend/http-app.js</code> (319 lines) recreates the small part of Express the server
+needs: a <code>Router</code> with <code>get</code>/<code>post</code>/<code>put</code>/<code>delete</code>/<code>use</code>, path parameters such as
+<code>/users/:username</code>, error middleware with four arguments, <code>res.json</code>, <code>res.cookie</code>,
+<code>res.sendFile</code>, a JSON body parser with a 2 MB limit, a raw-upload parser with a
+per-route limit, CORS and static file serving. <code>backend/server.js</code> uses it the same
+way one would use Express (<code>app.use(&quot;/api&quot;, api)</code>). The README still says
+&quot;Node.js + Express&quot;; that is out of date. The backend PDFs explain this layer.</p>
+<h2 id="runtime-dependencies">Runtime dependencies</h2>
+<p>These ship to the browser (fonts and React) and are listed under <code>dependencies</code>.</p>
+<table><thead><tr><th>Package</th><th>Version (spec / installed)</th><th>Used for</th><th>Where (main files)</th></tr></thead><tbody><tr><td><code>react</code></td><td>^19.1.1 / 19.2.4</td><td>Components and hooks</td><td>every <code>.jsx</code> file; <code>src/App.jsx</code></td></tr><tr><td><code>react-dom</code></td><td>^19.1.1 / 19.2.4</td><td>Mounting the app</td><td><code>src/main.jsx</code></td></tr><tr><td><code>react-router-dom</code></td><td>^7.9.4 / 7.13.1</td><td>Client routing</td><td><code>src/main.jsx</code>, <code>src/App.jsx</code>, <code>src/components/ProtectedRoute.jsx</code>, <code>src/components/RouteTransition.jsx</code></td></tr><tr><td><code>@fontsource-variable/newsreader</code></td><td>^5.3.0 / 5.3.0</td><td>Direction-C headings (Newsreader)</td><td><code>src/components/AppLoading.jsx</code>, <code>src/components/AppHeader.jsx</code>, <code>src/components/dc/DcWorkspacePage.jsx</code>, <code>src/records/*.jsx</code></td></tr><tr><td><code>@fontsource-variable/karla</code></td><td>^5.3.0 / 5.3.0</td><td>Direction-C body text (Karla)</td><td>same files as Newsreader</td></tr><tr><td><code>@fontsource-variable/archivo</code></td><td>^5.3.0 / 5.3.0</td><td>Fonts of the sign-in design variants</td><td><code>src/pages/login-variants/LoginDesignIndex.jsx</code>, <code>LoginVariantA/B/D.jsx</code></td></tr><tr><td><code>@fontsource/gloock</code></td><td>^5.3.0 / 5.3.0</td><td>Display font of design variant A</td><td><code>src/pages/login-variants/LoginVariantA.jsx</code></td></tr><tr><td><code>@fontsource/ibm-plex-mono</code></td><td>^5.3.0 / 5.3.0</td><td>Monospace font of design variants</td><td><code>src/pages/login-variants/LoginDesignIndex.jsx</code>, <code>LoginVariantB/D.jsx</code></td></tr></tbody></table>
+<p><strong>react, react-dom, react-router-dom.</strong> Covered under Frameworks above.</p>
+<p><strong>The five font packages.</strong> Fontsource packages contain the font files plus a CSS
+file with <code>@font-face</code> rules. A component imports the CSS, for example
+<code>import &quot;@fontsource-variable/newsreader/opsz.css&quot;;</code>, and Vite copies the
+<code>.woff2</code> files into <code>dist/assets</code>. This is how the project keeps fonts working
+without internet. <code>-variable</code> packages hold one variable font file instead of one
+file per weight: <code>opsz.css</code> selects the optical-size axis of Newsreader and
+<code>wght.css</code> the weight axis of Karla.</p>
+<p>Only Newsreader and Karla are used by production screens (including the live
+sign-in page, <code>LoginVariantC.jsx</code>, which is mounted on <code>/login</code>). <code>archivo</code>,
+<code>gloock</code> and <code>ibm-plex-mono</code> are imported only by the <code>/design/*</code> exploration pages.
+Because those pages are lazy chunks, the fonts do not slow the production screens
+down, but they are still built into <code>dist/</code> and installed on every server.</p>
+<h2 id="development-and-build-tooling">Development and build tooling</h2>
+<table><thead><tr><th>Package</th><th>Version (spec / installed)</th><th>Used for</th><th>Where</th></tr></thead><tbody><tr><td><code>@vitejs/plugin-react</code></td><td>^5.0.4 / 5.1.4</td><td>JSX transform and React Fast Refresh in Vite</td><td><code>vite.config.js</code></td></tr><tr><td><code>@tailwindcss/vite</code></td><td>^4.3.3 / 4.3.3</td><td>Tailwind 4 compiler as a Vite plugin</td><td><code>vite.config.js</code></td></tr><tr><td><code>tailwindcss</code></td><td>^4.3.3 / 4.3.3</td><td>Tailwind engine and the <code>@import &quot;tailwindcss&quot;</code> stylesheet</td><td><code>src/main.css</code></td></tr><tr><td><code>autoprefixer</code></td><td>^10.4.22 / 10.4.27</td><td>Vendor prefixes for CSS (not wired in)</td><td>nowhere: there is no PostCSS configuration</td></tr><tr><td><code>eslint</code></td><td>^10.16.0 / 10.16.0</td><td>Linter</td><td><code>eslint.config.js</code></td></tr><tr><td><code>@eslint/js</code></td><td>^10.0.1 / 10.0.1</td><td>ESLint's recommended core rules</td><td><code>eslint.config.js</code></td></tr><tr><td><code>eslint-plugin-react-hooks</code></td><td>^7.1.1 / 7.1.1</td><td>Rules of Hooks and the React Compiler-based checks</td><td><code>eslint.config.js</code></td></tr><tr><td><code>eslint-plugin-react-refresh</code></td><td>^0.5.8 / 0.5.8</td><td>Warns when a file breaks Fast Refresh</td><td><code>eslint.config.js</code></td></tr><tr><td><code>globals</code></td><td>^17.14.0 / 17.14.0</td><td>Lists of browser and Node global names for ESLint</td><td><code>eslint.config.js</code></td></tr><tr><td>Vite (not declared)</td><td>none / 7.3.1</td><td>Dev server and bundler</td><td><code>vite.config.js</code>, scripts <code>dev</code>, <code>build</code>, <code>preview</code>, <code>backend/dev.js</code></td></tr></tbody></table>
+<p><strong><code>@vitejs/plugin-react</code></strong> compiles JSX with esbuild and injects React Fast Refresh, so
+editing a component keeps its state in the browser.</p>
+<p><strong><code>@tailwindcss/vite</code> and <code>tailwindcss</code>.</strong> Tailwind 4 ships its own CSS pipeline
+(based on Lightning CSS), which also adds vendor prefixes. That is why
+<strong><code>autoprefixer</code></strong> is not used: Tailwind 3 needed it through PostCSS, Tailwind 4 does
+not, and the repository has no <code>postcss.config.*</code> file. It is a leftover that can be
+removed.</p>
+<p>**<code>eslint</code>, <code>@eslint/js</code>, <code>globals</code>, <code>eslint-plugin-react-hooks</code>,
+<code>eslint-plugin-react-refresh</code>** are only used by <code>eslint.config.js</code> (explained below).
+Version 7 of the hooks plugin includes rules from the React Compiler, such as
+<code>react-hooks/set-state-in-effect</code> and <code>react-hooks/immutability</code>, which are stricter
+than the classic two rules.</p>
+<blockquote class="warning"><p><strong>Warning:</strong> Vite itself is not in <code>devDependencies</code>. It is installed only because
+npm 7+ installs missing peer dependencies automatically. Installing with
+<code>--legacy-peer-deps</code>, or a plugin update that widens its peer range, can remove Vite
+or change its major version without any change in <code>package.json</code>. Add
+<code>&quot;vite&quot;: &quot;^7.3.1&quot;</code> to <code>devDependencies</code> so the version is pinned by the project.</p></blockquote>
+<h3 id="viteconfigjs" class="fn"><code>vite.config.js</code></h3>
+<div class="codeblock"><div class="caption">vite.config.js:9-30</div><pre><code><span class="tok-k">const</span> apiProxyTarget = process.env.API_PROXY_TARGET || <span class="tok-s">&quot;http://127.0.0.1:5055&quot;</span>;
+
+<span class="tok-k">export</span> <span class="tok-k">default</span> defineConfig({
+  plugins: [react(), tailwindcss()],
+  server: {
+    host: <span class="tok-k">true</span>,
+    watch: {
+      usePolling: <span class="tok-k">true</span>,
+      interval: <span class="tok-n">1000</span>
+    },
+    historyApiFallback: <span class="tok-k">true</span>,
+    proxy: {
+      <span class="tok-s">&quot;/api&quot;</span>: {
+        target: apiProxyTarget,
+        changeOrigin: <span class="tok-k">true</span>
+      }
+    }
+  },
+  build: {
+    outDir: <span class="tok-s">&quot;dist&quot;</span>
+  }
+});</code></pre></div>
+<p>What each part does:</p>
+<table><thead><tr><th>Setting</th><th>Effect</th><th>Why it is here</th></tr></thead><tbody><tr><td><code>plugins: [react(), tailwindcss()]</code></td><td>JSX and Fast Refresh; Tailwind compiled from <code>src/main.css</code></td><td>Required by the stack.</td></tr><tr><td><code>server.host: true</code></td><td>Listens on all network interfaces</td><td>Other machines in the office can open the dev server.</td></tr><tr><td><code>server.watch.usePolling</code> with <code>interval: 1000</code></td><td>Checks files for changes once a second instead of using OS events</td><td>The repository is often on an SMB share where Windows does not send change events (<code>backend/dev.js</code> sets <code>CHOKIDAR_USEPOLLING</code> for the same reason).</td></tr><tr><td><code>server.historyApiFallback: true</code></td><td>Not a Vite option</td><td>Vite already serves <code>index.html</code> for unknown paths in a single-page app, so this line has no effect and can be removed.</td></tr><tr><td><code>server.proxy[&quot;/api&quot;]</code></td><td>Forwards <code>/api/*</code> to the Node API</td><td>The browser sees one origin, so the session cookie works without CORS in development.</td></tr><tr><td><code>API_PROXY_TARGET</code></td><td>Changes the proxy target</td><td>Lets a second office instance run its own API on another port, for example <code>API_PROXY_TARGET=http://127.0.0.1:5056 npm run dev -- --port 5174</code>.</td></tr><tr><td><code>build.outDir: &quot;dist&quot;</code></td><td>Output folder of <code>npm run build</code></td><td><code>backend/server.js</code> serves this folder in production when it exists.</td></tr></tbody></table>
+<p><code>process</code> is imported from <code>node:process</code> because the config file is an ES module and
+ESLint treats it with browser globals (see below). There is no <code>base</code> option: the
+default is <code>/</code>, and the demo build passes <code>--base</code> on the command line, which
+<code>src/utils/basePath.js</code> then reads from <code>import.meta.env.BASE_URL</code>.</p>
+<h3 id="eslintconfigjs" class="fn"><code>eslint.config.js</code></h3>
+<div class="codeblock"><div class="caption">eslint.config.js:7-35</div><pre><code><span class="tok-k">export</span> <span class="tok-k">default</span> defineConfig([
+  globalIgnores([<span class="tok-s">'dist'</span>]),
+  {
+    files: [<span class="tok-s">'backend/**/*.js'</span>],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+  {
+    files: [<span class="tok-s">'**/*.{js,jsx}'</span>],
+    <span class="tok-k">extends</span>: [
+      js.configs.recommended,
+      reactHooks.configs.flat[<span class="tok-s">'recommended-latest'</span>],
+      reactRefresh.configs.vite,
+    ],
+    languageOptions: {
+      ecmaVersion: <span class="tok-n">2020</span>,
+      globals: globals.browser,
+      parserOptions: {
+        ecmaVersion: <span class="tok-s">'latest'</span>,
+        ecmaFeatures: { jsx: <span class="tok-k">true</span> },
+        sourceType: <span class="tok-s">'module'</span>,
+      },
+    },
+    rules: {
+      <span class="tok-s">'no-unused-vars'</span>: [<span class="tok-s">'error'</span>, { varsIgnorePattern: <span class="tok-s">'^[A-Z_]'</span> }],
+    },
+  },
+])</code></pre></div>
+<p>This is ESLint's &quot;flat config&quot; format (one exported array; each object applies to the
+files its <code>files</code> pattern matches, and later objects are merged over earlier ones).</p>
+<ol><li><code>globalIgnores(['dist'])</code> skips the build output.</li><li>Files under <code>backend/</code> get Node's global names (<code>process</code>, <code>Buffer</code>, and so on).</li><li>Every <code>.js</code> and <code>.jsx</code> file, backend included, gets the recommended core rules, the React Hooks rules, the Fast Refresh rule and browser globals. The backend therefore ends up with both browser and Node globals, which is harmless but means ESLint will not catch <code>window</code> used by mistake in server code.</li><li><code>no-unused-vars</code> ignores variables whose name starts with a capital letter or an underscore (<code>varsIgnorePattern: '^[A-Z_]'</code>), so imported components like <code>App</code> and deliberately unused <code>_name</code> variables are allowed.</li></ol>
+<p><code>languageOptions.ecmaVersion: 2020</code> and <code>parserOptions.ecmaVersion: 'latest'</code>
+disagree; the code already uses newer syntax (for example <code>??=</code> in <code>backend/dev.js</code>)
+and parses fine, so only the <code>'latest'</code> value should be kept.</p>
+<p>Running <code>npx eslint .</code> today reports 62 problems (52 errors, 10 warnings) in 23
+files. The largest groups are <code>no-unused-vars</code> (18), <code>react-hooks/set-state-in-effect</code>
+(17) and <code>react-hooks/exhaustive-deps</code> (10). Many <code>no-unused-vars</code> errors come from a
+deliberate pattern: removing keys from an object by destructuring, as in
+<code>backend/server.js:1521-1525</code>. Adding <code>ignoreRestSiblings: true</code> and
+<code>argsIgnorePattern: '^_'</code> to the rule would silence those without hiding real
+mistakes, and a <code>&quot;lint&quot;: &quot;eslint .&quot;</code> script would make the check part of the routine.</p>
+<h2 id="platform-built-ins-doing-framework-work">Platform built-ins doing framework work</h2>
+<p>The small dependency list is possible because Node 22 provides most of what a
+framework would otherwise bring.</p>
+<table><thead><tr><th>Built-in</th><th>Replaces</th><th>Where</th><th>What it does here</th></tr></thead><tbody><tr><td><code>node:sqlite</code></td><td><code>better-sqlite3</code>, an ORM</td><td><code>backend/db.js</code></td><td><code>DatabaseSync</code> opens the database, runs <code>CREATE TABLE IF NOT EXISTS</code>, prepared statements and <code>BEGIN IMMEDIATE</code> transactions (<code>withTransaction</code>).</td></tr><tr><td><code>node:http</code></td><td>Express, Fastify</td><td><code>backend/http-app.js</code></td><td><code>http.createServer</code> drives the self-built router.</td></tr><tr><td><code>node:test</code></td><td>Jest, Vitest, Mocha</td><td><code>backend/test/*.test.js</code> (17 files)</td><td>Test runner and <code>assert</code>; <code>npm test</code> runs <code>node --test</code>. The tests also import frontend helpers from <code>src/utils/*</code>, which is why those files must stay plain ESM without JSX.</td></tr><tr><td><code>node:zlib</code></td><td><code>jszip</code>, <code>adm-zip</code></td><td><code>backend/office-zip.js</code></td><td>Inflates and deflates the entries of <code>.docx</code> and <code>.xlsx</code> packages; together with a hand-written CRC-32 and zip directory parser it replaces both a zip library and an Office library.</td></tr><tr><td><code>node:buffer</code></td><td>none</td><td><code>backend/office-zip.js</code></td><td><code>kMaxLength</code> guards against zip entries larger than a Buffer can hold.</td></tr><tr><td><code>node:crypto</code></td><td><code>bcrypt</code>, <code>uuid</code></td><td><code>backend/db.js</code>, <code>backend/server.js</code>, <code>backend/word-templates.js</code></td><td><code>scryptSync</code> password hashes with <code>timingSafeEqual</code>, random session tokens stored as SHA-256 hashes, <code>randomUUID</code> record ids, SHA-256 of uploaded templates.</td></tr><tr><td><code>node:fs</code>, <code>node:path</code>, <code>node:url</code></td><td>none</td><td>14, 12 and 4 files</td><td>Template and Excel folders, static files, <code>fileURLToPath(import.meta.url)</code> to find the project folder.</td></tr><tr><td><code>node:child_process</code></td><td><code>concurrently</code>, <code>npm-run-all</code></td><td><code>backend/dev.js</code></td><td><code>npm run dev:all</code> starts the API (<code>node --watch</code>) and Vite as two child processes and stops both together.</td></tr><tr><td><code>node:process</code></td><td>none</td><td><code>vite.config.js</code></td><td>Explicit import of <code>process</code> in the Vite config.</td></tr><tr><td><code>node --watch</code></td><td><code>nodemon</code></td><td><code>dev:api</code> script, <code>backend/dev.js</code></td><td>Restarts the API when a backend file changes.</td></tr><tr><td><code>backend/env.js</code> (own code)</td><td><code>dotenv</code></td><td><code>backend/env.js</code></td><td>Reads <code>.env</code> or the file named by <code>ENV_FILE</code>; values already in the environment win.</td></tr></tbody></table>
+<h2 id="suggested-new-libraries" class="page-break">Suggested new libraries</h2>
+<p>Each suggestion below respects the project's constraints: it is installed from npm
+once, works with no internet afterwards, adds no CDN or remote service, and is small.
+Where a few lines of local code would do the same job, that is said too.</p>
+<table><thead><tr><th>Library</th><th>Problem it solves here</th><th>Where it would help</th><th>Effort</th><th>Risk</th></tr></thead><tbody><tr><td><code>valibot</code></td><td>Request validation spread over hand-written checks and string matching</td><td><code>backend/server.js</code> create, user and project routes</td><td>M</td><td>Low</td></tr><tr><td><code>react-error-boundary</code> (or a 25-line local class)</td><td>A failed lazy chunk or render error blanks the whole app</td><td><code>src/App.jsx</code> around <code>&lt;Suspense&gt;</code></td><td>S</td><td>Very low</td></tr><tr><td><code>eslint-plugin-jsx-a11y</code></td><td>No automated accessibility checks on forms, dialogs and tables</td><td><code>eslint.config.js</code></td><td>S</td><td>None at runtime</td></tr><tr><td><code>@playwright/test</code> (dev only)</td><td>No end-to-end check of the main flows in a real browser</td><td>new <code>e2e/</code> folder</td><td>M</td><td>None at runtime</td></tr><tr><td><code>@tanstack/react-query</code> (optional)</td><td>Each screen re-implements loading, error and refresh state for its fetches</td><td><code>src/components/admin/*</code>, <code>src/records/*</code>, DC pages</td><td>L</td><td>Medium</td></tr></tbody></table>
+<h3 id="valibot-one-schema-per-request-body" class="fn"><code>valibot</code>: one schema per request body</h3>
+<p><strong>Current pain.</strong> Validation is written by hand in every route, and some routes decide
+whether an error is a 400 by comparing the message text with a hard-coded list. In
+<code>backend/server.js:1860</code> the <code>POST /api/{collection}</code> handler lists 17 exact error
+messages; a new validation message that is not added to that list turns a user
+mistake into a 500 response. Similar hand-written checks are in <code>validateAccount</code>
+(<code>backend/server.js:689</code>) and <code>normalizeProjectPayload</code> (<code>backend/server.js:587</code>).</p>
+<p><strong>What it adds.</strong> Valibot is a schema library made of small functions, so only the
+validators used end up in memory (a few kB). A schema describes the body once and
+returns typed issues instead of thrown strings:</p>
+<div class="codeblock"><div class="caption">sketch (not in the code base)</div><pre><code><span class="tok-k">import</span> * as v <span class="tok-k">from</span> <span class="tok-s">&quot;valibot&quot;</span>;
+<span class="tok-k">const</span> TrRequest = v.object({
+  project: v.pipe(v.string(), v.trim(), v.minLength(<span class="tok-n">1</span>, <span class="tok-s">&quot;Project is required&quot;</span>)),
+  location: v.pipe(v.string(), v.trim(), v.minLength(<span class="tok-n">1</span>, <span class="tok-s">&quot;Location is required&quot;</span>)),
+  testAge: v.picklist([<span class="tok-s">&quot;7 Days&quot;</span>, <span class="tok-s">&quot;28 Days&quot;</span>], <span class="tok-s">&quot;Test Age must be 7 Days or 28 Days&quot;</span>),
+});
+<span class="tok-k">const</span> result = v.safeParse(TrRequest, req.body);
+<span class="tok-k">if</span> (!result.success) <span class="tok-k">return</span> res.status(<span class="tok-n">400</span>).json({ error: result.issues[<span class="tok-n">0</span>].message });</code></pre></div>
+<p><strong>Costs.</strong> One backend-only dependency, no bundle impact unless the frontend reuses
+the schemas. Migration can be route by route.</p>
+<p><strong>When not to.</strong> If the team prefers zero dependencies, the same benefit comes from a
+local <code>class ValidationError extends Error { statusCode = 400 }</code> thrown by all
+validators, which removes the message list at <code>server.js:1860</code>. That fix is worth
+doing either way.</p>
+<h3 id="react-error-boundary-keep-a-broken-screen-from-blanking-the-app" class="fn"><code>react-error-boundary</code>: keep a broken screen from blanking the app</h3>
+<p><strong>Current pain.</strong> <code>src/App.jsx:94</code> wraps all lazy routes in one <code>&lt;Suspense&gt;</code> with no
+error boundary, and none exists elsewhere in <code>src/</code>. After the office server is
+updated (<code>npm run build</code> replaces the hashed chunk files), a user with the old page
+open who navigates to a screen not loaded yet gets a failed dynamic import; React then
+unmounts the whole tree and shows an empty page with no message.</p>
+<p><strong>What it adds.</strong> An <code>&lt;ErrorBoundary fallbackRender={...}&gt;</code> around the <code>&lt;Suspense&gt;</code>
+that shows &quot;This page could not load. Reload&quot; and a button calling
+<code>window.location.reload()</code>. The package is about 1 kB.</p>
+<p><strong>When not to.</strong> React's error boundary is a class component; writing it locally
+(<code>componentDidCatch</code> plus <code>getDerivedStateFromError</code>, about 25 lines) avoids the
+dependency entirely and fits the project's minimal-dependency rule just as well.</p>
+<h3 id="eslint-plugin-jsx-a11y-catch-accessibility-slips-while-linting" class="fn"><code>eslint-plugin-jsx-a11y</code>: catch accessibility slips while linting</h3>
+<p><strong>Current pain.</strong> The app has many custom dialogs, comboboxes and icon buttons
+(<code>src/records/combobox.jsx</code>, <code>src/components/SearchableInput.jsx</code>,
+<code>src/components/admin/TemplateDialogs.jsx</code>). Their keyboard and label behaviour is
+checked by hand only.</p>
+<p><strong>What it adds.</strong> Rules such as <code>label-has-associated-control</code>,
+<code>no-static-element-interactions</code> and <code>click-events-have-key-events</code>, enabled with one
+more entry in the <code>extends</code> list of <code>eslint.config.js</code>. Development only; nothing
+ships to the browser.</p>
+<p><strong>When not to.</strong> If the team does not plan to fix the existing 62 lint problems
+first, adding more rules only adds noise. Clean the current output, then add this.</p>
+<h3 id="playwrighttest-a-few-end-to-end-smoke-tests" class="fn"><code>@playwright/test</code>: a few end-to-end smoke tests</h3>
+<p><strong>Current pain.</strong> <code>backend/test/integration.test.js</code> tests the API well, but nothing
+checks that the screens still work together: sign in, create an IR, see it in the DC
+queue, download the Word file. These flows break across the frontend and backend at
+once (for example the serial-number preview conflict, <code>server.js:1733-1740</code>).</p>
+<p><strong>What it adds.</strong> A test runner that drives Chromium against <code>npm start</code> with a
+throwaway <code>DATABASE_FILE</code>, the same pattern the integration test already uses.</p>
+<p><strong>Costs.</strong> A large development download (the browser binaries, around 150 MB),
+installed once; it runs offline afterwards. Tests in a real browser are slower, so
+keep them to five or six smoke flows.</p>
+<p><strong>When not to.</strong> On a machine where the browsers cannot be installed, or if no one
+will run the tests before a release.</p>
+<h3 id="tanstackreact-query-optional-shared-loading-and-caching-of-api-data" class="fn"><code>@tanstack/react-query</code> (optional): shared loading and caching of API data</h3>
+<p><strong>Current pain.</strong> 18 production files call <code>fetch</code> directly, each with its own
+loading, error and refresh state. There are at least three slightly different JSON
+helpers: <code>readJson</code> in <code>src/components/admin/templateApi.js:4</code>, another <code>readJson</code> in
+<code>src/components/dc/DcRequestForm.jsx:14</code>, and <code>requestJson</code> with an 8-second timeout
+in <code>src/components/admin/DashboardTab.jsx:5</code>. Under <code>React.StrictMode</code> every loader
+runs twice in development.</p>
+<p><strong>What it adds.</strong> <code>useQuery([&quot;dc-queue&quot;, filters], fetcher)</code> gives caching,
+de-duplication, background refresh and one place for error handling. About 13 kB
+gzipped.</p>
+<p><strong>Costs.</strong> A new mental model for the team and a migration of every screen to get the
+full benefit. <strong>When not to.</strong> If the goal is only consistency, a single local
+<code>apiFetch(path, options)</code> helper in <code>src/</code> that every screen uses solves most of the
+duplication with no dependency. Start there; adopt React Query only if caching
+between screens becomes a real need.</p>
+<h3 id="considered-and-not-recommended">Considered and not recommended</h3>
+<table><thead><tr><th>Library</th><th>Why not here</th></tr></thead><tbody><tr><td>Express or Fastify</td><td><code>backend/http-app.js</code> already covers the needed features in about 300 lines with explicit body-size limits; a framework would add many dependencies for little gain.</td></tr><tr><td>An ORM (Prisma, Drizzle, Kysely)</td><td>Documents are JSON blobs in one <code>items</code> table; an ORM adds a build step and native binaries (Prisma) without matching the data model.</td></tr><tr><td><code>docxtemplater</code>, <code>docx</code>, <code>exceljs</code>, SheetJS</td><td><code>backend/office-zip.js</code> and <code>backend/word.js</code> already handle the templates, including merging checklist documents; a library would mean rewriting working, tested export code. SheetJS's npm package (<code>xlsx</code>) is also no longer updated there.</td></tr><tr><td><code>dotenv</code></td><td><code>backend/env.js</code> does the same and adds the per-instance <code>ENV_FILE</code> rule.</td></tr><tr><td>Vitest or Jest</td><td><code>node:test</code> already runs all 17 test files with no configuration.</td></tr><tr><td>A UI component kit (MUI, Chakra)</td><td>Conflicts with the custom direction-C design system and adds a large bundle.</td></tr><tr><td>Any hosted service (Sentry, analytics, Google Fonts)</td><td>Breaks the offline-first rule.</td></tr></tbody></table>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          const node = holder.firstElementChild || holder;
+          pre.replaceWith(node);
+          // A wide left-to-right flowchart shrinks until its text is unreadable.
+          // Try it top-to-bottom and keep whichever version prints larger.
+          const scaleOf = (el) => { const vb = el.viewBox && el.viewBox.baseVal; const w = el.getBoundingClientRect().width; return vb && vb.width && w ? w / vb.width : 1; };
+          const lr = /^(s*(?:%%[^
+]*
+s*)*)(flowchart|graph)s+(LR|RL)/;
+          if (lr.test(src) && scaleOf(node) < 0.55) {
+            try {
+              const alt = await mermaid.render('mmdtd' + i, src.replace(lr, '$1$2 TD'));
+              const h2 = document.createElement('div');
+              h2.innerHTML = alt.svg;
+              const node2 = h2.firstElementChild || h2;
+              node.replaceWith(node2);
+              if (scaleOf(node2) <= scaleOf(node)) node2.replaceWith(node);
+            } catch { /* keep the LR version */ }
+          }
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "01-libraries-and-frameworks:1796489843542", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>

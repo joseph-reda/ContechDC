@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Admin: Data Management Tab</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-frontend">
+  <p class="eyebrow">Frontend</p>
+  <h1>Admin: Data Management Tab</h1>
+  <p class="summary">How the administrator's &quot;Data Setup&quot; tab edits the catalogs that feed request forms and Word files - location rules, request descriptions and floors, shop-drawing subjects and sheet titles - and hosts the Word template and checklist sections.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 1 file</span></div>
+</header>
+<main>
+<h2 id="at-a-glance">At a glance</h2>
+<table><thead><tr><th>Route(s)</th><th>Who uses it</th><th>Main file</th><th>Lines</th><th>API endpoints called</th></tr></thead><tbody><tr><td><code>/admin#data</code> (tab &quot;Data Setup&quot; of <code>SuperAdminPanel</code>)</td><td><code>admin</code> only</td><td><code>src/components/admin/DataManagementTab.jsx</code></td><td>1,548</td><td><code>GET /api/projects</code>, <code>GET/POST /api/location-rules</code>, <code>GET/POST /api/admin/general-descriptions</code>, <code>DELETE /api/admin/general-descriptions/:department</code>, <code>POST /api/admin/general-descriptions-sd</code>, <code>DELETE /api/admin/general-descriptions-sd/:department</code>, <code>GET/POST /api/admin/sheet-titles</code>, <code>DELETE /api/admin/sheet-titles/:department</code>, <code>GET/POST /api/admin/subject-titles</code>, <code>DELETE /api/admin/subject-titles/:department</code></td></tr></tbody></table>
+<p><strong>Where it is shown.</strong> <code>src/App.jsx:126-133</code> mounts <code>SuperAdminPanel</code> at <code>/admin</code> behind <code>ProtectedRoute allowedRoles={[&quot;admin&quot;]}</code> (admins also get the panel at <code>/</code> and on unknown paths, <code>src/App.jsx:284-319</code>). The panel's <code>TABS</code> array lists this component as <code>{ id: &quot;data&quot;, label: &quot;Data Setup&quot;, description: &quot;Locations, templates, and drawing data&quot;, component: DataManagementTab }</code> (<code>src/pages/SuperAdminPanel.jsx:24</code>), and the active tab is read from the URL hash, so the tab lives at <code>/admin#data</code>. It is rendered with no props (<code>SuperAdminPanel.jsx:127</code>).</p>
+<p>Every catalog edited here is stored as a JSON value in the <code>settings</code> table (keys <code>location_rules</code>, <code>general_descriptions</code>, <code>general_descriptions_cpr</code>, <code>general_descriptions_ppir</code>, <code>general_descriptions_tr</code>, <code>general_descriptions_sd</code>, <code>sheet_titles</code>, <code>subject_titles</code>). The engineer request form reads them back through public endpoints such as <code>GET /api/general-descriptions</code>, <code>GET /api/locations</code>, <code>GET /api/sheet-titles/:department</code> and <code>GET /api/subject-titles/:department</code>.</p>
+<h2 id="what-the-user-sees-and-does">What the user sees and does</h2>
+<p>A heading &quot;Data setup&quot; and a row of section tabs (internal ids in brackets):</p>
+<table><thead><tr><th>Tab label</th><th>Section id</th><th>What it edits</th></tr></thead><tbody><tr><td>Request locations</td><td><code>location_rules</code></td><td>per-project location rules: pattern, location type and floors</td></tr><tr><td>Word templates</td><td><code>templates</code></td><td>delegated to <code>WordTemplatesSection</code> (explained in the templates and checklists PDF)</td></tr><tr><td>Word checklists</td><td><code>checklists</code></td><td>delegated to <code>ChecklistManagementSection</code>; the tab exists only when the <code>checklist</code> feature is on</td></tr><tr><td>Request descriptions</td><td><code>descriptions</code></td><td>IR, CPR and TR description lists and floor lists per department</td></tr><tr><td>Shop drawing subjects</td><td><code>subjects</code></td><td>subject titles per department</td></tr><tr><td>Drawing lists</td><td><code>sheets</code></td><td>sheet titles with abbreviations per department</td></tr></tbody></table>
+<p>Each catalog editor follows the same pattern: pick a department (or a project for location rules), edit a <strong>local draft</strong> list (add, edit in place, remove), then press <strong>Save</strong> to send the whole list, or <strong>Delete All</strong> to remove the department's entry. The one exception is floors: &quot;Add &amp; Save Floor&quot; saves immediately. A spinner covers the whole tab during the first load; toasts report every step (even selecting a department shows an &quot;info&quot; toast).</p>
+<h2 id="diagrams">Diagrams</h2>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  panel[&quot;SuperAdminPanel (/admin#data)&quot;] --&gt; tab[&quot;DataManagementTab&quot;]
+  tab --&gt; nav[&quot;Section tabs&quot;]
+  tab --&gt; loc[&quot;Request locations editor&quot;]
+  tab --&gt; tpl[&quot;WordTemplatesSection&quot;]
+  tab --&gt; chk[&quot;ChecklistManagementSection (feature checklist)&quot;]
+  tab --&gt; desc[&quot;Request descriptions editor (IR, CPR, TR)&quot;]
+  desc -.-&gt; sd[&quot;SD descriptions editor (unreachable)&quot;]
+  tab --&gt; subj[&quot;Shop drawing subjects editor&quot;]
+  tab --&gt; sheets[&quot;Drawing lists editor&quot;]
+  chk -.-&gt; feature[&quot;useFeature('checklist')&quot;]</pre><figcaption>Component tree of the Data Setup tab</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+  actor Admin
+  participant UI as Descriptions editor
+  participant Tab as DataManagementTab state
+  participant API as Node API
+  participant DB as settings table
+  Admin-&gt;&gt;UI: choose department and type
+  UI-&gt;&gt;Tab: handleSelectDepartment copies catalog into editingDescriptions
+  Admin-&gt;&gt;UI: add, edit or remove lines
+  UI-&gt;&gt;Tab: update local draft only
+  Admin-&gt;&gt;UI: click Save
+  UI-&gt;&gt;Tab: handleSaveDescriptions
+  Tab-&gt;&gt;API: POST /api/admin/general-descriptions with department, type, base, floors
+  API-&gt;&gt;DB: replace values for that department
+  API--&gt;&gt;Tab: success
+  Tab-&gt;&gt;API: GET /api/admin/general-descriptions
+  API--&gt;&gt;Tab: all five catalogs
+  Tab--&gt;&gt;Admin: toast and refreshed lists</pre><figcaption>Draft-then-save flow of a catalog editor (descriptions shown)</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">flowchart LR
+  loc[&quot;Request locations&quot;] --&gt; k1[&quot;location_rules&quot;]
+  desc[&quot;Request descriptions&quot;] --&gt; k2[&quot;general_descriptions (IR)&quot;]
+  desc --&gt; k3[&quot;general_descriptions_cpr (Civil only)&quot;]
+  desc --&gt; k4[&quot;general_descriptions_tr&quot;]
+  sdEd[&quot;SD descriptions (unreachable)&quot;] --&gt; k5[&quot;general_descriptions_sd&quot;]
+  subj[&quot;Shop drawing subjects&quot;] --&gt; k6[&quot;subject_titles&quot;]
+  sheets[&quot;Drawing lists&quot;] --&gt; k7[&quot;sheet_titles&quot;]</pre><figcaption>Settings keys written by each editor</figcaption></figure>
+<h2 id="how-it-works">How it works</h2>
+<ol><li><strong>Mount.</strong> <code>useEffect</code> at line 105 calls <code>loadAllData()</code>, which runs five loaders in parallel: projects, location rules, all description catalogs (one call returns all five), sheet titles and subject titles. Until they all finish, the whole tab (including the template and checklist sections) shows a spinner.</li><li><strong>Normalising sheet titles.</strong> <code>loadAllSheetTitles</code> accepts both old string entries and <code>{ title, abbr }</code> objects, fills missing abbreviations with <code>getInitialsFromTitle</code>, and drops blank titles.</li><li><strong>Keeping the selection after a save.</strong> <code>loadAllDescriptions</code> re-selects the department and type that were active, so the editor does not jump back to Architectural after every save. CPR always uses the <code>Civil</code> entry.</li><li><strong>Location rules.</strong> The project cards list every project with its rule count. Editing copies that project's rules into <code>editingProjectRules</code>; new rules are appended locally; Save posts the full list to <code>POST /api/location-rules</code>. &quot;Delete all rules&quot; posts an empty list for the project. The server requires a non-blank pattern, type and floor names, unique patterns and at most 200 rules (<code>server.js:889-911</code>).</li><li><strong>Descriptions.</strong> The type buttons switch between IR, CPR and TR. For IR and TR the admin picks one of five departments (keys are full names such as <code>Architectural</code>, which is what <code>GET /api/general-descriptions</code> maps the abbreviations to). Base descriptions are draft-then-save; floors are added from a list of common floors or typed in, are checked for duplicates without regard to case, and are saved straight away through <code>persistDescriptions</code>.</li><li><strong>Subjects and sheets.</strong> Simple per-department string lists (subjects) or <code>{ title, abbr }</code> lists (sheets), draft-then-save, with Delete All per department.</li><li><strong>Delete All</strong> in every editor asks <code>window.confirm</code> and calls the matching <code>DELETE</code> endpoint, which removes the department key from the stored object.</li></ol>
+<h2 id="api-calls">API calls</h2>
+<table><thead><tr><th>Method + path</th><th>Called from</th><th>Purpose</th><th>Request body</th><th>Response used for</th></tr></thead><tbody><tr><td><code>GET /api/projects</code></td><td><code>loadProjects</code></td><td>project cards</td><td>none</td><td><code>data.projects</code> object</td></tr><tr><td><code>GET /api/location-rules</code></td><td><code>loadLocationRules</code></td><td>all rules</td><td>none</td><td><code>data.location_rules</code></td></tr><tr><td><code>POST /api/location-rules</code></td><td><code>handleSaveProjectRules</code>, <code>handleDeleteProjectRules</code></td><td>replace one project's rules</td><td><code>project</code>, <code>rules</code></td><td>status only, then reload</td></tr><tr><td><code>GET /api/admin/general-descriptions</code></td><td><code>loadAllDescriptions</code></td><td>IR, CPR, PPIR, TR and SD catalogs</td><td>none</td><td>five state objects plus the active draft</td></tr><tr><td><code>POST /api/admin/general-descriptions</code></td><td><code>persistDescriptions</code></td><td>replace one department's list</td><td><code>department</code>, <code>type</code>, <code>descriptions.base</code>, <code>descriptions.floors</code></td><td>error text or success, then reload</td></tr><tr><td><code>DELETE /api/admin/general-descriptions/:department?type=</code></td><td><code>handleDeleteDepartmentDescriptions</code></td><td>remove a department entry</td><td>none</td><td>status, then reload</td></tr><tr><td><code>POST /api/admin/general-descriptions-sd</code></td><td><code>handleSaveSDDescriptions</code></td><td>replace SD base and elements</td><td><code>department</code>, <code>descriptions.base</code>, <code>descriptions.elements</code></td><td>status, then reload</td></tr><tr><td><code>DELETE /api/admin/general-descriptions-sd/:department</code></td><td><code>handleDeleteSDDepartment</code></td><td>remove SD entry</td><td>none</td><td>status, then reload</td></tr><tr><td><code>GET /api/admin/sheet-titles</code></td><td><code>loadAllSheetTitles</code></td><td>all sheet titles</td><td>none</td><td>normalised <code>{ title, abbr }</code> lists</td></tr><tr><td><code>POST /api/admin/sheet-titles</code></td><td><code>handleSaveSheets</code></td><td>replace one department</td><td><code>department</code>, <code>sheets</code></td><td>status, then reload</td></tr><tr><td><code>DELETE /api/admin/sheet-titles/:department</code></td><td><code>handleDeleteDepartmentSheets</code></td><td>remove department</td><td>none</td><td>status, then reload</td></tr><tr><td><code>GET /api/admin/subject-titles</code></td><td><code>loadAllSubjectTitles</code></td><td>all subject titles</td><td>none</td><td>lists per department</td></tr><tr><td><code>POST /api/admin/subject-titles</code></td><td><code>handleSaveSubjects</code></td><td>replace one department</td><td><code>department</code>, <code>subjects</code></td><td>status, then reload</td></tr><tr><td><code>DELETE /api/admin/subject-titles/:department</code></td><td><code>handleDeleteDepartmentSubjects</code></td><td>remove department</td><td>none</td><td>status, then reload</td></tr></tbody></table>
+<h2 id="files">Files</h2>
+<table><thead><tr><th>File</th><th>Lines</th><th>Role</th></tr></thead><tbody><tr><td><code>src/components/admin/DataManagementTab.jsx</code></td><td>1,548</td><td>Constants (<code>DEPARTMENTS</code> with full names, <code>COMMON_FLOORS</code>), the <code>getInitialsFromTitle</code> helper, and the <code>DataManagementTab</code> component: state (lines 38-86), loaders (105-249), four groups of handlers (254-801), and one large render with five inline editors (823-1546).</td></tr></tbody></table>
+<h2 id="functions-reference" class="page-break">Functions reference</h2>
+<h4 id="srccomponentsadmindatamanagementtabjsx">src/components/admin/DataManagementTab.jsx</h4>
+<h3 id="getinitialsfromtitletitle" class="fn"><code>getInitialsFromTitle(title)</code></h3>
+<p><code>src/components/admin/DataManagementTab.jsx:27</code> · function · not exported</p>
+<p>Makes a fallback abbreviation for a sheet title: <code>&quot;XX&quot;</code> for an empty title, the first two letters of a one-word title, otherwise the first letters of the first two words, upper-cased. <code>&quot;SUNSCREEN ELEVATION 1&quot;</code> becomes <code>&quot;SE&quot;</code>.</p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>title</code></td><td>string</td><td>sheet title</td></tr></tbody></table>
+<p><strong>Returns:</strong> a two-letter string. <strong>Called by:</strong> <code>loadAllSheetTitles</code>, <code>handleAddSheet</code>, <code>handleSaveSheets</code>.</p>
+<h3 id="datamanagementtab" class="fn"><code>DataManagementTab()</code></h3>
+<p><code>src/components/admin/DataManagementTab.jsx:37</code> · React component · default export · catalog endpoints listed above</p>
+<p>The whole tab. It has no props. It keeps one block of state per editor: location rules (<code>locationRules</code>, <code>projects</code>, <code>editingProjectRules</code>, <code>newRule</code>), descriptions (five catalog objects, <code>selectedDepartment</code>, <code>descriptionType</code>, <code>editingDescriptions</code>, <code>editingSDDescriptions</code>, <code>newDescription</code>, <code>customFloor</code>), sheets (<code>sheetTitles</code>, <code>selectedSheetDept</code>, <code>editingSheets</code>, <code>newSheet</code>) and subjects (<code>subjectTitles</code>, <code>selectedSubjectDept</code>, <code>editingSubjects</code>, <code>newSubject</code>), plus <code>loading</code>, <code>saving</code>, <code>toast</code> and <code>activeSection</code>. <code>useFeature(&quot;checklist&quot;)</code> decides whether the Word checklists tab is listed. A small <code>stats</code> memo (line 804) counts projects with rules and departments per catalog; only <code>projectsWithRules</code> is displayed.</p>
+<p><strong>Returns:</strong> JSX: spinner during the first load, then the section tabs and the active editor.
+<strong>Side effects:</strong> network calls, <code>window.confirm</code> prompts, toast timer cleared on unmount.
+<strong>Calls:</strong> <code>WordTemplatesSection</code>, <code>ChecklistManagementSection</code> (both receive <code>showToast</code>), <code>useFeature</code>, <code>getInitialsFromTitle</code>.</p>
+<div class="codeblock"><div class="caption">src/components/admin/DataManagementTab.jsx:432-451</div><pre><code><span class="tok-k">const</span> persistDescriptions = <span class="tok-k">async</span> (descriptions, successMessage) =&gt; {
+  <span class="tok-k">if</span> (!descriptions.department) { showToast(<span class="tok-s">&quot;Department is required&quot;</span>, <span class="tok-s">&quot;error&quot;</span>); <span class="tok-k">return</span> <span class="tok-k">false</span>; }
+  setSaving(<span class="tok-k">true</span>);
+  <span class="tok-k">try</span> {
+    <span class="tok-k">const</span> requestData = {
+      department: descriptions.department,
+      descriptions: {
+        base: descriptions.base.filter(item =&gt; item.trim() !== <span class="tok-s">&quot;&quot;</span>),
+        floors: descriptions.floors.filter(item =&gt; item.trim() !== <span class="tok-s">&quot;&quot;</span>),
+      },
+      type: descriptions.type,
+    };
+    <span class="tok-k">const</span> res = <span class="tok-k">await</span> fetch(<span class="tok-s">`${API_URL}/admin/general-descriptions`</span>, {
+      method: <span class="tok-s">&quot;POST&quot;</span>, headers: { <span class="tok-s">&quot;Content-Type&quot;</span>: <span class="tok-s">&quot;application/json&quot;</span> },
+      body: JSON.stringify(requestData),
+    });</code></pre></div>
+<p>Only <code>base</code> and <code>floors</code> are sent. The server stores <code>base</code>, <code>floors</code> <strong>and <code>levels</code></strong> (<code>server.js:1301</code>), so a missing <code>levels</code> is saved as an empty list. The default Survey catalog has levels (<code>FFL</code>, <code>SSL</code>, <code>TOS</code>, <code>TOC</code>, <code>server.js:148</code>) that the engineer form uses, so saving the Survey IR or TR descriptions from this tab erases them. See the Notes.</p>
+<p><strong>Inner functions of <code>DataManagementTab</code></strong></p>
+<p>Loading and toast:</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>showToast</code></td><td>92</td><td><code>useCallback</code>; shows a toast for 3 s (6 s for errors), replacing any earlier one. Only <code>error</code> and <code>warning</code> get their own colour; <code>info</code> looks like success.</td></tr><tr><td><code>loadAllData</code></td><td>109</td><td>Sets <code>loading</code> and runs the five loaders with <code>Promise.all</code>.</td></tr><tr><td><code>loadProjects</code></td><td>127</td><td>Fetches <code>/projects</code> into <code>projects</code>.</td></tr><tr><td><code>loadLocationRules</code></td><td>139</td><td>Fetches <code>/location-rules</code> into <code>locationRules</code>.</td></tr><tr><td><code>loadAllDescriptions</code></td><td>152</td><td>Fetches all description catalogs, stores the five objects, rebuilds <code>editingDescriptions</code> for the active department and type (CPR forces <code>Civil</code>), and resets the SD draft.</td></tr><tr><td><code>loadAllSheetTitles</code></td><td>198</td><td>Fetches sheet titles, normalises them to <code>{ title, abbr }</code>, and opens the first department (Architectural).</td></tr><tr><td><code>loadAllSubjectTitles</code></td><td>230</td><td>Fetches subject titles and opens the first department.</td></tr></tbody></table>
+<p>Location rules:</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>handleEditProjectRules</code></td><td>254</td><td>Copies one project's rules into the editor draft.</td></tr><tr><td><code>handleAddNewRule</code></td><td>260</td><td>Requires a pattern, appends <code>newRule</code> to the draft and clears the inputs (type may be blank here, the server will refuse it on save).</td></tr><tr><td><code>handleRemoveRule</code></td><td>273</td><td>Removes a rule from the draft by index.</td></tr><tr><td><code>handleUpdateRule</code></td><td>281</td><td>Sets one field (<code>pattern</code>, <code>type</code> or <code>floors</code>) of a draft rule.</td></tr><tr><td><code>handleSaveProjectRules</code></td><td>289</td><td>Posts the draft rules for the project, then reloads rules and projects. On failure it shows a generic message, not the server's reason.</td></tr><tr><td><code>handleDeleteProjectRules</code></td><td>318</td><td>Confirms, posts an empty rule list for the project, reloads, and closes the editor if it showed that project.</td></tr></tbody></table>
+<p>Request descriptions (IR, CPR, TR):</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>handleSelectDepartment</code></td><td>348</td><td>Sets department and type and copies the matching catalog entry (CPR always <code>Civil</code>, PPIR and TR per department) into the draft.</td></tr><tr><td><code>handleAddDescription</code></td><td>371</td><td>For a base description, appends it to the draft. For a floor, takes the typed or selected floor, refuses duplicates, appends it and saves at once through <code>persistDescriptions</code>.</td></tr><tr><td><code>handleRemoveBaseDescription</code></td><td>400</td><td>Removes a base description from the draft.</td></tr><tr><td><code>handleRemoveFloor</code></td><td>408</td><td>Removes a floor from the draft (saved only on Save).</td></tr><tr><td><code>handleUpdateBaseDescription</code></td><td>416</td><td>Edits a base description in place.</td></tr><tr><td><code>handleUpdateFloor</code></td><td>424</td><td>Edits a floor name in place.</td></tr><tr><td><code>persistDescriptions</code></td><td>432</td><td>Posts the department's base and floors with the type, reloads the catalogs, and returns <code>true</code> or <code>false</code>.</td></tr><tr><td><code>handleSaveDescriptions</code></td><td>468</td><td>Saves the current draft through <code>persistDescriptions</code>.</td></tr><tr><td><code>handleDeleteDepartmentDescriptions</code></td><td>470</td><td>Confirms and deletes the department entry for the current type, then reloads.</td></tr></tbody></table>
+<p>Shop drawing descriptions (the editor exists, but no button sets <code>descriptionType</code> to <code>&quot;sd&quot;</code>, so these handlers cannot be reached from the UI):</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>handleSelectSDDepartment</code></td><td>496</td><td>Loads one department's SD base and elements into the SD draft.</td></tr><tr><td><code>handleAddSDDescription</code></td><td>509</td><td>Appends the typed text as a base description or an element.</td></tr><tr><td><code>handleRemoveSDBase</code></td><td>526</td><td>Removes an SD base description by index.</td></tr><tr><td><code>handleRemoveSDElement</code></td><td>534</td><td>Removes an SD element by index.</td></tr><tr><td><code>handleUpdateSDBase</code></td><td>542</td><td>Edits an SD base description in place.</td></tr><tr><td><code>handleUpdateSDElement</code></td><td>550</td><td>Edits an SD element in place.</td></tr><tr><td><code>handleSaveSDDescriptions</code></td><td>558</td><td>Posts base and elements to <code>/admin/general-descriptions-sd</code>, then reloads.</td></tr><tr><td><code>handleDeleteSDDepartment</code></td><td>592</td><td>Confirms and deletes the department's SD entry.</td></tr></tbody></table>
+<p>Drawing lists (sheet titles):</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>handleSelectSheetDept</code></td><td>618</td><td>Copies one department's sheets into the draft.</td></tr><tr><td><code>handleAddSheet</code></td><td>624</td><td>Appends <code>{ title, abbr }</code>, generating the abbreviation when it is empty.</td></tr><tr><td><code>handleRemoveSheet</code></td><td>638</td><td>Removes a sheet from the draft.</td></tr><tr><td><code>handleUpdateSheetTitle</code></td><td>646</td><td>Edits a sheet title in place.</td></tr><tr><td><code>handleUpdateSheetAbbr</code></td><td>654</td><td>Edits a sheet abbreviation in place.</td></tr><tr><td><code>handleSaveSheets</code></td><td>662</td><td>Drops blank titles, fills missing abbreviations, posts the list, then reloads.</td></tr><tr><td><code>handleDeleteDepartmentSheets</code></td><td>693</td><td>Confirms and deletes the department's sheets.</td></tr></tbody></table>
+<p>Shop drawing subjects:</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>handleSelectSubjectDept</code></td><td>717</td><td>Copies one department's subjects into the draft.</td></tr><tr><td><code>handleAddSubject</code></td><td>723</td><td>Appends the trimmed subject.</td></tr><tr><td><code>handleRemoveSubject</code></td><td>736</td><td>Removes a subject from the draft.</td></tr><tr><td><code>handleUpdateSubject</code></td><td>744</td><td>Edits a subject in place.</td></tr><tr><td><code>handleSaveSubjects</code></td><td>752</td><td>Drops blanks, posts the list, then reloads.</td></tr><tr><td><code>handleDeleteDepartmentSubjects</code></td><td>782</td><td>Confirms and deletes the department's subjects.</td></tr></tbody></table>
+<h2 id="notes-and-gotchas">Notes and gotchas</h2>
+<ul><li><strong>Saving Survey descriptions erases its levels.</strong> The draft has no <code>levels</code> field and the server overwrites the whole department entry (see the excerpt above). This also applies to TR.</li><li><strong>Floor names in location rules cannot contain spaces when typed.</strong> The floors input (line 992-996) is controlled through <code>value.split(&quot;,&quot;).map(f =&gt; f.trim())</code>; a space typed at the end of a word is trimmed away before the next key, so &quot;1st Floor&quot; becomes &quot;1stFloor&quot; unless pasted. A trailing comma creates a blank floor, which the server refuses (&quot;Location floor cannot be blank&quot;).</li><li><strong>Unsaved drafts are dropped silently</strong> when another department, type or project is selected; there is no &quot;unsaved changes&quot; warning.</li><li><strong>Adding a floor saves the whole draft,</strong> including base descriptions that were edited but not yet saved.</li><li><strong>Unreachable editors.</strong> The SD description editor (lines 1117-1149 and the eight SD handlers) and the PPIR catalog (loaded into <code>ppirDescriptions</code>) have no button that opens them. The &quot;Shop drawing subjects&quot; and &quot;Drawing lists&quot; tabs stay visible although shop drawings are hidden elsewhere &quot;per request&quot;.</li><li><strong>Department keys are full names</strong> (<code>Architectural</code>, <code>Electrical</code>, ...), unlike the abbreviations (<code>ARCH</code>, <code>ELECT</code>) used for records. The public <code>GET /api/general-descriptions</code> maps between them; for subjects and sheets the engineer form calls <code>/api/{subject,sheet}-titles/:department</code> with its own department name (<code>EngineerPage.jsx:435-444</code>), not verified here to use the same spelling.</li><li><strong>Errors:</strong> several handlers call <code>res.json()</code> on a failed response without a <code>catch</code> (lines 453, 581, 682, 703, 771, 792), so a non-JSON error replaces the real message; location-rule and subject saves ignore the server's message entirely.</li><li><code>DELETE</code> URLs put the department name in the path without <code>encodeURIComponent</code> (lines 474, 596, 697, 786). The fixed department list makes this harmless today.</li><li>Like the DC tab, this screen uses the older Tailwind and emoji look rather than direction C, and draws its own toast instead of using the panel's.</li></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          pre.replaceWith(holder.firstElementChild || holder);
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "33-frontend-admin-data-management:1796489799158", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>

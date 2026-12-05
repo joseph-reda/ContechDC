@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Admin: Users and Projects</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-frontend">
+  <p class="eyebrow">Frontend</p>
+  <h1>Admin: Users and Projects</h1>
+  <p class="summary">How the Users and Projects tabs of the admin panel create, edit and delete accounts and projects, and how they edit the per-project serial counters.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 2 files</span></div>
+</header>
+<main>
+<h2 id="at-a-glance">At a glance</h2>
+<table><thead><tr><th>Screen</th><th>Route</th><th>Who uses it</th><th>Main file</th><th>Lines</th><th>API endpoints called</th></tr></thead><tbody><tr><td>Users tab</td><td><code>/admin</code> (tab <code>users</code>)</td><td><code>admin</code></td><td><code>src/components/admin/UsersManagementTab.jsx</code></td><td>691</td><td><code>GET /api/users</code>, <code>POST /api/users</code>, <code>DELETE /api/users/:username</code></td></tr><tr><td>Projects tab</td><td><code>/admin</code> (tab <code>projects</code>)</td><td><code>admin</code></td><td><code>src/components/admin/ProjectsManagementTab.jsx</code></td><td>648</td><td><code>GET /api/projects</code>, <code>POST /api/projects</code>, <code>DELETE /api/projects/:name</code></td></tr></tbody></table>
+<p>Both components are tabs of <code>SuperAdminPanel</code> (<code>src/pages/SuperAdminPanel.jsx:22-23</code>), which is mounted on <code>/admin</code> behind <code>ProtectedRoute allowedRoles={[&quot;admin&quot;]}</code>. Each tab is self-contained: it owns its state, calls <code>fetch</code> directly with <code>API_URL</code> from <code>src/config.js</code> (<code>/api</code> unless <code>VITE_API_URL</code> is set), and shows its own toast. They do not use the shared helpers in <code>templateApi.js</code> that the newer admin sections use.</p>
+<p>The backend routes are in <code>backend/server.js:803-885</code>. All of them except <code>GET /api/projects</code> require the <code>admin</code> role (<code>requireAdmin</code>); <code>GET /api/projects</code> only requires a signed-in user because engineers and document controllers need the project list too.</p>
+<h2 id="what-the-user-sees-and-does">What the user sees and does</h2>
+<p><strong>Users tab.</strong> A two-column layout: on the left a sticky form (&quot;Add New User&quot; or &quot;Edit User&quot;), on the right a search box, two filters (role, department), the users table and four role counters.</p>
+<ul><li>The form starts with <strong>Account Role</strong>, because the role decides the rest of the form. Only the <code>engineer</code> role shows the <strong>Department</strong> select and the <strong>Allowed Request Types</strong> checkboxes (<code>ir</code>, <code>cpr</code>, <code>sd</code>). For other roles the department is not applicable and the request types are empty.</li><li><strong>Username</strong> is locked while editing (it is the account's key). <strong>Password</strong> is required for a new user and optional when editing (&quot;leave blank to keep current&quot;); <strong>Confirm Password</strong> appears only once a password is typed.</li><li>Each table row has <strong>Edit</strong> (loads the user into the form), <strong>Reset Password</strong> (asks for a new password in a browser prompt) and <strong>Delete</strong> (after a browser confirm).</li><li>States: a spinner while the first load runs; a &quot;No users found&quot; row when filters match nothing; a green or red toast after each action (errors stay 6 s, others 3 s).</li></ul>
+<p><strong>Projects tab.</strong> A header with <strong>Refresh</strong> and <strong>Add New Project</strong>, an optional form, a search box, one card per project and a statistics strip.</p>
+<ul><li>The form has <strong>Project Name</strong> (locked while editing), <strong>Description</strong> (max 2000 characters) and three groups of numeric counters: IR/CPR counters (<code>ARCH</code>, <code>Civil</code>, <code>ELECT</code>, <code>MECH</code>, <code>SURV</code>, <code>CPR</code>), Shop Drawing counters (<code>SD_ARCH</code> … <code>SD_SURV</code>) and TR counters (<code>TR_ARCH</code> … <code>TR_SURV</code>).</li><li>Each project card shows the description, the sum of all counters and the last update date. <strong>View Counters</strong> expands the card into three grids of live counter editors: every change in a number box, and every <strong>+1</strong> click, is saved to the server immediately.</li><li><strong>Edit</strong> opens the form with the project's values; <strong>Delete</strong> removes the project after a confirm. The server refuses to delete a project that still has records.</li><li>States: a full-tab spinner while loading (also on every refresh), an empty state (&quot;No projects&quot;) with an Add button, and a &quot;No results&quot; state for a search with no match.</li></ul>
+<blockquote class="note"><p><strong>Note:</strong> The counters are the &quot;last used serial&quot; per scope. The backend computes the next serial as <code>MAX(stored counter, highest existing serial) + 1</code> (see the serial-number rules in <code>CLAUDE.md</code>), so a counter edited here sets a floor for new numbers. Counter keys match <code>inspectionCounterKey</code> in <code>backend/server.js:1454-1460</code>: the department name for IR, <code>CPR</code> for CPR, and <code>TYPE_DEPARTMENT</code> (for example <code>TR_Civil</code>) for other types.</p></blockquote>
+<h2 id="diagrams">Diagrams</h2>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  panel[&quot;SuperAdminPanel (/admin)&quot;] --&gt; users[&quot;UsersManagementTab&quot;]
+  panel --&gt; projects[&quot;ProjectsManagementTab&quot;]
+  users --&gt; uform[&quot;User form (role first)&quot;]
+  users --&gt; ufilters[&quot;Search and role / department filters&quot;]
+  users --&gt; utable[&quot;Users table (Edit, Reset Password, Delete)&quot;]
+  users --&gt; ustats[&quot;Role statistics&quot;]
+  projects --&gt; pform[&quot;Project form (name, description, counters)&quot;]
+  projects --&gt; psearch[&quot;Project search&quot;]
+  projects --&gt; pcards[&quot;Project cards&quot;]
+  pcards --&gt; pcounters[&quot;Live counter editors (IR/CPR, TR, SD)&quot;]
+  projects --&gt; pstats[&quot;Project statistics&quot;]</pre><figcaption>Component tree of the two admin tabs</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+  actor Admin
+  participant Form as UsersManagementTab
+  participant API as &quot;POST /api/users&quot;
+  participant DB as &quot;SQLite users&quot;
+  Admin-&gt;&gt;Form: submit the form
+  Form-&gt;&gt;Form: validateForm()
+  Form-&gt;&gt;API: username, phone, role, department, allowedRequestTypes, password
+  API-&gt;&gt;DB: UPDATE when the username exists, otherwise INSERT
+  DB--&gt;&gt;API: saved row
+  API--&gt;&gt;Form: 200 or 201 with the public user
+  Form-&gt;&gt;Form: showToast, loadUsers(), resetForm()</pre><figcaption>Saving a user from the form</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+  actor Admin
+  participant Card as &quot;Project card&quot;
+  participant Tab as ProjectsManagementTab
+  participant API as &quot;POST /api/projects&quot;
+  Admin-&gt;&gt;Card: types in a counter box or clicks +1
+  Card-&gt;&gt;Tab: handleUpdateCounter(project, key, value)
+  Tab-&gt;&gt;API: whole project with the new counters and allowUpdate true
+  API--&gt;&gt;Tab: 200 with the saved project
+  Tab-&gt;&gt;Tab: patch projects state and showToast</pre><figcaption>Editing a live counter in an expanded project card</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">flowchart LR
+  role{&quot;Role selected&quot;} --&gt;|engineer| eng[&quot;Department required&lt;br/&gt;at least one request type&quot;]
+  role --&gt;|&quot;head, dc, admin&quot;| other[&quot;Department cleared&lt;br/&gt;request types emptied&quot;]
+  eng --&gt; save[&quot;handleSaveUser&quot;]
+  other --&gt; save</pre><figcaption>How the role controls the user form</figcaption></figure>
+<h2 id="how-it-works">How it works</h2>
+<h3 id="users-tab">Users tab</h3>
+<ol><li><strong>Mount.</strong> An effect calls <code>loadUsers()</code> (<code>UsersManagementTab.jsx:61-63</code>), which fetches <code>GET /api/users</code> and stores <code>data.users</code>. The server returns users sorted by name and already normalized by <code>publicUser</code> (department <code>ST</code> becomes <code>Civil</code>, <code>ppir</code> and <code>tr</code> are removed from the request types).</li><li><strong>Filtering</strong> is done in the browser with <code>useMemo</code> (<code>:265-281</code>): a free-text search over username, phone, department, role and request types, plus exact role and department filters. <code>roleStats</code> (<code>:284-289</code>) counts users per role for the four tiles.</li><li><strong>Changing the role</strong> goes through <code>handleInputChange</code> (<code>:107-120</code>). Choosing <code>engineer</code> keeps or defaults the department to <code>Civil</code> and the request types to <code>[&quot;ir&quot;]</code>; any other role clears both. This keeps the form consistent with the server, which stores <code>N/A</code> as the department of non-engineers.</li><li><strong>Saving</strong> (<code>handleSaveUser</code>, <code>:166-203</code>) validates the form, lower-cases and trims the username, sends the password only when one was typed, and posts to <code>POST /api/users</code>. The same endpoint creates and updates: the server checks whether the username exists (<code>backend/server.js:810-842</code>). After success it reloads the list and resets the form.</li><li><strong>Editing</strong> (<code>startEditUser</code>, <code>:206-219</code>) copies the user into the form, maps a legacy <code>ST</code> department to <code>Civil</code>, drops <code>ppir</code> from the request types, scrolls to the top and shows an info toast.</li><li><strong>Reset password</strong> (<code>handleResetPassword</code>, <code>:241-262</code>) asks for the new password with <code>window.prompt</code> and posts only <code>{ username, password }</code>; the server merges the rest from the stored user.</li><li><strong>Delete</strong> (<code>handleDeleteUser</code>, <code>:222-238</code>) confirms with <code>window.confirm</code>, calls <code>DELETE /api/users/:username</code> and reloads. The server refuses to delete the signed-in admin's own account (400).</li></ol>
+<h3 id="projects-tab">Projects tab</h3>
+<ol><li><strong>Mount.</strong> <code>loadProjects()</code> (<code>ProjectsManagementTab.jsx:59-75</code>) fetches <code>GET /api/projects</code>. The response is an object keyed by project name (<code>listProjects</code> in <code>backend/db.js:135-141</code>), so the component keeps <code>projects</code> as an object and iterates with <code>Object.entries</code>.</li><li><strong>Create or edit.</strong> The form state <code>newProject</code> holds name, description and every counter key. <code>handleSaveProject</code> (<code>:150-180</code>) validates, then posts <code>{ name, description, counters, allowUpdate }</code>. <code>allowUpdate</code> is <code>true</code> only while editing; without it the server answers 409 when the name exists (<code>backend/server.js:863-865</code>).</li><li><strong>Live counters.</strong> In an expanded card each counter input and <strong>+1</strong> button calls <code>handleUpdateCounter</code> (<code>:205-246</code>), which posts the whole project with one counter changed and then patches the local state without a reload.</li><li><strong>Delete.</strong> <code>handleDeleteProject</code> (<code>:248-271</code>) confirms, calls <code>DELETE /api/projects/:name</code> (URL-encoded) and removes the project from the local state. The server returns 409 when records still reference the project, and also removes the project's location rules (<code>backend/server.js:872-885</code>).</li><li><strong>Statistics.</strong> The bottom strip computes project count, total of all counters, number of projects with at least one non-zero counter, and the average total per project, all from the loaded <code>projects</code> object.</li></ol>
+<h2 id="api-calls">API calls</h2>
+<table><thead><tr><th>Method + path</th><th>Called from</th><th>Purpose</th><th>Request body</th><th>Response used for</th></tr></thead><tbody><tr><td><code>GET /api/users</code></td><td><code>loadUsers</code></td><td>List all accounts</td><td>none</td><td><code>users</code> array for the table and statistics</td></tr><tr><td><code>POST /api/users</code></td><td><code>handleSaveUser</code></td><td>Create a user, or update it when the username exists</td><td><code>username</code>, <code>phone</code>, <code>role</code>, <code>department</code> (engineers), <code>allowedRequestTypes</code>, optional <code>password</code></td><td>only <code>ok</code> and <code>error</code>; the list is reloaded</td></tr><tr><td><code>POST /api/users</code></td><td><code>handleResetPassword</code></td><td>Set a new password</td><td><code>{ username, password }</code></td><td>only <code>ok</code> and <code>error</code></td></tr><tr><td><code>DELETE /api/users/:username</code></td><td><code>handleDeleteUser</code></td><td>Delete an account</td><td>none</td><td>only <code>ok</code> and <code>error</code>; the list is reloaded</td></tr><tr><td><code>GET /api/projects</code></td><td><code>loadProjects</code></td><td>List projects with counters</td><td>none</td><td><code>projects</code> object keyed by name</td></tr><tr><td><code>POST /api/projects</code></td><td><code>handleSaveProject</code></td><td>Create or update a project</td><td><code>name</code>, <code>description</code>, <code>counters</code>, <code>allowUpdate</code></td><td>only <code>ok</code> and <code>error</code>; the list is reloaded</td></tr><tr><td><code>POST /api/projects</code></td><td><code>handleUpdateCounter</code></td><td>Save one changed counter</td><td>the stored project spread, new <code>counters</code>, <code>allowUpdate: true</code></td><td>only <code>ok</code>; local state is patched</td></tr><tr><td><code>DELETE /api/projects/:name</code></td><td><code>handleDeleteProject</code></td><td>Delete a project with no records</td><td>none</td><td>only <code>ok</code>; local state is patched</td></tr></tbody></table>
+<p>The server keeps only <code>name</code>, <code>description</code> and <code>counters</code> from a project payload (<code>normalizeProjectPayload</code>, <code>backend/server.js:587-605</code>) and rejects counter values that are not whole numbers from 0 to 1,000,000.</p>
+<h2 id="files">Files</h2>
+<table><thead><tr><th>File</th><th>Lines</th><th>Role</th></tr></thead><tbody><tr><td><code>src/components/admin/UsersManagementTab.jsx</code></td><td>691</td><td>Account list, account form, password reset and delete</td></tr><tr><td><code>src/components/admin/ProjectsManagementTab.jsx</code></td><td>648</td><td>Project list, project form, live serial-counter editors and statistics</td></tr></tbody></table>
+<h2 id="functions-reference" class="page-break">Functions reference</h2>
+<h4 id="srccomponentsadminusersmanagementtabjsx">src/components/admin/UsersManagementTab.jsx</h4>
+<p>The file starts with three constant tables: <code>DEPARTMENTS</code> (<code>:11-17</code>, value, label, colour, icon for <code>ARCH</code>, <code>Civil</code>, <code>ELECT</code>, <code>MECH</code>, <code>SURV</code>), <code>ROLES</code> (<code>:19-24</code>, <code>engineer</code>, <code>head</code>, <code>dc</code>, <code>admin</code>) and <code>REQUEST_TYPE_OPTIONS</code> (<code>:26-30</code>, <code>ir</code>, <code>cpr</code>, <code>sd</code>). A module-level <code>toastTimer</code> (<code>:6</code>) holds the id of the pending toast timeout, so a new toast cancels the previous one.</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>getRoleInfo(role)</code></td><td>35</td><td>Returns the <code>ROLES</code> entry for a role value, or a grey fallback that shows the raw value.</td></tr><tr><td><code>getDeptInfo(dept)</code></td><td>36</td><td>Returns the <code>DEPARTMENTS</code> entry for a department value, or a grey fallback with the raw value.</td></tr></tbody></table>
+<h3 id="usersmanagementtab" class="fn"><code>UsersManagementTab()</code></h3>
+<p><code>src/components/admin/UsersManagementTab.jsx:41</code> · React component · default export · calls <code>GET/POST /api/users</code>, <code>DELETE /api/users/:username</code></p>
+<p>The admin's account manager. It loads every user once on mount, filters them in memory, and uses one form for both creating and editing. No props.</p>
+<p>State: <code>users</code>, <code>loading</code>, <code>searchTerm</code>, <code>roleFilter</code>, <code>deptFilter</code>, <code>toast</code>, <code>editingUser</code> (the user being edited, or <code>null</code>) and <code>userForm</code> (<code>username</code>, <code>phone</code>, <code>password</code>, <code>confirmPassword</code>, <code>department</code>, <code>role</code>, <code>allowedRequestTypes</code>). Derived values: <code>filteredUsers</code> and <code>roleStats</code> (both <code>useMemo</code>).</p>
+<p><strong>Returns:</strong> a spinner while the first load runs (<code>loading &amp;&amp; users.length === 0</code>), otherwise the full tab.
+<strong>Side effects:</strong> network calls, <code>window.confirm</code>, <code>window.prompt</code>, <code>window.scrollTo</code>, timers for the toast (cleared on unmount, <code>:74</code>).</p>
+<div class="codeblock"><div class="caption">src/components/admin/UsersManagementTab.jsx:107-120</div><pre><code><span class="tok-k">const</span> handleInputChange = (e) =&gt; {
+  <span class="tok-k">const</span> { name, value } = e.target;
+  setUserForm((prev) =&gt; {
+    <span class="tok-k">if</span> (name !== <span class="tok-s">&quot;role&quot;</span>) <span class="tok-k">return</span> { ...prev, [name]: value };
+    <span class="tok-k">return</span> {
+      ...prev,
+      role: value,
+      department: value === <span class="tok-s">&quot;engineer&quot;</span> ? (prev.department || <span class="tok-s">&quot;Civil&quot;</span>) : <span class="tok-s">&quot;&quot;</span>,
+      allowedRequestTypes: value === <span class="tok-s">&quot;engineer&quot;</span>
+        ? (prev.allowedRequestTypes.length ? prev.allowedRequestTypes : [<span class="tok-s">&quot;ir&quot;</span>])
+        : [],
+    };
+  });
+};</code></pre></div>
+<p>The role change is the only field with side rules: switching away from <code>engineer</code> clears the engineer-only fields, so a <code>dc</code> or <code>admin</code> account is never saved with a department or request permissions.</p>
+<p><strong>Inner functions of <code>UsersManagementTab</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>showToast</code></td><td>66</td><td>Shows a toast and hides it after 6 s for errors, 3 s otherwise; cancels the previous timer.</td></tr><tr><td><code>loadUsers</code></td><td>77</td><td>Fetches <code>GET /api/users</code> into <code>users</code>; shows an error toast on failure.</td></tr><tr><td><code>resetForm</code></td><td>93</td><td>Restores the empty form (department <code>Civil</code>, request types <code>[&quot;ir&quot;]</code>, no role) and leaves edit mode.</td></tr><tr><td><code>handleInputChange</code></td><td>107</td><td>Updates one form field; a role change also sets or clears department and request types (excerpt above).</td></tr><tr><td><code>handleAllowedTypeChange</code></td><td>123</td><td>Adds or removes one request type from <code>allowedRequestTypes</code>.</td></tr><tr><td><code>validateForm</code></td><td>133</td><td>Checks role, username, password (required for new users, at least 6 characters, matches the confirmation) and, for engineers, department and at least one request type. Shows the first problem as a toast.</td></tr><tr><td><code>handleSaveUser</code></td><td>166</td><td>Builds the payload (username lower-cased, password only when typed) and posts it to <code>POST /api/users</code>; reloads and resets on success.</td></tr><tr><td><code>startEditUser</code></td><td>206</td><td>Fills the form from a table row (legacy <code>ST</code> becomes <code>Civil</code>, <code>ppir</code> dropped), scrolls up and shows an info toast.</td></tr><tr><td><code>handleDeleteUser</code></td><td>222</td><td>Confirms, calls <code>DELETE /api/users/:username</code>, reloads the list.</td></tr><tr><td><code>handleResetPassword</code></td><td>241</td><td>Asks for a password with <code>window.prompt</code>, rejects fewer than 6 characters, posts <code>{ username, password }</code>.</td></tr><tr><td><code>renderAllowedTypes</code></td><td>292</td><td>Renders a user's request types as small badges (first word of the label), hiding <code>ppir</code>; &quot;None&quot; when empty.</td></tr></tbody></table>
+<h4 id="srccomponentsadminprojectsmanagementtabjsx">src/components/admin/ProjectsManagementTab.jsx</h4>
+<h3 id="projectsmanagementtab" class="fn"><code>ProjectsManagementTab()</code></h3>
+<p><code>src/components/admin/ProjectsManagementTab.jsx:5</code> · React component · default export · calls <code>GET/POST /api/projects</code>, <code>DELETE /api/projects/:name</code></p>
+<p>The admin's project manager: create, edit, delete projects and edit their serial counters. No props.</p>
+<p>State: <code>projects</code> (object keyed by name), <code>loading</code>, <code>searchTerm</code>, <code>toast</code>, <code>editingProject</code> (name or <code>null</code>), <code>showForm</code>, <code>expandedProject</code> (name of the card whose counters are open) and <code>newProject</code> (form values). Three local lists describe the counters: <code>departments</code> (<code>:33-40</code>, IR departments plus <code>CPR</code>), <code>sdDepartments</code> (<code>:43-49</code>, <code>SD_*</code> keys) and <code>reportCounters</code> (<code>:51-53</code>, built from <code>departments</code> without <code>CPR</code> as <code>TR_*</code> keys). <code>filteredProjects</code> (<code>:287-289</code>) is the name search, recomputed on every render.</p>
+<p><strong>Returns:</strong> a full-tab spinner while <code>loading</code> is true, otherwise the tab.
+<strong>Side effects:</strong> network calls, <code>window.confirm</code>, toast timer kept in a ref (<code>toastTimer</code>, cleared on unmount at <code>:86</code>).</p>
+<div class="codeblock"><div class="caption">src/components/admin/ProjectsManagementTab.jsx:205-228</div><pre><code><span class="tok-k">const</span> handleUpdateCounter = <span class="tok-k">async</span> (projectName, dept, value) =&gt; {
+  <span class="tok-k">if</span> (isNaN(value) || value &lt; <span class="tok-n">0</span>) {
+    showToast(<span class="tok-s">'Value must be a positive number'</span>, <span class="tok-s">'error'</span>);
+    <span class="tok-k">return</span>;
+  }
+  <span class="tok-k">try</span> {
+    <span class="tok-k">const</span> projectData = projects[projectName] || {};
+    <span class="tok-k">const</span> updatedCounters = {
+      ...projectData.counters,
+      [dept]: parseInt(value)
+    };
+    <span class="tok-k">const</span> response = <span class="tok-k">await</span> fetch(<span class="tok-s">`${API_URL}/projects`</span>, {
+      method: <span class="tok-s">'POST'</span>,
+      headers: { <span class="tok-s">'Content-Type'</span>: <span class="tok-s">'application/json'</span> },
+      body: JSON.stringify({
+        name: projectName,
+        ...projectData,
+        counters: updatedCounters,
+        allowUpdate: <span class="tok-k">true</span>,</code></pre></div>
+<p>This handler is wired to <code>onChange</code> of the counter inputs, so every keystroke is a save. An empty input passes the <code>isNaN(&quot;&quot;)</code> check, <code>parseInt(&quot;&quot;)</code> is <code>NaN</code>, <code>JSON.stringify</code> sends it as <code>null</code>, and the server's <code>Number(null)</code> stores <code>0</code> (see Notes).</p>
+<p><strong>Inner functions of <code>ProjectsManagementTab</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>loadProjects</code></td><td>59</td><td>Fetches <code>GET /api/projects</code> into <code>projects</code>; error toast on failure.</td></tr><tr><td><code>showToast</code></td><td>78</td><td>Shows a toast for 6 s (errors) or 3 s, cancelling the previous timer kept in <code>toastTimer</code>.</td></tr><tr><td><code>resetForm</code></td><td>88</td><td>Restores the empty form with every counter at 0, leaves edit mode and hides the form.</td></tr><tr><td><code>handleInputChange</code></td><td>110</td><td>Updates <code>name</code> or <code>description</code> in <code>newProject</code>.</td></tr><tr><td><code>handleCounterChange</code></td><td>115</td><td>Updates one counter in the form; ignores negative or non-numeric values.</td></tr><tr><td><code>validateProject</code></td><td>126</td><td>Checks name presence and length (3 to 100), description length (at most 2000) and, when creating, that the name is not already loaded.</td></tr><tr><td><code>handleSaveProject</code></td><td>150</td><td>Posts <code>{ name, description, counters, allowUpdate }</code>; on success resets the form and reloads.</td></tr><tr><td><code>startEditProject</code></td><td>182</td><td>Fills the form from a project, mapping legacy <code>ST</code> and <code>SD_ST</code> counters to <code>Civil</code> and <code>SD_Civil</code>, and opens the form.</td></tr><tr><td><code>handleUpdateCounter</code></td><td>205</td><td>Saves one counter immediately by posting the whole project (excerpt above), then patches local state.</td></tr><tr><td><code>handleDeleteProject</code></td><td>248</td><td>Confirms, calls <code>DELETE /api/projects/:name</code>, removes the project from local state.</td></tr><tr><td><code>getDeptName</code></td><td>273</td><td>Looks up a display name for a counter key in <code>departments</code> or <code>sdDepartments</code>. Not used by the JSX.</td></tr><tr><td><code>getDeptColor</code></td><td>278</td><td>Looks up the badge colour for a counter key. Not used by the JSX.</td></tr><tr><td><code>getTotalCounters</code></td><td>283</td><td>Sums all counter values of a project (used by the card header and the statistics).</td></tr></tbody></table>
+<h2 id="notes-and-gotchas">Notes and gotchas</h2>
+<ul><li><strong><code>POST /api/users</code> is an upsert.</strong> The tab has no separate create endpoint: if an admin &quot;creates&quot; a user whose username already exists, the server updates that account instead (role, phone, department, request types and, when given, password) and the UI reports &quot;User created successfully&quot;. See <code>backend/server.js:810-842</code>.</li><li><strong>Counter edits are saved per keystroke.</strong> In the expanded card, typing <code>125</code> saves 1, 12 and 125; clearing the box saves 0. Because the next serial is <code>MAX(counter, highest existing serial) + 1</code>, a lowered counter cannot duplicate an existing serial, but serials of deleted records can be issued again.</li><li><strong>Stale counters on Edit.</strong> The project form sends the counters it loaded when the form opened. If engineers created documents in the meantime (which raises counters through <code>raiseCounter</code>, <code>backend/server.js:1441-1448</code>), saving the form writes the older, lower values back.</li><li><strong>Delete errors lose the server message.</strong> <code>handleDeleteProject</code> throws with the server's error text but its <code>catch</code> shows the fixed &quot;Failed to delete project&quot;, so the 409 &quot;This project has linked document records&quot; reason is hidden.</li><li><strong>Password reset uses <code>window.prompt</code></strong>, which shows the typed password in clear text and has no confirmation field.</li><li><strong>Departments.</strong> User departments are <code>ARCH</code>, <code>Civil</code>, <code>ELECT</code>, <code>MECH</code>, <code>SURV</code>; <code>Civil</code> is the canonical form of <code>ST</code>. The server stores the upper-cased department and <code>publicUser</code> turns <code>CIVIL</code> and <code>ST</code> back into <code>Civil</code>, so the <code>Civil</code> filter works.</li><li><strong>Cookies.</strong> These tabs call <code>fetch</code> without <code>credentials</code>, which defaults to same-origin. That is fine for the normal <code>/api</code> setup but would not send the session cookie if <code>VITE_API_URL</code> pointed at another origin; <code>templateApi.js</code> passes <code>credentials: &quot;include&quot;</code>.</li><li><strong>Loading flashes.</strong> <code>loadProjects</code> sets <code>loading</code>, and the Projects tab replaces itself with the spinner on every refresh, including after each save from the form.</li></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          pre.replaceWith(holder.firstElementChild || holder);
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "31-frontend-admin-users-projects:1796489795905", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>

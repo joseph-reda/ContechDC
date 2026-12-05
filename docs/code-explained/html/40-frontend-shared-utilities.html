@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Shared Document Utilities (frontend and backend)</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-shared">
+  <p class="eyebrow">Shared Code</p>
+  <h1>Shared Document Utilities (frontend and backend)</h1>
+  <p class="summary">The plain-ESM helpers that both the React app and the Node server import - document cover names, serial ordering, revision and completion display, checklist department aliases and the template-name response header.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 5 files</span></div>
+</header>
+<main>
+<h2 id="at-a-glance">At a glance</h2>
+<table><thead><tr><th>File</th><th>Lines</th><th>Responsibility</th><th>Imported by the backend</th><th>Imported by the frontend</th></tr></thead><tbody><tr><td><code>src/utils/documentNumber.js</code></td><td>105</td><td>cover name / document number, revision parsing, file names</td><td><code>backend/instance.js:5</code>, <code>backend/server.js:76</code>, <code>backend/word.js:9</code></td><td><code>InstanceConfigProvider</code>, <code>DCModeTab</code>, <code>OfficeSettingsTab</code>, <code>DcRequestForm</code>, <code>DcWorkspacePage</code>, <code>EngineerPage</code>, <code>records-workspace.jsx</code>, <code>dcGroups.js</code>, <code>documentDisplay.js</code></td></tr><tr><td><code>src/utils/serialOrdering.js</code></td><td>100</td><td>the one order of IR/CPR/TR records by serial</td><td><code>backend/db.js:6</code>, <code>backend/server.js:75</code>, <code>backend/word.js:10</code></td><td><code>records-workspace.jsx</code>, <code>dcGroups.js</code>, <code>dcSections.js</code>, <code>documentNumber.js</code></td></tr><tr><td><code>src/utils/documentDisplay.js</code></td><td>68</td><td>revision label, completed rows, references, Cairo time stamps</td><td>none (tests only)</td><td><code>DCModeTab</code>, <code>DcWorkspacePage</code>, <code>DocumentReferences</code>, <code>DCShopDrawingsPage</code>, <code>records-workspace.jsx</code>, <code>reports-page.jsx</code></td></tr><tr><td><code>src/utils/checklistDepartments.js</code></td><td>49</td><td>checklist department aliases (ARCH, ST, MEP, ELEC)</td><td><code>backend/checklists.js:6-10</code>, <code>backend/word-templates.js:29</code></td><td><code>ChecklistManagementSection</code>, <code>EngineerPage</code></td></tr><tr><td><code>src/utils/templateHeader.js</code></td><td>30</td><td>encode/decode the <code>X-Contech-Template</code> header</td><td><code>backend/server.js:77</code></td><td><code>DcWorkspacePage</code>, <code>records-workspace.jsx</code></td></tr></tbody></table>
+<h2 id="responsibilities">Responsibilities</h2>
+<p>These files hold the rules that must give **the same answer in the browser and on the
+server**: what a document is called, in what order records are listed, which revision
+a row shows, which department a checklist belongs to. Writing them once and importing
+them from both sides removes a whole class of &quot;the preview says one number, the Word
+file says another&quot; bugs.</p>
+<p>Because the backend and <code>node --test</code> import them directly from <code>src/utils/</code>, they must
+stay <strong>plain Node-compatible ESM</strong>: no JSX, no <code>import.meta.env</code>, no CSS or Vite-only
+imports, and relative imports with the <code>.js</code> extension (see <code>documentNumber.js:1</code>).</p>
+<p>They do <strong>not</strong> talk to the network, the database or the DOM. The only state is the
+active cover prefix in <code>documentNumber.js</code>, set once per process (server) or per page
+load (browser).</p>
+<p>Tests that pin their behaviour: <code>backend/test/cover-name.test.js</code>,
+<code>instance-config.test.js</code>, <code>serial-ordering.test.js</code>, <code>record-sort-order.test.js</code>,
+<code>document-display.test.js</code>, <code>checklist-workflow.test.js</code>,
+<code>instance-frontend.test.js</code>, <code>word-templates.test.js</code>.</p>
+<h2 id="diagrams">Diagrams</h2>
+<figure class="diagram"><pre class="mermaid">flowchart LR
+  subgraph shared[&quot;src/utils (plain ESM)&quot;]
+    docNum[&quot;documentNumber.js&quot;]
+    serial[&quot;serialOrdering.js&quot;]
+    display[&quot;documentDisplay.js&quot;]
+    checklist[&quot;checklistDepartments.js&quot;]
+    header[&quot;templateHeader.js&quot;]
+  end
+  docNum --&gt; serial
+  display --&gt; docNum
+  backendDb[&quot;backend/db.js&quot;] --&gt; serial
+  backendServer[&quot;backend/server.js&quot;] --&gt; serial
+  backendServer --&gt; docNum
+  backendServer --&gt; header
+  backendWord[&quot;backend/word.js&quot;] --&gt; docNum
+  backendWord --&gt; serial
+  backendInstance[&quot;backend/instance.js&quot;] --&gt; docNum
+  backendChecklists[&quot;backend/checklists.js and word-templates.js&quot;] --&gt; checklist
+  ui[&quot;React screens&quot;] --&gt; display
+  ui --&gt; docNum
+  ui --&gt; header
+  ui --&gt; checklist</pre><figcaption>Who imports the shared utilities</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  start[&quot;coverName(item, revision, prefix)&quot;] --&gt; ordered{&quot;isSerialOrderedRecord?&lt;br/&gt;IR, CPR or TR, not a revision, not SD&quot;}
+  ordered -- no --&gt; empty[&quot;return empty string&quot;]
+  ordered -- yes --&gt; serial[&quot;serialOf: serialNumber, else trailing digits of irNo&quot;]
+  serial --&gt; valid{&quot;whole number 0 or more?&quot;}
+  valid -- no --&gt; empty
+  valid -- yes --&gt; parts[&quot;prefix, PROJECT, TYPE, DEPT, NNNN, revision&quot;]
+  parts --&gt; join[&quot;join with -&quot;]</pre><figcaption>How coverName builds a document number</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  a[&quot;compare two records&quot;] --&gt; project{&quot;same project text?&quot;}
+  project -- no --&gt; byProject[&quot;order by project&quot;]
+  project -- yes --&gt; type{&quot;same type rank?&lt;br/&gt;IR, CPR, TR, others&quot;}
+  type -- no --&gt; byType[&quot;order by type rank&quot;]
+  type -- yes --&gt; serialCmp{&quot;same serial?&lt;br/&gt;missing serial goes last&quot;}
+  serialCmp -- no --&gt; bySerial[&quot;order by serial&quot;]
+  serialCmp -- yes --&gt; prio{&quot;one has serialOrderPriority?&quot;}
+  prio -- yes --&gt; byPrio[&quot;prioritised record first&quot;]
+  prio -- no --&gt; created{&quot;same createdAt?&quot;}
+  created -- no --&gt; byCreated[&quot;older first&quot;]
+  created -- yes --&gt; byId[&quot;order by id text&quot;]</pre><figcaption>compareSerialRecords: the order of IR, CPR and TR rows</figcaption></figure>
+<h2 id="how-it-works">How it works</h2>
+<h3 id="cover-names-documentnumberjs">Cover names (<code>documentNumber.js</code>)</h3>
+<p>The exported Word cover and the downloaded file name use
+<code>{PREFIX}-{PROJECT}-{IR|CPR|TR}-{DEPT}-{NNNN}-{REVISION}</code>, for example
+<code>BADYA-CON-TOWER-B-IR-ST-0007-1</code>:</p>
+<ul><li><strong>PREFIX</strong> is the office's <code>DOC_PREFIX</code>. The module keeps it in <code>activeCoverPrefix</code> (default <code>BADYA-CON</code>). The backend sets it in <code>backend/instance.js:134</code> when the instance (and its Admin overrides) is applied; the browser sets it in <code>InstanceConfigProvider</code> from <code>GET /api/config</code>. Both then build identical names.</li><li><strong>PROJECT</strong> and <strong>DEPT</strong> are made safe for file names and upper-cased. Civil, structural and ST all become <code>ST</code>.</li><li><strong>NNNN</strong> is the serial, zero-padded to four digits and never truncated.</li><li><strong>REVISION</strong> is the number the engineer typed (&quot;IR Revision Number&quot;), not padded, and <code>0</code> when absent. It is never derived from the serial.</li></ul>
+<p>Shop drawings, revision submissions and PPIR records do not use this format;
+<code>coverName</code> returns <code>&quot;&quot;</code> for them and callers fall back to the stored number
+(<code>documentFileBase</code>).</p>
+<h3 id="serial-ordering-serialorderingjs">Serial ordering (<code>serialOrdering.js</code>)</h3>
+<p><code>backend/db.js:163</code> sorts every <code>irs</code> listing with <code>sortSerialRecords</code>, after marking
+each record's <code>serialOrderPriority</code> from the <code>serial_order_priorities</code> setting. That
+setting records which record was most recently given a serial by the DC's &quot;edit serial&quot;
+action (<code>backend/server.js:2047-2052</code>), so when two records share a serial, the one a
+person deliberately renumbered comes first. The UI groups (<code>dcGroups.js</code>,
+<code>dcSections.js</code>) use <code>compareSerialWithinScope</code> inside each table, and the &quot;Oldest
+first / Newest first&quot; switch uses <code>comparatorForSortOrder</code> (also on the server for
+<code>GET /api/engineer/records/page</code>, <code>backend/server.js:2370</code>).</p>
+<h3 id="display-helpers-documentdisplayjs">Display helpers (<code>documentDisplay.js</code>)</h3>
+<p>Small rules for table rows: which revision to show, whether a row is painted green as
+complete, the label of the revision field, the de-duplicated attachment references
+(merging several legacy field spellings), and date/time in the Cairo time zone.</p>
+<h3 id="checklist-departments-checklistdepartmentsjs">Checklist departments (<code>checklistDepartments.js</code>)</h3>
+<p>Checklist templates are filed under four keys: <code>ARCH</code>, <code>ST</code>, <code>MEP</code>, <code>ELEC</code>. People and
+old data spell departments many ways (&quot;Civil / Structure&quot;, &quot;M.E.P.&quot;, &quot;ELECT&quot;). This file
+maps every known spelling to a key, and produces one clear error message for anything
+else. The admin checklist editor, the engineer form and the backend validators all use
+it, so a value accepted in the browser is accepted by the server.</p>
+<h3 id="template-header-templateheaderjs">Template header (<code>templateHeader.js</code>)</h3>
+<p>A Word download tells the browser which template was used in the
+<code>X-Contech-Template</code> header. HTTP header values may only hold Latin-1, and an admin may
+name a template in Arabic, so the server percent-encodes every non-printable-ASCII
+character (and <code>%</code> itself) as UTF-8, and the browser decodes it.</p>
+<h2 id="functions-reference" class="page-break">Functions reference</h2>
+<h4 id="srcutilsdocumentnumberjs">src/utils/documentNumber.js</h4>
+<p>Constants: <code>DEFAULT_COVER_PREFIX = &quot;BADYA-CON&quot;</code>; <code>COVER_PREFIX</code> (deprecated alias of the
+default); <code>REVISION = 0</code>; <code>SERIAL_DIGITS = 4</code>; <code>ILLEGAL_FILE_CHARACTERS</code> (Windows/macOS
+illegal file-name characters and control characters).</p>
+<h3 id="setcoverprefixprefix" class="fn"><code>setCoverPrefix(prefix)</code></h3>
+<p><code>src/utils/documentNumber.js:15</code> · function · exported · used by <code>backend/instance.js:134</code>, <code>InstanceConfigProvider</code></p>
+<p>Trims and upper-cases the value and accepts only <code>A-Z0-9</code> groups joined by single
+hyphens (<code>BADYA-CON</code>, <code>SODIC</code>). Anything else throws <code>Invalid document prefix</code>. Sets
+the module-level <code>activeCoverPrefix</code>.</p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>prefix</code></td><td>string</td><td>the office's <code>DOC_PREFIX</code></td></tr></tbody></table>
+<p><strong>Side effects:</strong> changes the prefix every later <code>coverName</code> call uses in this process
+or page.</p>
+<h3 id="coverprefix" class="fn"><code>coverPrefix()</code></h3>
+<p><code>src/utils/documentNumber.js:21</code> · function · exported</p>
+<p>Returns the active prefix.</p>
+<h3 id="parserevisionvalue" class="fn"><code>parseRevision(value)</code></h3>
+<p><code>src/utils/documentNumber.js:32</code> · function · exported · used by <code>backend/server.js</code>, <code>EngineerPage</code></p>
+<p>Returns the revision as a whole number 0 or more, or <code>null</code>. Numbers must be safe
+integers; strings must be 1–9 digits after trimming (<code>&quot;01&quot;</code> gives 1, <code>&quot;1.0&quot;</code>, <code>&quot;-1&quot;</code> and
+<code>&quot;&quot;</code> give <code>null</code>).</p>
+<h3 id="revisionofitem" class="fn"><code>revisionOf(item)</code></h3>
+<p><code>src/utils/documentNumber.js:39</code> · function · exported</p>
+<p><code>parseRevision(item.revision)</code>, or <code>REVISION</code> (0) when missing or invalid.</p>
+<h3 id="sanitizenamepartvalue-fallback" class="fn"><code>sanitizeNamePart(value, fallback)</code></h3>
+<p><code>src/utils/documentNumber.js:49</code> · function · exported</p>
+<p>Makes one part of a file name safe: removes illegal characters, trims, turns whitespace
+runs into <code>-</code>, collapses repeated hyphens, strips leading and trailing <code>-</code> or <code>.</code>, and
+upper-cases. Returns <code>fallback</code> when nothing is left.</p>
+<h3 id="departmentnameforcovervalue" class="fn"><code>departmentNameForCover(value)</code></h3>
+<p><code>src/utils/documentNumber.js:60</code> · function · exported</p>
+<p><code>ST</code> for empty, <code>st</code>, <code>civil</code>, <code>structural</code> or <code>structure</code> (any case); otherwise the
+sanitised value (<code>ARCH</code>, <code>ELECT</code>, <code>MECH</code>, <code>SURV</code>).</p>
+<h3 id="formatserialnumberserial" class="fn"><code>formatSerialNumber(serial)</code></h3>
+<p><code>src/utils/documentNumber.js:67</code> · function · exported</p>
+<p>Zero-pads a non-negative safe integer to four digits (<code>7</code> gives <code>0007</code>, <code>12345</code> stays
+<code>12345</code>); <code>&quot;&quot;</code> for anything else.</p>
+<h3 id="serialofitem" class="fn"><code>serialOf(item)</code></h3>
+<p><code>src/utils/documentNumber.js:73</code> · function · not exported</p>
+<p><code>item.serialNumber</code> when it is an integer 1 or more; otherwise the last number in
+<code>irNo</code>, ignoring a trailing <code>-n</code> group (<code>…-IR-ST-007</code> gives 7); <code>NaN</code> when neither exists.</p>
+<h3 id="covernameitem-revision-prefix" class="fn"><code>coverName(item, revision, prefix)</code></h3>
+<p><code>src/utils/documentNumber.js:86</code> · function · exported · used by <code>backend/word.js:106</code>, <code>DcRequestForm</code>, <code>OfficeSettingsTab</code></p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>item</code></td><td>object</td><td>an <code>irs</code> record</td></tr><tr><td><code>revision</code></td><td>number</td><td>defaults to <code>revisionOf(item)</code></td></tr><tr><td><code>prefix</code></td><td>string</td><td>defaults to the active prefix; <code>OfficeSettingsTab</code> passes a draft prefix to preview it</td></tr></tbody></table>
+<p>Builds the cover name described above, or <code>&quot;&quot;</code> when the record does not use the format.</p>
+<div class="codeblock"><div class="caption">src/utils/documentNumber.js:86-99</div><pre><code><span class="tok-k">export</span> <span class="tok-k">function</span> coverName(item, revision = revisionOf(item), prefix = activeCoverPrefix) {
+  <span class="tok-k">if</span> (!item || !isSerialOrderedRecord(item)) <span class="tok-k">return</span> <span class="tok-s">&quot;&quot;</span>;
+  <span class="tok-k">const</span> type = serialRequestType(item);
+  <span class="tok-k">const</span> serial = formatSerialNumber(serialOf(item));
+  <span class="tok-k">if</span> (!serial) <span class="tok-k">return</span> <span class="tok-s">&quot;&quot;</span>;
+  <span class="tok-k">return</span> [
+    prefix,
+    sanitizeNamePart(item.project, <span class="tok-s">&quot;PROJECT&quot;</span>),
+    type,
+    departmentNameForCover(item.department),
+    serial,
+    String(revision), <span class="tok-c">// the entered number: 0, 1, 2 … (not zero-padded)</span>
+  ].join(<span class="tok-s">&quot;-&quot;</span>);
+}</code></pre></div>
+<p><strong>Called by:</strong> <code>backend/word.js</code> (the <code>{{irno}}</code> placeholder), <code>documentFileBase</code>,
+the DC request form and the office-settings preview.</p>
+<h3 id="documentfilebaseitem" class="fn"><code>documentFileBase(item)</code></h3>
+<p><code>src/utils/documentNumber.js:102</code> · function · exported · used by <code>backend/server.js:2091</code>, <code>2131</code>, <code>DcWorkspacePage</code>, <code>DCModeTab</code>, <code>records-workspace.jsx</code></p>
+<p>The base name of a downloaded <code>.docx</code>: <code>coverName(item)</code> when available, otherwise the
+stored <code>irNo</code>, <code>revNo</code> or <code>sdNo</code> with illegal characters replaced by <code>-</code>. The server
+uses it for <code>Content-Disposition</code>; the browser uses it as the fallback save name.</p>
+<h4 id="srcutilsserialorderingjs">src/utils/serialOrdering.js</h4>
+<p>Constants: <code>SERIAL_REQUEST_TYPES</code> (<code>IR</code>, <code>CPR</code>, <code>TR</code>, in rank order), <code>SORT_OLDEST</code>,
+<code>SORT_NEWEST</code>, <code>DEFAULT_SORT_ORDER</code> (oldest).</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>compareText(left, right)</code></td><td>3</td><td>Not exported. Plain code-unit string comparison (not locale-aware), so the order is the same in Node and every browser.</td></tr><tr><td><code>timestampValue(value, missingValue)</code></td><td>9</td><td>Not exported. <code>Date.parse</code> result, or <code>missingValue</code> when unparseable.</td></tr><tr><td><code>serialRequestType(item)</code></td><td>14</td><td>Upper-case <code>requestType</code>, else <code>CPR</code> when <code>isCPR</code>, else <code>IR</code>. Used by <code>backend/server.js</code> for the serial-edit route.</td></tr><tr><td><code>isSerialOrderedRecord(item)</code></td><td>18</td><td>True for IR, CPR and TR records that are not revisions and have no <code>sdNo</code>. Decides the Word section order in <code>backend/word.js:23</code>.</td></tr><tr><td><code>serialPriorityScopeKey(item)</code></td><td>22</td><td>JSON key <code>[project, type, serialNumber]</code> used for the <code>serial_order_priorities</code> setting (<code>backend/db.js:165</code>, <code>backend/server.js:2051</code>).</td></tr><tr><td><code>normalizeSortOrder(value)</code></td><td>48</td><td><code>&quot;newest&quot;</code> stays, anything else becomes <code>&quot;oldest&quot;</code>.</td></tr><tr><td><code>compareSerialRecordsHead(left, right)</code></td><td>82</td><td>Not exported. Orders by project text, then by type rank (IR, CPR, TR, then unknown types alphabetically).</td></tr><tr><td><code>compareSerialRecords(left, right)</code></td><td>94</td><td>Head order, then <code>compareSerialWithinScope</code>.</td></tr><tr><td><code>sortSerialRecords(records)</code></td><td>98</td><td>Returns a sorted copy with <code>compareSerialRecords</code>. Used by <code>backend/db.js:163</code> for every <code>irs</code> listing.</td></tr></tbody></table>
+<h3 id="compareserialwithinscopeleft-right" class="fn"><code>compareSerialWithinScope(left, right)</code></h3>
+<p><code>src/utils/serialOrdering.js:26</code> · function · exported · used by <code>dcGroups.js</code>, <code>dcSections.js</code>, <code>compareByCreation</code></p>
+<p>The order of two records that already share project and type: serial ascending
+(records without a valid serial last), then the record with <code>serialOrderPriority</code>, then
+older <code>createdAt</code>, then <code>id</code> (or <code>uniqueId</code>) text.</p>
+<div class="codeblock"><div class="caption">src/utils/serialOrdering.js:26-31</div><pre><code><span class="tok-k">export</span> <span class="tok-k">function</span> compareSerialWithinScope(left, right) {
+  <span class="tok-k">const</span> leftSerial = Number(left?.serialNumber);
+  <span class="tok-k">const</span> rightSerial = Number(right?.serialNumber);
+  <span class="tok-k">const</span> serialOrder = (Number.isSafeInteger(leftSerial) &amp;&amp; leftSerial &gt;= <span class="tok-n">1</span> ? leftSerial : Number.POSITIVE_INFINITY)
+    - (Number.isSafeInteger(rightSerial) &amp;&amp; rightSerial &gt;= <span class="tok-n">1</span> ? rightSerial : Number.POSITIVE_INFINITY);
+  <span class="tok-k">if</span> (serialOrder) <span class="tok-k">return</span> serialOrder;</code></pre></div>
+<p>When both serials are missing, <code>Infinity - Infinity</code> is <code>NaN</code>, which is falsy, so the
+comparison correctly falls through to the next rule. The same trick handles two missing
+<code>createdAt</code> values.</p>
+<h3 id="comparebycreationleft-right" class="fn"><code>compareByCreation(left, right)</code></h3>
+<p><code>src/utils/serialOrdering.js:56</code> · function · exported</p>
+<p>Oldest-first by <code>createdAt</code>. Records with no usable date come <strong>before</strong> dated ones
+(legacy records are older than anything stamped); ties fall back to
+<code>compareSerialWithinScope</code>, so equal rows never swap between loads.</p>
+<h3 id="comparatorforsortorderorder" class="fn"><code>comparatorForSortOrder(order)</code></h3>
+<p><code>src/utils/serialOrdering.js:67</code> · function · exported · used by <code>dcGroups.js</code></p>
+<p><code>compareByCreation</code> for oldest-first, or the same comparator with its arguments
+swapped for newest-first (an exact reverse).</p>
+<h3 id="compareserialrecordsbyorderorder" class="fn"><code>compareSerialRecordsByOrder(order)</code></h3>
+<p><code>src/utils/serialOrdering.js:77</code> · function · exported · used by <code>backend/server.js:2370</code></p>
+<p>Keeps project and type in their usual order and applies <code>order</code> only inside each
+project + type run. Used by the flat &quot;My records&quot; list.</p>
+<h4 id="srcutilsdocumentdisplayjs">src/utils/documentDisplay.js</h4>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>uniqueValues(...sources)</code></td><td>1</td><td>Not exported. Flattens arrays and single values, trims, drops empties and case-insensitive duplicates, keeping the first spelling.</td></tr><tr><td><code>revisionLabel(item)</code></td><td>21</td><td>Shop drawings (<code>sdNo</code> or a <code>sheets</code> array): the distinct sheet revisions joined with <code> · </code>, or <code>—</code>. Others: <code>String(revisionOf(item))</code>. Never the serial.</td></tr><tr><td><code>isCompletedDocument(item)</code></td><td>33</td><td>True when <code>isDone</code> and the base type (<code>baseType</code>, or the parent type for a revision, or <code>requestType</code>/<code>isCPR</code>) is IR, CPR or TR. Shop drawings are never &quot;completed&quot; here. Drives the green <code>row-done</code> rows.</td></tr><tr><td><code>revisionNumberName(item)</code></td><td>44</td><td><code>&quot;Sheet revision&quot;</code> for shop drawings; otherwise <code>&quot;IR Revision Number&quot;</code>, <code>&quot;CPR Revision Number&quot;</code> or <code>&quot;TR Revision Number&quot;</code>, following the parent type for revisions. Used as a column tooltip.</td></tr><tr><td><code>documentReferences(item)</code></td><td>50</td><td><code>{ irAttach, refSD, refMethod }</code>: IR attachments from <code>tags.engineer</code>, <code>irAttach</code> and the misspelt legacy <code>irAttatch</code>; drawing references from <code>refDrawings</code> and five legacy spellings plus <code>tags.sd</code>; and the method reference. Rendered by <code>DocumentReferences</code>.</td></tr><tr><td><code>displayTimestamp(value)</code></td><td>58</td><td><code>{ date, time }</code> formatted <code>en-GB</code> in the <code>Africa/Cairo</code> time zone. A date-only string gets no time; an unparseable value is returned as the date unchanged; empty gives <code>{ date: &quot;—&quot;, time: &quot;&quot; }</code>.</td></tr></tbody></table>
+<div class="codeblock"><div class="caption">src/utils/documentDisplay.js:50-56</div><pre><code><span class="tok-k">export</span> <span class="tok-k">function</span> documentReferences(item) {
+  <span class="tok-k">return</span> {
+    irAttach: uniqueValues(item.tags?.engineer, item.irAttach, item.irAttatch),
+    refSD: uniqueValues(item.refDrawings, item.refSD, item.SDAttatch, item.sdAttachment, item.SDattach, item.sdAttach, item.tags?.sd),
+    refMethod: String(item.refMethod || item.RefMethod || <span class="tok-s">&quot;&quot;</span>).trim(),
+  };
+}</code></pre></div>
+<p>The list of spellings is the history of the data: records imported from older versions
+stored the same thing under different keys, and this one function reads them all.</p>
+<h4 id="srcutilschecklistdepartmentsjs">src/utils/checklistDepartments.js</h4>
+<p><code>CHECKLIST_DEPARTMENT_KEYS</code> is <code>[&quot;ARCH&quot;, &quot;ST&quot;, &quot;MEP&quot;, &quot;ELEC&quot;]</code>.
+<code>CHECKLIST_DEPARTMENT_ALIASES</code> lists the accepted spellings of each key; a <code>Map</code> built at
+load time (<code>checklistDepartmentAliasMap</code>) indexes them by normalised token.</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>checklistDepartmentToken(value)</code></td><td>23</td><td>Trims, collapses whitespace to one space, upper-cases.</td></tr><tr><td><code>normalizeChecklistDepartment(value)</code></td><td>32</td><td>The key for a known spelling (<code>&quot;Civil / Structure&quot;</code> gives <code>ST</code>, <code>&quot;MECH&quot;</code> gives <code>MEP</code>), or <code>&quot;&quot;</code>. Re-exported by <code>backend/checklists.js:28</code> as <code>checklistWorkflowDepartment</code>.</td></tr><tr><td><code>checklistDepartmentDiagnostic(value)</code></td><td>36</td><td>The user-facing error: <code>Unrecognized checklist department &quot;…&quot;. Supported values are ARCH, ST/Civil, MEP/MECH, and ELEC/ELECT.</code></td></tr><tr><td><code>normalizeChecklistDepartmentList(values)</code></td><td>41</td><td>Requires an array, normalises each entry, throws the diagnostic on the first unknown one, and returns the distinct keys. Used by the backend when saving a checklist configuration and a template upload.</td></tr></tbody></table>
+<h4 id="srcutilstemplateheaderjs">src/utils/templateHeader.js</h4>
+<p><code>TEMPLATE_HEADER</code> is the header name <code>&quot;X-Contech-Template&quot;</code>.</p>
+<h3 id="encodetemplateheadername" class="fn"><code>encodeTemplateHeader(name)</code></h3>
+<p><code>src/utils/templateHeader.js:13</code> · function · exported · used by <code>backend/server.js:1260</code>, <code>2096</code>, <code>2133</code>, <code>2151</code></p>
+<p>Percent-encodes every character outside printable ASCII, and <code>%</code>, as UTF-8; plain ASCII
+names pass unchanged. A lone surrogate (which <code>encodeURIComponent</code> rejects) becomes the
+encoded replacement character <code>%EF%BF%BD</code>.</p>
+<div class="codeblock"><div class="caption">src/utils/templateHeader.js:13-21</div><pre><code><span class="tok-k">export</span> <span class="tok-k">function</span> encodeTemplateHeader(name) {
+  <span class="tok-k">return</span> String(name ?? <span class="tok-s">&quot;&quot;</span>).replace(/[^\x20-\x7E]|%/gu, (character) =&gt; {
+    <span class="tok-k">try</span> {
+      <span class="tok-k">return</span> encodeURIComponent(character);
+    } <span class="tok-k">catch</span> {
+      <span class="tok-k">return</span> <span class="tok-s">&quot;%EF%BF%BD&quot;</span>; <span class="tok-c">// a lone surrogate: send the replacement character</span>
+    }
+  });
+}</code></pre></div>
+<p>The <code>u</code> flag makes the regular expression match a whole code point, so an emoji or other
+astral character is encoded as one four-byte sequence rather than two broken halves.</p>
+<h3 id="decodetemplateheadervalue" class="fn"><code>decodeTemplateHeader(value)</code></h3>
+<p><code>src/utils/templateHeader.js:23</code> · function · exported · used by <code>DcWorkspacePage</code>, <code>records-workspace.jsx</code></p>
+<p><code>decodeURIComponent(value)</code>; returns <code>&quot;&quot;</code> for an empty value and the raw value when it
+is not valid percent-encoding (for example a header from an older server).</p>
+<h2 id="notes-and-gotchas">Notes and gotchas</h2>
+<ul><li><strong>Keep these files Node-safe.</strong> A JSX line, a CSS import or <code>import.meta.env</code> here breaks the server start and <code>npm test</code>, not just the build.</li><li><strong>The prefix is process state.</strong> <code>setCoverPrefix</code> changes a module variable. On the server every request shares it; in tests, set it explicitly or pass <code>prefix</code> to <code>coverName</code>.</li><li><strong>Two document numbers exist.</strong> The stored <code>irNo</code> is built by the server (<code>inspectionDocumentNumber</code>, <code>backend/server.js:1462</code>, 3-digit padding) while the cover name here uses 4 digits and the revision. Tables show <code>irNo</code>; Word covers and file names use <code>coverName</code>.</li><li><strong>Priority key has no department.</strong> <code>serialPriorityScopeKey</code> is <code>[project, type, serial]</code>, while IR and TR serials are counted per discipline (<code>inspectionCounterKey</code>, <code>backend/server.js:1454</code>). Two disciplines can therefore share one priority slot.</li><li><strong>Checklist keys differ from project departments.</strong> Projects use <code>ARCH</code>, <code>Civil</code>, <code>ELECT</code>, <code>MECH</code>, <code>SURV</code>; checklists use <code>ARCH</code>, <code>ST</code>, <code>MEP</code>, <code>ELEC</code>. <code>SURV</code> has no checklist alias, so a surveying engineer appears to get the &quot;Unrecognized checklist department&quot; message when checklists are on (<code>src/pages/EngineerPage.jsx:370</code>).</li><li><strong>Fixed time zone.</strong> <code>displayTimestamp</code> always uses <code>Africa/Cairo</code>, whatever office runs the instance.</li><li><strong>Unused exports:</strong> <code>COVER_PREFIX</code>, <code>CHECKLIST_DEPARTMENT_KEYS</code> and <code>TEMPLATE_HEADER</code> are not imported anywhere in <code>src/</code> or <code>backend/</code>.</li></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          pre.replaceWith(holder.firstElementChild || holder);
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "40-frontend-shared-utilities:1796489802405", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Shop Drawings Screen</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-frontend">
+  <p class="eyebrow">Frontend</p>
+  <h1>Shop Drawings Screen</h1>
+  <p class="summary">The document controller's shop drawing (SD) register, which is currently hidden from routing and navigation: how it loads, filters, groups and acts on shop drawings.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 1 file</span></div>
+</header>
+<main>
+<h2 id="at-a-glance">At a glance</h2>
+<table><thead><tr><th>Route(s)</th><th>Who uses it</th><th>Main file</th><th>Lines</th><th>API endpoints called</th></tr></thead><tbody><tr><td><code>/dc/shopdrawings</code> (commented out in <code>src/App.jsx:228-237</code>)</td><td><code>dc</code>, <code>admin</code> when enabled</td><td><code>src/pages/DCShopDrawingsPage.jsx</code></td><td>382</td><td><code>GET /api/shopdrawings/all</code>, <code>GET /api/projects</code>, <code>POST /api/shopdrawings/generate-word</code>, <code>POST /api/shopdrawings/mark-done</code>, <code>POST /api/archive</code>, <code>POST /api/unarchive</code>, <code>POST /api/shopdrawings/delete</code>, <code>POST /api/update-action</code>, <code>POST /api/copy/group</code>, <code>POST /api/archive/group</code></td></tr></tbody></table>
+<blockquote class="note"><p><strong>Note:</strong> Shop drawings are &quot;hidden per request&quot;. The lazy import (<code>src/App.jsx:18</code>), the route, and the SD entry in <code>DC_NAV</code> (<code>src/utils/dcNav.js:9</code>) are all commented out, and the admin dashboard hides its SD counters. The page still builds and is kept so SD can be restored by uncommenting those lines. The backend SD endpoints stay live.</p></blockquote>
+<p>A <strong>shop drawing</strong> (SD) is a contractor drawing an engineer submits for review. It has an <code>sdNo</code>, a subject, a general type (the prototype types it covers), a list of sheets with their own revisions, and a review <strong>action</strong> code A to D set by document control. SD records live in the <code>shopdrawings</code> collection, not in <code>irs</code>.</p>
+<h2 id="what-the-user-sees-and-does">What the user sees and does</h2>
+<p>The page uses the same direction-C shell as the IR/CPR/TR workspace (<code>dwc</code> classes):</p>
+<ol><li>Title &quot;Shop drawings&quot;, a subtitle explaining that Copy All and Archive All act on one table, and <strong>Refresh</strong>.</li><li>Four counters over all loaded drawings: Total, Pending, Completed, Archived.</li><li>Filters: search (number, subject, project, person), project, department, status (Active only, Pending, Completed, Archived, All records) and <strong>Reset filters</strong>.</li><li>Grouped tables via <code>DcGroupedTables</code>: type SD, then project, then department. Columns: SD number, Revision (the sheet revisions), Subject with references, General type, Sheets (expandable list), Submitted, Status, Actions.</li><li>Row actions: <strong>Word</strong>, <strong>Copy</strong>, <strong>Archive</strong> or <strong>Restore</strong>, <strong>Delete</strong> (permanent), and an <strong>Action</strong> select A to D for active records.</li><li>Table actions: Copy All and Archive All (Archive All hidden while the status filter is &quot;Archived&quot;).</li></ol>
+<p>States: loading indicator on the first load, an error box with <strong>Try again</strong>, two empty states (&quot;No shop drawings yet&quot; or &quot;No shop drawings match these filters&quot;) and a footer &quot;x of y records&quot;.</p>
+<h2 id="diagrams">Diagrams</h2>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  page[&quot;DCShopDrawingsPage&quot;] --&gt; header[&quot;AppHeader (current sd)&quot;]
+  page --&gt; stats[&quot;Stat x4&quot;]
+  page --&gt; grouped[&quot;DcGroupedTables&quot;]
+  grouped --&gt; row[&quot;renderRow per drawing&quot;]
+  row --&gt; sheets[&quot;SheetsCell&quot;]
+  row --&gt; refs[&quot;DocumentReferences&quot;]
+  page --&gt; hook[&quot;useGroupActions&quot;]
+  hook --&gt; dialog[&quot;ArchiveGroupDialog&quot;]</pre><figcaption>Component tree of the shop drawings page</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+  actor DC as Document controller
+  participant Page as DCShopDrawingsPage
+  participant API as Server
+  DC-&gt;&gt;Page: click Word
+  Page-&gt;&gt;API: POST /api/shopdrawings/generate-word
+  API--&gt;&gt;Page: docx blob
+  Page-&gt;&gt;DC: browser downloads sdNo.docx
+  Page-&gt;&gt;API: POST /api/shopdrawings/mark-done (only if pending and active)
+  Page-&gt;&gt;API: GET /api/shopdrawings/all
+  API--&gt;&gt;Page: fresh list</pre><figcaption>Word download also completes the drawing</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">stateDiagram-v2
+  [*] --&gt; Pending: engineer submits
+  Pending --&gt; Completed: Word downloaded
+  Pending --&gt; Archived: Archive
+  Completed --&gt; Archived: Archive or Archive All
+  Archived --&gt; Pending: Restore (if not done)
+  Archived --&gt; Completed: Restore (if done)
+  Pending --&gt; [*]: Delete
+  Completed --&gt; [*]: Delete
+  Archived --&gt; [*]: Delete</pre><figcaption>Lifecycle of a shop drawing on this page</figcaption></figure>
+<h2 id="how-it-works">How it works</h2>
+<ol><li><strong>Load.</strong> On mount <code>loadAll</code> fetches every shop drawing, archived ones included (<code>GET /api/shopdrawings/all</code>), and the project names in parallel. A failing project request is ignored (the select is just empty); a failing drawing request shows the error box.</li><li><strong>Filter in the browser.</strong> Unlike the IR/CPR/TR workspace, filtering is client-side (<code>filtered</code> memo). The search matches <code>sdNo</code>, <code>subject</code>, <code>project</code> and <code>user</code>. The department filter accepts the record's <code>department</code> or <code>deptAbbr</code>. The status filter defaults to &quot;Active only&quot;.</li><li><strong>Group.</strong> <code>DcGroupedTables</code> groups the filtered rows; <code>groupTypeOf</code> returns SD for every record with an <code>sdNo</code>, and <code>recordKindOf</code> treats all shop drawings as <code>normal</code>, so each project/department has one table and no revision sub-table.</li><li><strong>Row actions</strong> go through <code>runRow</code>, which allows one row action at a time on the whole page (a single <code>rowLock</code> ref and a single <code>busy</code> id).</li><li><strong>Word</strong> downloads the generated <code>.docx</code>, then marks the drawing done if it was pending and active, then reloads the list. <strong>Archive</strong> and <strong>Restore</strong> call the shared <code>/archive</code> and <code>/unarchive</code> endpoints with <code>collection: &quot;shopdrawings&quot;</code>. <strong>Delete</strong> removes the record permanently after a <code>window.confirm</code>. <strong>Action</strong> posts the chosen code to <code>/update-action</code>.</li><li><strong>Table actions</strong> use <code>useGroupActions</code> exactly as on the IR/CPR/TR pages; after an archive the list reloads (<code>refreshList</code>). The server checks that every id belongs to SD, that project and department; see the DC workspace PDF for the one-table guarantee.</li></ol>
+<h2 id="api-calls">API calls</h2>
+<table><thead><tr><th>Method + path</th><th>Called from</th><th>Purpose</th><th>Request body</th><th>Response used for</th></tr></thead><tbody><tr><td><code>GET /api/shopdrawings/all</code></td><td><code>loadShopDrawings</code></td><td>All drawings, archived included</td><td>none</td><td><code>shopdrawings</code></td></tr><tr><td><code>GET /api/projects</code></td><td><code>loadAll</code></td><td>Project select options</td><td>none</td><td>keys of <code>projects</code></td></tr><tr><td><code>POST /api/shopdrawings/generate-word</code></td><td><code>downloadWord</code></td><td>Word document of one drawing</td><td><code>uniqueId</code>, <code>downloadedBy</code></td><td><code>.docx</code> blob</td></tr><tr><td><code>POST /api/shopdrawings/mark-done</code></td><td><code>downloadWord</code></td><td>Complete the drawing after download</td><td><code>uniqueId</code>, <code>downloadedBy</code></td><td>success only</td></tr><tr><td><code>POST /api/archive</code></td><td><code>archiveOne</code></td><td>Archive one drawing</td><td><code>uniqueId</code>, <code>collection</code></td><td>success only</td></tr><tr><td><code>POST /api/unarchive</code></td><td><code>restoreOne</code></td><td>Restore one drawing</td><td><code>uniqueId</code>, <code>collection</code></td><td>success only</td></tr><tr><td><code>POST /api/shopdrawings/delete</code></td><td><code>deleteOne</code></td><td>Permanent delete</td><td><code>uniqueId</code></td><td>success only</td></tr><tr><td><code>POST /api/update-action</code></td><td><code>setAction</code></td><td>Set review action A to D</td><td><code>uniqueId</code>, <code>collection</code>, <code>action</code>, <code>updatedBy</code></td><td>success only</td></tr><tr><td><code>POST /api/copy/group</code>, <code>POST /api/archive/group</code></td><td><code>useGroupActions</code></td><td>Copy All, Archive All for one table</td><td>table payload</td><td>records, counts</td></tr></tbody></table>
+<h2 id="files">Files</h2>
+<table><thead><tr><th>File</th><th>Lines</th><th>Role</th></tr></thead><tbody><tr><td><code>src/pages/DCShopDrawingsPage.jsx</code></td><td>382</td><td>The whole SD register screen, with its small helper components</td></tr></tbody></table>
+<h2 id="functions-reference" class="page-break">Functions reference</h2>
+<h4 id="srcpagesdcshopdrawingspagejsx">src/pages/DCShopDrawingsPage.jsx</h4>
+<p>Module constants: <code>DEPARTMENTS</code> (value and label of the five disciplines), <code>STATUS_FILTERS</code>, <code>COLUMNS</code>.</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>idOf(sd)</code></td><td>39</td><td>The record id: <code>uniqueId</code> or <code>id</code>.</td></tr><tr><td><code>generalType(sd)</code></td><td>42</td><td>The drawing's general type from mixed old and new data: <code>protoTypesText</code>, else the <code>protoTypes</code> list as &quot;Type (level), ...&quot;, else <code>protoType</code>, else a dash. Also used as the copied &quot;type&quot; column.</td></tr><tr><td><code>statusOf(sd)</code></td><td>50</td><td>Label and tone: Archived, Completed or Pending.</td></tr><tr><td><code>Stat({ label, value, tone })</code></td><td>56</td><td>One counter of the summary strip.</td></tr></tbody></table>
+<h3 id="sheetscell-sd" class="fn"><code>SheetsCell({ sd })</code></h3>
+<p><code>src/pages/DCShopDrawingsPage.jsx:66</code> · component · not exported</p>
+<p>Shows &quot;n sheets&quot; as a toggle button (<code>aria-expanded</code>); when open, lists each sheet's number (or abbreviation, or &quot;Sheet n&quot;), title and revision. Shows &quot;No sheets&quot; when the drawing has none.</p>
+<table><thead><tr><th>Prop</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>sd</code></td><td>object</td><td>The shop drawing; reads <code>sheets</code></td></tr></tbody></table>
+<h3 id="dcshopdrawingspage" class="fn"><code>DCShopDrawingsPage()</code></h3>
+<p><code>src/pages/DCShopDrawingsPage.jsx:91</code> · component · exported (default) · calls the SD endpoints listed above</p>
+<p>The SD register. Holds <code>shopDrawings</code>, <code>projects</code>, <code>loading</code>, <code>error</code>, <code>busy</code> (the id of the row being worked on) and <code>filters</code>; derives <code>filtered</code>, <code>summary</code> and <code>filtersActive</code> with <code>useMemo</code>/plain expressions; renders the grouped tables and the archive dialog from <code>useGroupActions</code>.</p>
+<p><strong>Side effects:</strong> network calls, file downloads, clipboard writes, toasts, <code>window.confirm</code> prompts.
+<strong>Calls:</strong> <code>useGroupActions</code>, <code>DcGroupedTables</code>, <code>copyRow</code>, <code>displayTimestamp</code>, <code>revisionLabel</code>, <code>readStoredUser</code>.</p>
+<div class="codeblock"><div class="caption">src/pages/DCShopDrawingsPage.jsx:156-161</div><pre><code><span class="tok-k">const</span> runRow = <span class="tok-k">async</span> (sd, task) =&gt; {
+  <span class="tok-k">if</span> (rowLock.current) <span class="tok-k">return</span>;
+  rowLock.current = <span class="tok-k">true</span>;
+  setBusy(idOf(sd));
+  <span class="tok-k">try</span> { <span class="tok-k">await</span> task(); } <span class="tok-k">finally</span> { rowLock.current = <span class="tok-k">false</span>; setBusy(<span class="tok-s">&quot;&quot;</span>); }
+};</code></pre></div>
+<p>This is stricter than <code>withBusy</code> in the IR/CPR/TR workspace: there, different rows can work in parallel; here a click on any row is ignored while another row's action runs (only that row's buttons look disabled).</p>
+<p><strong>Inner functions of <code>DCShopDrawingsPage</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>loadShopDrawings</code></td><td>102</td><td>Fetches <code>/shopdrawings/all</code> and stores the list; throws the server error.</td></tr><tr><td><code>loadAll</code></td><td>109</td><td>Sets loading, loads drawings and projects in parallel, records an error message. Used on mount, by Refresh and by Try again.</td></tr><tr><td><code>refreshList</code></td><td>127</td><td>Reloads only the drawings and turns a failure into an error toast; passed to <code>useGroupActions</code> as <code>onArchived</code>.</td></tr><tr><td><code>setFilter</code></td><td>130</td><td>Sets one filter key.</td></tr><tr><td><code>runRow</code></td><td>156</td><td>One row action at a time (see excerpt).</td></tr><tr><td><code>post</code></td><td>163</td><td>JSON POST helper that throws the server error or the given fallback text.</td></tr><tr><td><code>copyOne</code></td><td>175</td><td>Copies one Excel row, passing <code>generalType</code> as the location type column.</td></tr><tr><td><code>downloadWord</code></td><td>184</td><td>Downloads the Word file, marks a pending active drawing done, reloads.</td></tr><tr><td><code>archiveOne</code></td><td>212</td><td>Confirms, archives one drawing, reloads.</td></tr><tr><td><code>restoreOne</code></td><td>223</td><td>Confirms, restores an archived drawing, reloads.</td></tr><tr><td><code>deleteOne</code></td><td>234</td><td>Confirms &quot;cannot be undone&quot;, deletes permanently, reloads.</td></tr><tr><td><code>setAction</code></td><td>245</td><td>Saves the review action code A to D.</td></tr><tr><td><code>renderRow</code></td><td>253</td><td>Builds the <code>&lt;tr&gt;</code> for one drawing, including the action select for active records.</td></tr></tbody></table>
+<h2 id="notes-and-gotchas">Notes and gotchas</h2>
+<ul><li><strong>Dormant screen.</strong> No route renders this page today; <code>AppHeader current=&quot;sd&quot;</code> matches no navigation item. Treat changes here as untested until SD is restored.</li><li><strong>Permanent delete exists here and only here</strong> among DC screens. The server endpoint <code>POST /api/shopdrawings/delete</code> hard-deletes the record (<code>deleteItem</code>), so it is reachable by any <code>dc</code> user through the API even while the page is hidden.</li><li><strong>Department filter does not canonicalise.</strong> It compares the raw <code>department</code>/<code>deptAbbr</code> with the select value, while the grouping canonicalises aliases (ST to Civil), so a legacy &quot;ST&quot; drawing appears in the Civil table but disappears when &quot;Civil&quot; is selected.</li><li><strong>Word errors</strong> show a generic message; the server's error text is not read (<code>DCShopDrawingsPage.jsx:192</code>).</li><li><strong>Attribution from the browser</strong>: <code>downloadedBy</code> and <code>updatedBy</code> come from browser storage (<code>readStoredUser</code>), not from the server session.</li></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          pre.replaceWith(holder.firstElementChild || holder);
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "21-frontend-dc-shop-drawings:1796489792911", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>

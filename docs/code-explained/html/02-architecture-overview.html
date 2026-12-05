@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Architecture Overview</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-overview">
+  <p class="eyebrow">Architecture Overview</p>
+  <h1>Architecture Overview</h1>
+  <p class="summary">What ContechDC does, how its React frontend, small Node server and SQLite database fit together, how a request travels through them, and in which order to read the other PDFs.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span></div>
+</header>
+<main>
+<h2 id="what-the-system-does">What the system does</h2>
+<p>ContechDC (the &quot;Contech DC Dashboard&quot;) is a document-control system for a
+construction consultant's site office. Engineers on site raise requests for
+inspection, and the document controller (DC) numbers them, prints them as Word
+documents from the office's own templates, records the consultant's answer, and
+archives them. Everything runs on one office server on the local network, with no
+internet and no cloud service.</p>
+<p>The documents it manages:</p>
+<table><thead><tr><th>Type</th><th>Full name</th><th>Raised by</th><th>Numbered per</th></tr></thead><tbody><tr><td>IR</td><td>Inspection Request</td><td>engineer (or DC)</td><td>project and discipline</td></tr><tr><td>CPR</td><td>Concrete Pouring Request</td><td>engineer (or DC)</td><td>project</td></tr><tr><td>TR</td><td>Test Report (concrete cube results)</td><td>DC only</td><td>project and discipline</td></tr><tr><td>Revision</td><td>A new revision of an IR or CPR</td><td>engineer, or created automatically by consultant action C</td><td>its parent document</td></tr><tr><td>PPIR</td><td>Post-Pour Inspection Request</td><td>legacy; still stored, hidden from lists and exports</td><td></td></tr><tr><td>SD</td><td>Shop Drawing</td><td>the screen is hidden in <code>src/App.jsx</code>; the API remains</td><td>project and discipline</td></tr></tbody></table>
+<p>Users and roles:</p>
+<table><thead><tr><th>Role</th><th>Who</th><th>Main screens</th></tr></thead><tbody><tr><td><code>engineer</code></td><td>Site engineer of one discipline (<code>ARCH</code>, <code>Civil</code>, <code>ELECT</code>, <code>MECH</code>, <code>SURV</code>)</td><td><code>/engineer</code> (new request), <code>/engineer-records</code>, <code>/engineer/reports</code></td></tr><tr><td><code>head</code></td><td>Head of a discipline</td><td>same screens as an engineer</td></tr><tr><td><code>dc</code></td><td>Document controller</td><td><code>/dc/all</code> (queue), <code>/dc/ir</code>, <code>/dc/cpr</code>, <code>/dc/tr</code>, <code>/dc/revision</code>, <code>/dc/reports</code>, <code>/dc-archive</code></td></tr><tr><td><code>admin</code></td><td>Office administrator</td><td><code>/admin</code> (users, projects, catalogs, Word templates, checklists, office settings) and every DC screen</td></tr></tbody></table>
+<p>Main workflows:</p>
+<ol><li><strong>Raise a request.</strong> An engineer picks a project, location and description from catalogs the admin maintains. The screen previews the next document number; the server allocates the real one inside a transaction.</li><li><strong>Process it.</strong> The DC sees pending requests grouped by type, discipline and project, downloads the Word file (cover, duplicate cover and optional checklist), which marks the record completed, and copies rows to Excel registers.</li><li><strong>Record the consultant's action.</strong> A, B, C or D. Action C (&quot;revise and resubmit&quot;) automatically creates a revision record.</li><li><strong>Archive.</strong> One record or a whole group (same type, discipline and project). Archived records stay searchable and can be restored.</li><li><strong>Report.</strong> Filters, charts and CSV or XLSX exports, scoped to the user's discipline for engineers and heads.</li></ol>
+<p>One code base runs as several <strong>office instances</strong> (for example one per company),
+each with its own environment file, database, templates and document prefix.</p>
+<h2 id="architecture">Architecture</h2>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  shell[&quot;App shell&lt;br/&gt;src/main.jsx, src/App.jsx&quot;]
+  engineerUi[&quot;Engineer screens&lt;br/&gt;EngineerPage, records&quot;]
+  dcUi[&quot;DC workspace&lt;br/&gt;src/components/dc&quot;]
+  adminUi[&quot;Admin panel&lt;br/&gt;src/components/admin&quot;]
+  sharedUtils[&quot;Shared utils&lt;br/&gt;src/utils (numbering, ordering)&quot;]
+  http[&quot;HTTP layer&lt;br/&gt;backend/http-app.js&quot;]
+  routes[&quot;Routes and workflows&lt;br/&gt;backend/server.js&quot;]
+  config[&quot;Instance, features, office settings&lt;br/&gt;instance.js, features.js, office-settings.js&quot;]
+  dbLayer[&quot;Data access&lt;br/&gt;backend/db.js, audit.js&quot;]
+  word[&quot;Word export&lt;br/&gt;word.js, word-templates.js, office-zip.js&quot;]
+  excel[&quot;Reports and Excel&lt;br/&gt;report-excel.js, excel-files.js&quot;]
+  sqlite[(&quot;SQLite file&quot;)]
+  templates[/&quot;Word template folders&quot;/]
+  excelDir[/&quot;Excel register folder&quot;/]
+
+  shell --&gt; engineerUi
+  shell --&gt; dcUi
+  shell --&gt; adminUi
+  engineerUi -- &quot;fetch /api&quot; --&gt; http
+  dcUi -- &quot;fetch /api&quot; --&gt; http
+  adminUi -- &quot;fetch /api&quot; --&gt; http
+  http --&gt; routes
+  routes --&gt; config
+  routes --&gt; dbLayer
+  routes --&gt; word
+  routes --&gt; excel
+  dbLayer --&gt; sqlite
+  word --&gt; templates
+  excel --&gt; excelDir
+  sharedUtils -. &quot;imported by both sides&quot; .-&gt; routes
+  sharedUtils -. &quot;imported by both sides&quot; .-&gt; engineerUi</pre><figcaption>Main parts of the system and how they talk</figcaption></figure>
+<p>Key points:</p>
+<ul><li><strong>One process in production.</strong> <code>npm start</code> runs <code>backend/server.js</code>, which serves the built frontend from <code>dist/</code> and the API under <code>/api</code> on the same port (<code>backend/server.js:2412-2424</code>). In development, Vite serves the frontend on port 5173 and proxies <code>/api</code> to the API on 5055.</li><li><strong>No web framework.</strong> <code>backend/http-app.js</code> is a small Express-like router built on <code>node:http</code>. <code>backend/server.js</code> (about 2,450 lines) holds nearly all routes, validation and workflows.</li><li><strong>Shared code.</strong> Files in <code>src/utils/</code> that hold business rules (document numbers in <code>documentNumber.js</code>, serial ordering in <code>serialOrdering.js</code>, checklist departments, the template header) are plain ES modules imported by the backend as well, so the browser and the server number and sort documents the same way.</li><li><strong>Office files without Office libraries.</strong> <code>backend/office-zip.js</code> reads and writes the zip packages of <code>.docx</code> and <code>.xlsx</code> files with <code>node:zlib</code>; <code>backend/word.js</code> fills <code>{{placeholders}}</code> in the template XML.</li></ul>
+<h2 id="folder-map">Folder map</h2>
+<table><thead><tr><th>Folder or file</th><th>What lives there</th><th>PDF that explains it</th></tr></thead><tbody><tr><td><code>src/main.jsx</code>, <code>src/App.jsx</code>, <code>src/config.js</code></td><td>Entry point, route table, API base URL</td><td>10</td></tr><tr><td><code>src/components/</code> (top level)</td><td>App header, loading screen, route guard, instance config provider, notifications, shared inputs</td><td>10, 12</td></tr><tr><td><code>src/pages/LoginPage.jsx</code></td><td>Sign-in component used by the <code>/</code> fallback</td><td>11</td></tr><tr><td><code>src/pages/EngineerPage.jsx</code></td><td>Engineer request form</td><td>12</td></tr><tr><td><code>src/records/</code></td><td>Records workspace (mine, queue, revision, archive) and reports page</td><td>13, 14</td></tr><tr><td><code>src/components/dc/</code>, <code>src/pages/Dc*.jsx</code></td><td>Document controller workspace</td><td>20</td></tr><tr><td><code>src/pages/DCShopDrawingsPage.jsx</code></td><td>Shop drawings screen (currently not routed)</td><td>21</td></tr><tr><td><code>src/pages/SuperAdminPanel.jsx</code>, <code>src/components/admin/</code></td><td>Admin panel and its tabs</td><td>30 to 34</td></tr><tr><td><code>src/utils/</code></td><td>Shared helpers: numbering, ordering, storage, session, grouping</td><td>10, 20, 40</td></tr><tr><td><code>src/pages/login-variants/</code>, <code>src/pages/admin-concepts/</code></td><td>Design explorations under <code>/design/*</code> (excluded from this pack, but see the note below)</td><td>none</td></tr><tr><td><code>backend/http-app.js</code>, <code>env.js</code>, <code>dev.js</code>, <code>instance.js</code>, <code>features.js</code></td><td>HTTP layer, environment loading, dev launcher, per-office configuration</td><td>50</td></tr><tr><td><code>backend/server.js</code></td><td>All API routes, split by responsibility across several PDFs</td><td>50, 51, 53 to 57</td></tr><tr><td><code>backend/db.js</code>, <code>audit.js</code></td><td>SQLite schema and data access, audit log</td><td>52</td></tr><tr><td><code>backend/checklists.js</code></td><td>Checklist catalog and validation</td><td>53</td></tr><tr><td><code>backend/word.js</code>, <code>word-templates.js</code>, <code>office-zip.js</code>, <code>backend/templates/</code></td><td>Word generation and template registry</td><td>55</td></tr><tr><td><code>backend/report-excel.js</code>, <code>excel-files.js</code></td><td>Report workbook and Excel file library</td><td>56</td></tr><tr><td><code>backend/office-settings.js</code></td><td>Office identity, logo and switches kept in the database</td><td>57</td></tr><tr><td><code>backend/test/</code></td><td><code>node:test</code> tests (unit and integration)</td><td>referenced where relevant</td></tr><tr><td><code>docs/</code></td><td>Deployment guide, diagrams, this pack</td><td>none</td></tr></tbody></table>
+<blockquote class="note"><p><strong>Note:</strong> The live sign-in page on <code>/login</code> is <code>LoginVariantC</code> from
+<code>src/pages/login-variants/</code> (<code>src/App.jsx:99-102</code>), not <code>src/pages/LoginPage.jsx</code>.
+<code>LoginPage</code> is only rendered by the <code>/</code> and <code>*</code> routes when no user is known, and
+<code>ProtectedRoute</code> redirects those visitors to <code>/login</code> first, so in practice it is
+rarely or never shown.</p></blockquote>
+<h2 id="request-lifecycle">Request lifecycle</h2>
+<p>The sequence below follows an engineer submitting a new IR (<code>POST /api/irs</code>). Every
+API call goes through the same layers; only the route handler differs.</p>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+  participant ui as EngineerPage
+  participant vite as Vite proxy (dev only)
+  participant http as http-app.js
+  participant auth as requireAuth
+  participant route as POST /api/irs handler
+  participant db as db.js
+  participant sql as SQLite
+
+  ui-&gt;&gt;vite: POST /api/irs with JSON body and session cookie
+  vite-&gt;&gt;http: forwards to 127.0.0.1:5055
+  http-&gt;&gt;http: prepareRequest, CORS, JSON body (2 MB max), cookies
+  http-&gt;&gt;auth: api router dispatch
+  auth-&gt;&gt;sql: look up sessions joined with users by token hash
+  sql--&gt;&gt;auth: user row or nothing
+  auth--&gt;&gt;ui: 401 when there is no valid session
+  auth-&gt;&gt;route: req.user set, next()
+  route-&gt;&gt;route: project exists, type enabled, role and allowed types
+  route-&gt;&gt;db: withTransaction(createWorkItem)
+  db-&gt;&gt;sql: BEGIN IMMEDIATE
+  db-&gt;&gt;sql: read counter and highest serial, save project counter
+  db-&gt;&gt;sql: INSERT item JSON, COMMIT
+  db--&gt;&gt;route: saved record with irNo and serialNumber
+  route--&gt;&gt;ui: 201 with item and any duplicate serial warning</pre><figcaption>Request lifecycle: an engineer submits a new IR</figcaption></figure>
+<p>What happens on the way:</p>
+<ol><li><strong>Transport.</strong> In development the Vite proxy forwards <code>/api</code>; in production the browser talks to Node directly. <code>http.createServer</code> hands each request to the root router (<code>backend/http-app.js:101-112</code>), which adds <code>req.path</code>, <code>req.query</code>, <code>res.json</code>, <code>res.cookie</code> and friends.</li><li><strong>Global middleware</strong> (<code>backend/server.js:206-213</code>): CORS for the configured origins, the JSON body parser (refuses bodies over 2 MB), the cookie parser.</li><li><strong>API router.</strong> <code>/api/health</code>, <code>/api/config</code>, <code>/api/config/logo</code>, <code>/api/login</code>, <code>/api/logout</code> and <code>/api/session</code> are registered first; then <code>api.use(requireAuth)</code> (<code>backend/server.js:801</code>) protects everything after it. Routes add <code>requireAdmin</code>, <code>requireDocumentControl</code>, <code>requireFeature(...)</code> and similar guards.</li><li><strong>Handler.</strong> Validates the body, applies business rules, and writes through <code>backend/db.js</code>. Serial allocation runs inside <code>withTransaction</code>, which starts with <code>BEGIN IMMEDIATE</code> so two requests cannot take the same number.</li><li><strong>Errors.</strong> A thrown error reaches the error middleware at <code>backend/server.js:2427-2431</code>, which answers with the error's <code>statusCode</code> or 500 (and hides the message of a 500 in production).</li><li><strong>Frontend fallback.</strong> Any other <code>GET</code> outside <code>/api</code> receives <code>dist/index.html</code> with <code>Cache-Control: no-store</code>, so React Router can handle the path and a page left after logout is never served from the browser cache.</li></ol>
+<h2 id="data-model">Data model</h2>
+<p>The database is a single SQLite file (<code>backend/data/contech.sqlite</code> by default, or
+<code>DATABASE_FILE</code>). Tables are created at start-up with <code>CREATE TABLE IF NOT EXISTS</code>:
+five in <code>backend/db.js</code>, one in <code>backend/audit.js</code>, two in
+<code>backend/word-templates.js</code>. Documents are not spread over columns: each document
+is a JSON object in <code>items.data</code>, tagged with its collection.</p>
+<figure class="diagram"><pre class="mermaid">erDiagram
+  users ||--o{ sessions : &quot;signs in with&quot;
+  users ||--o{ items : &quot;submits (data.user)&quot;
+  projects ||--o{ items : &quot;contains (data.project)&quot;
+  items ||--o{ items : &quot;revised by (data.parentDocumentId)&quot;
+  word_templates ||--|{ word_template_versions : &quot;has versions&quot;
+  word_template_versions ||--o{ items : &quot;checklist version used&quot;
+  users ||--o{ audit_log : &quot;performs (actor)&quot;
+
+  users {
+    string username PK
+    string password_hash
+    string fullname
+    string phone
+    string department
+    string role
+    json allowed_request_types
+    string created_at
+  }
+  sessions {
+    string token_hash PK
+    string username FK
+    string expires_at
+    string created_at
+  }
+  projects {
+    string name PK
+    json data
+    string created_at
+    string updated_at
+  }
+  settings {
+    string key PK
+    json data
+    string updated_at
+  }
+  items {
+    string id PK
+    string collection
+    json data
+    string created_at
+    string updated_at
+  }
+  audit_log {
+    int id PK
+    string at
+    string actor
+    string action
+    string target_type
+    string target_id
+    json details
+  }
+  word_templates {
+    string id PK
+    string part
+    string doc_type
+    string department
+    string active_version_id
+    int archived
+  }
+  word_template_versions {
+    string id PK
+    string template_id FK
+    int number
+    string storage
+    string file_name
+    string sha256
+  }</pre><figcaption>Tables and their relations; most links live inside the JSON data</figcaption></figure>
+<p>Only <code>sessions.username</code> and <code>word_template_versions.template_id</code> are real foreign
+keys. The links from <code>items</code> to users, projects, parent documents and template
+versions are values inside the JSON and are enforced by the code, not by SQLite.</p>
+<table><thead><tr><th>Table</th><th>Holds</th><th>Notes</th></tr></thead><tbody><tr><td><code>users</code></td><td>Accounts</td><td><code>role</code> is checked by SQLite (<code>admin</code>, <code>dc</code>, <code>engineer</code>, <code>head</code>). <code>allowed_request_types</code> is a JSON list of <code>ir</code>, <code>cpr</code>, <code>sd</code>. Usernames are case-insensitive (<code>COLLATE NOCASE</code>).</td></tr><tr><td><code>sessions</code></td><td>Signed-in browsers</td><td>Stores a SHA-256 hash of the token, never the token. Deleted with the user (<code>ON DELETE CASCADE</code>).</td></tr><tr><td><code>projects</code></td><td>One row per project</td><td><code>data</code> holds the description and the <strong>serial counters</strong> (<code>counters</code>), keyed by <code>ARCH</code>, <code>Civil</code> and so on for IR, <code>CPR</code> for CPR, <code>TR_Civil</code> for TR, <code>SD_&lt;dept&gt;</code> for shop drawings.</td></tr><tr><td><code>settings</code></td><td>Key-value JSON</td><td>Location rules, description catalogs per type, checklist configuration, office settings and logo, serial order priorities, migration markers.</td></tr><tr><td><code>items</code></td><td>Every document</td><td><code>collection</code> is <code>irs</code> (IR, CPR, TR and legacy PPIR together), <code>revs</code> (revisions) or <code>shopdrawings</code>. Indexed by collection and creation time.</td></tr><tr><td><code>audit_log</code></td><td>Administrator changes</td><td>Office settings and template changes, with old and new values in <code>details</code>.</td></tr><tr><td><code>word_templates</code>, <code>word_template_versions</code></td><td>Registered Word templates</td><td>Covers and checklists, each with numbered versions stored in a folder or a managed folder.</td></tr></tbody></table>
+<p>Important fields inside <code>items.data</code> for <code>irs</code> records: <code>irNo</code> (stored number),
+<code>serialNumber</code>, <code>requestType</code>, <code>project</code>, <code>department</code>, <code>location</code>, <code>desc</code>, <code>user</code>,
+<code>revision</code> and <code>latestRevision</code>, <code>isDone</code>, <code>isArchived</code>, <code>action</code> (A to D),
+<code>checklistId</code>, <code>refDrawings</code>, and time stamps (<code>sentAt</code>, <code>downloadedAt</code>,
+<code>archivedAt</code>). Revisions in <code>revs</code> add <code>isRevision</code>, <code>parentDocumentId</code>,
+<code>parentRequestType</code>, <code>revisionNumber</code> and <code>revNo</code>.</p>
+<blockquote class="note"><p><strong>Note:</strong> The stored <code>irNo</code> (<code>backend/server.js:1462-1470</code>) uses a 3-digit serial and
+no revision, for example <code>BADYA-CON-P1-IR-ST-007</code>. The name printed on the Word cover
+and used as the file name comes from <code>coverName</code> in <code>src/utils/documentNumber.js</code>:
+4-digit serial plus the revision, for example <code>BADYA-CON-P1-IR-ST-0007-0</code>.</p></blockquote>
+<h3 id="document-lifecycle">Document lifecycle</h3>
+<p>A record's status is computed from two flags: <code>isDone</code> (completed) and <code>isArchived</code>.
+The consultant's action (<code>action</code>) is a separate field that can be set at any time
+and does not change the status, except that action C on an IR or CPR also creates a
+new revision record.</p>
+<figure class="diagram"><pre class="mermaid">stateDiagram-v2
+  [*] --&gt; Pending: engineer or DC submits
+  Pending --&gt; Completed: DC downloads the Word file or marks it done
+  Pending --&gt; Archived: DC archives one record or a group
+  Completed --&gt; Archived: DC archives one record or a group
+  Archived --&gt; Pending: DC restores a record that was not done
+  Archived --&gt; Completed: DC restores a record that was done
+  Pending --&gt; [*]: DC deletes the record
+  Completed --&gt; [*]: DC deletes the record
+  note right of Completed
+    Action C on an IR or CPR creates
+    a new revision record in Pending
+  end note</pre><figcaption>Lifecycle of an IR, CPR, TR or revision record</figcaption></figure>
+<table><thead><tr><th>Transition</th><th>Endpoint</th><th>Code</th></tr></thead><tbody><tr><td>Submit</td><td><code>POST /api/irs</code>, <code>POST /api/revs</code></td><td><code>createWorkItem</code>, <code>createRevisionForParent</code> (<code>backend/server.js:1655</code>, <code>:1573</code>)</td></tr><tr><td>Complete</td><td><code>POST /api/dc/documents/:id/word</code>, <code>POST /api/{collection}/mark-done</code></td><td><code>backend/server.js:2118</code>, <code>:1866</code></td></tr><tr><td>Consultant action</td><td><code>POST /api/update-action</code></td><td><code>backend/server.js:1990</code></td></tr><tr><td>Archive</td><td><code>POST /api/archive</code>, <code>/api/archive/group</code>, <code>/api/archive/project-requests</code></td><td><code>archiveItems</code> (<code>backend/server.js:437</code>)</td></tr><tr><td>Restore</td><td><code>POST /api/unarchive</code></td><td><code>backend/server.js:1952</code></td></tr><tr><td>Delete (permanent)</td><td><code>POST /api/{collection}/delete</code></td><td><code>backend/server.js:1879</code></td></tr><tr><td>Change serial</td><td><code>POST /api/irs/update-ir-number</code></td><td><code>backend/server.js:2022</code></td></tr></tbody></table>
+<h2 id="authentication-and-roles">Authentication and roles</h2>
+<p><strong>Sign-in.</strong> <code>POST /api/login</code> looks the user up (usernames are lower-cased) and
+checks the password against an <code>scrypt</code> hash with a constant-time comparison
+(<code>verifyPassword</code>, <code>backend/db.js:79</code>). On success <code>createSession</code>
+(<code>backend/server.js:638</code>) creates a random 32-byte token, stores only its SHA-256
+hash with a 7-day expiry, and sets it as an <code>HttpOnly</code>, <code>SameSite=Lax</code> cookie. The
+cookie name comes from the instance (<code>SESSION_COOKIE_NAME</code>), so two instances on one
+host do not overwrite each other's session. The API also accepts the token as an
+<code>Authorization: Bearer</code> header. Expired sessions are deleted whenever a new session
+is created.</p>
+<p><strong>In the browser.</strong> The user object returned by the login is kept in <code>localStorage</code>
+under a key namespaced per instance (<code>src/utils/storage.js</code>). On start,
+<code>src/App.jsx:49-72</code> confirms it with <code>GET /api/session</code> and forgets it on failure.
+<code>ProtectedRoute</code> reads the stored user on every render, redirects to <code>/login</code> when
+there is none, sends a user with the wrong role to their own home screen, and also
+signs the user out locally after 24 hours without navigation.
+<code>installSessionGuards</code> (<code>src/utils/session.js:42</code>) sends a tab back to <code>/login</code> when
+another tab signs out.</p>
+<blockquote class="warning"><p><strong>Warning:</strong> Client-side checks only shape the interface. Every permission is
+enforced again by the API, and that is the part to trust when reviewing security.</p></blockquote>
+<p><strong>What each role may do on the API:</strong></p>
+<table><thead><tr><th>Guard</th><th>Roles</th><th>Applies to</th></tr></thead><tbody><tr><td>none</td><td>anyone</td><td><code>/api/health</code>, <code>/api/config</code>, <code>/api/config/logo</code>, <code>/api/login</code>, <code>/api/logout</code></td></tr><tr><td><code>requireAuth</code></td><td>any signed-in user</td><td>everything else; lists of records are limited to the user's own records unless the role is <code>admin</code> or <code>dc</code></td></tr><tr><td><code>requireAdmin</code></td><td><code>admin</code></td><td>users, projects, catalogs, Word templates, checklists configuration, office settings, system info</td></tr><tr><td><code>requireDocumentControl</code></td><td><code>admin</code>, <code>dc</code></td><td>DC queue, archive, restore, delete, actions, serial edits, Word downloads of stored documents, copy actions</td></tr><tr><td><code>requireEngineerRecords</code></td><td><code>engineer</code>, <code>head</code></td><td><code>/api/engineer/*</code> record pages, scoped to the user's discipline</td></tr><tr><td><code>requireReportsAccess</code></td><td>all four roles</td><td><code>/api/reports/*</code>; engineers and heads see only their discipline</td></tr><tr><td>route checks</td><td>per request type</td><td>TR can be created only by <code>admin</code> or <code>dc</code>; an <code>engineer</code> needs the type in <code>allowedRequestTypes</code> and always submits for their own department</td></tr></tbody></table>
+<h2 id="configuration-and-environments">Configuration and environments</h2>
+<p>Three layers of configuration, from fixed to editable:</p>
+<table><thead><tr><th>Layer</th><th>Where</th><th>Read when</th><th>Examples</th></tr></thead><tbody><tr><td>Deployment values</td><td><code>.env</code>, or the file named by <code>ENV_FILE</code> (<code>backend/env.js</code>)</td><td>every start</td><td><code>PORT</code>, <code>HOST</code>, <code>CORS_ORIGIN</code>, <code>SESSION_COOKIE_NAME</code>, <code>DATABASE_FILE</code>, <code>WORD_TEMPLATE_DIR</code>, <code>EXCEL_FILES_DIR</code>, <code>CHECKLIST_TEMPLATE_DIR</code>, <code>STRICT_INSTANCE_PATHS</code>, <code>INITIAL_ADMIN_*</code>, <code>NODE_ENV</code></td></tr><tr><td>First-start office values</td><td>same file, copied into the <code>settings</code> table once (<code>backend/office-settings.js</code>)</td><td>first start only</td><td><code>INSTANCE_NAME</code>, <code>DOC_PREFIX</code>, <code>SD_REF_PREFIX</code>, <code>BRAND_LOGO_PATH</code>, <code>FEATURE_CHECKLIST</code></td></tr><tr><td>Office settings</td><td><code>settings</code> table, edited in Admin, Settings</td><td>live, no restart</td><td>office name, prefixes, logo, feature switches, IR/CPR/TR document-type switches</td></tr></tbody></table>
+<ul><li><code>backend/instance.js</code> validates the instance values at start (an invalid prefix or cookie name stops the server with a clear message) and applies the database overrides through <code>setIdentityOverride</code>. Every default equals the original Badya deployment. With <code>STRICT_INSTANCE_PATHS=true</code> the database, template and Excel folders must be named explicitly and the repository's own <code>Files/</code> copies are not used.</li><li><code>backend/features.js</code> holds <code>FEATURE_DEFINITIONS</code> (today only <code>checklist</code>). <code>requireFeature(&quot;checklist&quot;)</code> makes a route answer 404 when the feature is off.</li><li>A switched-off document type refuses creation with 403 <code>DOCUMENT_TYPE_DISABLED</code>; existing records stay listed and exportable.</li><li>The frontend reads all of this once from <code>GET /api/config</code> through <code>InstanceConfigProvider</code>, and uses <code>useInstanceConfig()</code>, <code>useFeature()</code> and <code>useDocumentType()</code> to adapt.</li><li>Code never tests for an instance name; differences are values only. See <code>docs/multi-instance-deployment.md</code>.</li></ul>
+<h2 id="how-to-run-build-and-test">How to run, build and test</h2>
+<p>Requires Node.js 22.5 or newer (<code>node:sqlite</code>).</p>
+<table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>npm install</code>, then copy <code>.env.example</code> to <code>.env</code></td><td>First-time setup. The first start creates the admin from <code>INITIAL_ADMIN_*</code> when the <code>users</code> table is empty.</td></tr><tr><td><code>npm run dev:all</code></td><td>Starts the API (<code>node --watch backend/server.js</code>, port 5055) and Vite (port 5173) together through <code>backend/dev.js</code>.</td></tr><tr><td><code>npm run dev</code> / <code>npm run dev:api</code></td><td>Frontend only / API only.</td></tr><tr><td><code>npm run build</code></td><td>Builds the frontend into <code>dist/</code>.</td></tr><tr><td><code>npm start</code></td><td>Production: Node serves <code>dist/</code> and <code>/api</code> from one port (set <code>NODE_ENV=production</code> and <code>INITIAL_ADMIN_PASSWORD</code> before the first start).</td></tr><tr><td><code>npm run preview</code></td><td>Vite's preview of the built files (without the API).</td></tr><tr><td><code>npm test</code></td><td>Runs <code>node --test backend/test/*.test.js</code> (17 files; the integration test boots the real app on a throwaway database).</td></tr><tr><td><code>npm run migrate:legacy-projects</code></td><td>One-off import of project data from the old Firestore system (<code>backend/import-legacy-project-data.js</code>).</td></tr><tr><td><code>npx eslint .</code></td><td>Lint (no npm script).</td></tr></tbody></table>
+<p>On the office server, <code>install-server-task.ps1</code> registers a Windows start-up task
+that runs <code>server-start.ps1</code>, which restarts Node if it stops and logs to
+<code>logs/site.log</code>. Health check: <code>GET /api/health</code>.</p>
+<h2 id="how-to-read-the-other-pdfs">How to read the other PDFs</h2>
+<p>Read 01 and 02 first, then the area you work on. Frontend PDFs are 10 to 40, backend
+PDFs 50 to 57, and 99 collects the improvement suggestions.</p>
+<ol><li><code>01-libraries-and-frameworks</code>: the packages and Node built-ins, the Vite and ESLint configuration, suggested libraries.</li><li><code>02-architecture-overview</code>: this document.</li><li><code>10-frontend-app-shell</code>: entry point, route table, route guard, instance config, header, notifications, session and storage helpers.</li><li><code>11-frontend-login</code>: the sign-in component.</li><li><code>12-frontend-engineer-requests</code>: the engineer's request form, with the searchable input and drawing-reference input.</li><li><code>13-frontend-records-workspace</code>: the unified records workspace (my records, DC queue, revisions, archive).</li><li><code>14-frontend-reports</code>: filters, charts and exports.</li><li><code>20-frontend-dc-workspace</code>: the document controller's IR, CPR and TR workspace, grouped tables and group actions.</li><li><code>21-frontend-dc-shop-drawings</code>: the shop drawings screen (not routed at the moment).</li><li><code>30-frontend-admin-panel</code>: admin panel shell, dashboard, instance panel and office settings.</li><li><code>31-frontend-admin-users-projects</code>: user and project management.</li><li><code>32-frontend-admin-dc-mode</code>: the admin's DC mode tab.</li><li><code>33-frontend-admin-data-management</code>: locations, description catalogs, sheets and subjects.</li><li><code>34-frontend-admin-templates-checklists</code>: Word template and checklist management.</li><li><code>40-frontend-shared-utilities</code>: document numbers, serial ordering and other helpers shared with the backend.</li><li><code>50-backend-server-foundation</code>: HTTP layer, environment, dev launcher, instances, feature flags and server start-up.</li><li><code>51-backend-auth-users</code>: sign-in, sessions and user accounts.</li><li><code>52-backend-database</code>: SQLite schema, data access, transactions, audit log and data migrations.</li><li><code>53-backend-projects-catalogs</code>: projects, locations, description catalogs and checklists.</li><li><code>54-backend-documents-workflow</code>: request creation, serial numbers, revisions, DC queue and archive.</li><li><code>55-backend-word-export</code>: Word generation and the template registry.</li><li><code>56-backend-reports-excel</code>: reports, Excel files and engineer record pages.</li><li><code>57-backend-office-settings</code>: office identity, logo and switches.</li><li><code>99-improvement-suggestions</code>: ranked findings and suggested changes.</li></ol>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          const node = holder.firstElementChild || holder;
+          pre.replaceWith(node);
+          // A wide left-to-right flowchart shrinks until its text is unreadable.
+          // Try it top-to-bottom and keep whichever version prints larger.
+          const scaleOf = (el) => { const vb = el.viewBox && el.viewBox.baseVal; const w = el.getBoundingClientRect().width; return vb && vb.width && w ? w / vb.width : 1; };
+          const lr = /^(s*(?:%%[^
+]*
+s*)*)(flowchart|graph)s+(LR|RL)/;
+          if (lr.test(src) && scaleOf(node) < 0.55) {
+            try {
+              const alt = await mermaid.render('mmdtd' + i, src.replace(lr, '$1$2 TD'));
+              const h2 = document.createElement('div');
+              h2.innerHTML = alt.svg;
+              const node2 = h2.firstElementChild || h2;
+              node.replaceWith(node2);
+              if (scaleOf(node2) <= scaleOf(node)) node2.replaceWith(node);
+            } catch { /* keep the LR version */ }
+          }
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "02-architecture-overview:1796489934340", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>
