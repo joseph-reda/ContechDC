@@ -1,0 +1,64 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "badya",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "Remove-Item Env:ENV_FILE -ErrorAction SilentlyContinue; $env:NODE_ENV='production'; $env:PORT='5063'; node backend/server.js"
+      ],
+      "port": 5063
+    },
+    {
+      "name": "sodic",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:ENV_FILE='.env.sodic'; $env:NODE_ENV='production'; $env:PORT='5062'; node backend/server.js"
+      ],
+      "port": 5062
+    },
+    {
+      "name": "template-demo",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:ENV_FILE='C:/Users/nehru/AppData/Local/Temp/claude/s/632784661597/scratchpad/tpl-demo/.env.demo'; $env:NODE_ENV='production'; $env:PORT='5064'; node backend/server.js"
+      ],
+      "port": 5064
+    },
+    {
+      "name": "badya-check",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "Remove-Item Env:ENV_FILE -ErrorAction SilentlyContinue; $env:DATABASE_FILE='C:/Users/nehru/AppData/Local/Temp/claude/s/632784661597/scratchpad/office-check/badya-copy.sqlite'; $env:NODE_ENV='production'; $env:PORT='5065'; node backend/server.js"
+      ],
+      "port": 5065
+    },
+    {
+      "name": "sodic-check",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:ENV_FILE='.env.sodic'; $env:DATABASE_FILE='C:/Users/nehru/AppData/Local/Temp/claude/s/632784661597/scratchpad/office-check/sodic-copy.sqlite'; $env:NODE_ENV='production'; $env:PORT='5066'; node backend/server.js"
+      ],
+      "port": 5066
+    }
+  ]
+}

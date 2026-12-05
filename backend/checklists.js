@@ -1,16 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
+import { checklistTemplateDirectory } from "./instance.js";
 import { readZipEntries } from "./office-zip.js";
 import {
   checklistDepartmentDiagnostic,
   normalizeChecklistDepartment,
   normalizeChecklistDepartmentList,
 } from "../src/utils/checklistDepartments.js";
-
-const backendDirectory = path.dirname(fileURLToPath(import.meta.url));
-const projectDirectory = path.resolve(backendDirectory, "..");
 
 export const CHECKLIST_SETTING_KEY = "word_checklists";
 
@@ -43,11 +40,10 @@ export function checklistLocationCode(value) {
   return match ? match[1] : "";
 }
 
+// CHECKLIST_TEMPLATE_DIR, or CheachList inside the instance's template folder
+// (strict instances) or the repository's Files folder (backend/instance.js).
 export function configuredChecklistDirectory() {
-  const configured = String(process.env.CHECKLIST_TEMPLATE_DIR || "").trim();
-  return configured
-    ? (path.isAbsolute(configured) ? configured : path.resolve(projectDirectory, configured))
-    : path.join(projectDirectory, "Files", "CheachList");
+  return checklistTemplateDirectory();
 }
 
 function validateDocxBuffer(buffer, filename) {
@@ -90,7 +86,21 @@ function approvedTemplateFromFilename(directory, filename) {
   };
 }
 
+// The server registers checklist templates in the database (backend/word-templates.js)
+// and installs a provider. Without one (unit tests that load this module alone)
+// the catalog is read from the checklist folder, as it always was.
+let catalogProvider = null;
+
+export function setChecklistCatalogProvider(provider) {
+  catalogProvider = typeof provider === "function" ? provider : null;
+}
+
 export function getChecklistCatalogInfo() {
+  return catalogProvider ? catalogProvider() : scanChecklistFolder();
+}
+
+/** Approved checklist files in the checklist folder: `NN-Name.docx`, with NN in CHECKLIST_DEPARTMENT_TEMPLATE_MAP. */
+export function scanChecklistFolder() {
   const directory = configuredChecklistDirectory();
   if (!fs.existsSync(directory) || !fs.statSync(directory).isDirectory()) {
     return { directory, templates: [], invalidTemplates: [] };
@@ -117,12 +127,35 @@ export function publicChecklistTemplate(template) {
     sourceName: template.sourceName,
     number: template.number,
     allowedDepartments: [...template.allowedDepartments],
+    archived: Boolean(template.archived),
+    ...(template.templateId ? { templateId: template.templateId } : {}),
   };
+}
+
+function normalizeProjectList(value, id) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > 200) throw checklistError(`Projects must be a list for ${id}`);
+  const seen = new Set();
+  const projects = [];
+  for (const entry of value) {
+    const project = String(entry || "").trim();
+    if (!project || project.length > 100) throw checklistError(`A project name for ${id} is empty or too long`);
+    if (seen.has(project.toLowerCase())) continue;
+    seen.add(project.toLowerCase());
+    projects.push(project);
+  }
+  return projects;
+}
+
+function projectMatches(entry, project) {
+  if (!Array.isArray(entry.projects) || entry.projects.length === 0) return true;
+  const wanted = String(project || "").trim().toLowerCase();
+  return Boolean(wanted) && entry.projects.some((name) => name.toLowerCase() === wanted);
 }
 
 export function defaultChecklistConfiguration(approvedTemplates = getChecklistCatalogInfo().templates) {
   return {
-    entries: approvedTemplates.map((template) => ({
+    entries: approvedTemplates.filter((template) => !template.archived).map((template) => ({
       id: template.id,
       name: template.defaultName,
       departments: [...template.allowedDepartments],
@@ -154,9 +187,11 @@ export function validateChecklistConfiguration(input, approvedTemplates = getChe
     if (departments.some((department) => !template.allowedDepartments.includes(department))) {
       throw checklistError(`Checklist ${id} cannot be assigned outside its approved department mapping`);
     }
-    return { id, name, departments };
+    // "projects" is stored only when it narrows the checklist to some projects; none means every project.
+    const projects = normalizeProjectList(entry?.projects, id);
+    return { id, name, departments, ...(projects.length ? { projects } : {}) };
   });
-  entries.sort((left, right) => left.id.localeCompare(right.id, undefined, { numeric: true }));
+  // The saved order is the order engineers see the checklists in.
   return { entries };
 }
 
@@ -165,7 +200,7 @@ export function checklistConfiguration(storedValue, approvedTemplates = getCheck
   return validateChecklistConfiguration(storedValue, approvedTemplates);
 }
 
-export function checklistOptions({ requestType, department, configuration, approvedTemplates }) {
+export function checklistOptions({ requestType, department, project, configuration, approvedTemplates }) {
   const type = String(requestType || "").trim().toUpperCase();
   if (!["IR", "CPR"].includes(type)) return [];
   const workflowDepartment = requiredChecklistDepartment(department);
@@ -174,6 +209,8 @@ export function checklistOptions({ requestType, department, configuration, appro
   const approved = new Map(templates.map((template) => [template.id, template]));
   return config.entries
     .filter((entry) => entry.departments.includes(workflowDepartment))
+    .filter((entry) => project === undefined || projectMatches(entry, project))
+    .filter((entry) => approved.get(entry.id) && !approved.get(entry.id).archived)
     .filter((entry) => approved.get(entry.id)?.allowedDepartments.includes(workflowDepartment))
     .map((entry) => ({
       id: entry.id,
@@ -187,6 +224,7 @@ export function validateChecklistSelection({
   requestType,
   department,
   location,
+  project,
   configuration,
   approvedTemplates,
   requireConfigured = true,
@@ -201,7 +239,10 @@ export function validateChecklistSelection({
   if (requireLocation && !locationCode) throw checklistError("Location must end in two digits when a checklist is selected");
   const templates = approvedTemplates || getChecklistCatalogInfo().templates;
   const template = templates.find((entry) => entry.id === id);
-  if (!template) throw checklistError("The selected checklist template is missing, invalid, or not approved");
+  // An archived checklist can no longer be chosen, but records that already use it still export.
+  if (!template || (requireConfigured && template.archived)) {
+    throw checklistError("The selected checklist template is missing, invalid, or not approved");
+  }
   if (!template.allowedDepartments.includes(workflowDepartment)) {
     throw checklistError("The selected checklist is not eligible for this department");
   }
@@ -210,6 +251,9 @@ export function validateChecklistSelection({
     const config = configuration || defaultChecklistConfiguration(templates);
     const configured = config.entries.find((entry) => entry.id === id && entry.departments.includes(workflowDepartment));
     if (!configured) throw checklistError("The selected checklist is not assigned to this department");
+    if (project !== undefined && !projectMatches(configured, project)) {
+      throw checklistError("The selected checklist is not assigned to this project");
+    }
     name = configured.name;
   }
   return {
@@ -220,5 +264,6 @@ export function validateChecklistSelection({
     locationCode,
     templatePath: template.path,
     sourceName: template.sourceName,
+    ...(template.versionId ? { templateVersionId: template.versionId } : {}),
   };
 }

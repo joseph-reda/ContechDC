@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useLocation, useNavigate } from "react-router-dom";
 
 import AppLoading from "./AppLoading";
+import { stripBase } from "../utils/basePath";
 
 // How long the route-change screen is held before the next page opens.
 // The one place to tune the pace of navigation.
@@ -56,8 +57,9 @@ export function RouteTransitionProvider({ children }) {
       window.location.assign(url.href);
       return;
     }
-    const next = `${url.pathname}${url.search}${url.hash}`;
-    if (url.pathname === pathname.current || prefersReducedMotion()) {
+    const path = stripBase(url.pathname);
+    const next = `${path}${url.search}${url.hash}`;
+    if (path === pathname.current || prefersReducedMotion()) {
       finish();
       navigate(next, options);
       return;
@@ -91,7 +93,7 @@ export function RouteTransitionProvider({ children }) {
       const href = anchor.getAttribute("href") || "";
       if (!href || href.startsWith("#") || /^(mailto|tel|javascript):/i.test(href)) return;
       const url = new URL(anchor.href, window.location.href);
-      if (url.origin !== window.location.origin || url.pathname.startsWith("/api")) return;
+      if (url.origin !== window.location.origin || stripBase(url.pathname).startsWith("/api")) return;
       // preventDefault only: the link's own onClick still runs, and a <Link> sees the
       // click as handled and does not navigate a second time.
       event.preventDefault();

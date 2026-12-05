@@ -1,13 +1,16 @@
 import { API_URL } from "../config";
+import { stripBase, withBase } from "./basePath";
+import { getStored, removeStored, storageKey } from "./storage";
 
 // One place that ends a session. Everything that logs out goes through here.
+// Keys are namespaced per instance (src/utils/storage.js).
 const LOCAL_KEYS = ["user", "last_activity"];
 const PUBLIC_PREFIXES = ["/login", "/design"];
 // Design screens that sit behind ProtectedRoute: they are not public.
 const PROTECTED_DESIGN_PATHS = ["/design/c/records", "/design/c/queue", "/design/c/archive", "/design/c/reports"];
 
 export function clearLocalSession() {
-  for (const key of LOCAL_KEYS) localStorage.removeItem(key);
+  for (const key of LOCAL_KEYS) removeStored(key);
 }
 
 /**
@@ -22,11 +25,11 @@ export async function logout() {
   } catch {
     // The local session is already gone; the cookie expires on its own.
   }
-  window.location.replace("/login");
+  window.location.replace(withBase("/login"));
 }
 
 function isPublicPath() {
-  const { pathname } = window.location;
+  const pathname = stripBase(window.location.pathname);
   if (PROTECTED_DESIGN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))) return false;
   return PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
@@ -38,9 +41,9 @@ function isPublicPath() {
  */
 export function installSessionGuards() {
   window.addEventListener("pageshow", (event) => {
-    if (event.persisted && !localStorage.getItem("user") && !isPublicPath()) window.location.replace("/login");
+    if (event.persisted && !getStored("user") && !isPublicPath()) window.location.replace(withBase("/login"));
   });
   window.addEventListener("storage", (event) => {
-    if (event.key === "user" && !event.newValue && !isPublicPath()) window.location.replace("/login");
+    if (event.key === storageKey("user") && !event.newValue && !isPublicPath()) window.location.replace(withBase("/login"));
   });
 }

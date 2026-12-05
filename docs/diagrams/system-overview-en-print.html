@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Contech DC Dashboard: System Overview</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 16mm 16mm 18mm;
+    @bottom-left { content: "Contech DC Dashboard: System Overview"; font: 8.5pt "Segoe UI", Tahoma, sans-serif; color: #5d6a60; }
+    @bottom-right { content: counter(page) " / " counter(pages); font: 8.5pt "Segoe UI", Tahoma, sans-serif; color: #5d6a60; }
+  }
+  @page wide { size: A4 landscape; margin: 12mm 14mm 14mm; }
+  :root { --ink: #1d2a22; --muted: #5d6a60; --line: #d6ccb8; --forest: #24382c; --ochre: #9a6c1e; --sand: #f6f1e7; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    color: var(--ink); font-family: "Segoe UI", Tahoma, sans-serif; font-size: 10pt; line-height: 1.55;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: 28pt; line-height: 1.15; margin: 0 0 4mm; font-weight: 600; }
+  h2 { font-family: Georgia, "Times New Roman", serif; font-size: 16pt; color: var(--forest); margin: 0 0 3mm; font-weight: 600; }
+  h3 { font-size: 11pt; color: var(--forest); margin: 5mm 0 1.5mm; }
+  p { margin: 0 0 2.5mm; }
+  ul, ol { margin: 0 0 2.5mm; padding-left: 5mm; }
+  li { margin-bottom: 1mm; }
+  code { font-family: Consolas, "Cascadia Code", monospace; font-size: 8.8pt; background: var(--sand); padding: 0 1.2mm; border-radius: 1mm; }
+  table { width: 100%; border-collapse: collapse; margin: 1mm 0 3mm; font-size: 9.2pt; }
+  th, td { text-align: left; vertical-align: top; padding: 1.6mm 2.5mm; border-bottom: 1px solid var(--line); }
+  th { background: var(--sand); color: var(--forest); font-weight: 600; }
+  td:first-child { white-space: nowrap; font-weight: 600; }
+  .doc { break-after: page; }
+  .flowdoc + .flowdoc, .flowdoc + .doc { margin-top: 8mm; }
+  h2, h3 { break-after: avoid; }
+  tr, ol, .legend { break-inside: avoid; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .box { border: 1px solid var(--line); border-left: 3px solid var(--ochre); border-radius: 2mm; padding: 3mm 4mm; margin: 2mm 0 3mm; break-inside: avoid; }
+  .box h3 { margin-top: 0; }
+  .section-no { color: var(--ochre); margin-right: 2mm; }
+  pre { font-family: Consolas, monospace; font-size: 8.6pt; background: var(--sand); border-radius: 2mm; padding: 2.5mm 4mm; margin: 1mm 0 3mm; white-space: pre-wrap; break-inside: avoid; }
+  .avoid { break-inside: avoid; }
+
+  /* Cover */
+  .cover { height: 263mm; display: flex; flex-direction: column; break-after: page; }
+  .cover-band { background: var(--forest); color: var(--sand); padding: 22mm 14mm 16mm; border-radius: 3mm; }
+  .eyebrow { color: #d9b56a; font-weight: 700; font-size: 9.5pt; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 3mm; }
+  .cover-band p { color: #e7e0cf; font-size: 11pt; max-width: 150mm; margin: 0; }
+  .toc { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+  .toc li { padding: 2.4mm 0; border-bottom: 1px solid var(--line); margin: 0; display: flex; gap: 4mm; }
+  .toc .n { color: var(--ochre); font-weight: 700; width: 6mm; }
+  .toc .d { color: var(--muted); margin-left: auto; font-size: 9pt; }
+  .meta { margin-top: auto; color: var(--muted); font-size: 8.8pt; border-top: 1px solid var(--line); padding-top: 3mm; }
+  .block { margin-top: 10mm; }
+
+  /* Legend */
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 8mm; margin-bottom: 3mm; }
+  .key { display: flex; align-items: center; gap: 3mm; }
+  .sw { width: 9mm; height: 5mm; border-radius: 1mm; border: 1.2px solid; flex: none; }
+  .sw.user { background: #dbeafe; border-color: #3b82f6; transform: skewX(-15deg); }
+  .sw.system { background: #dcfce7; border-color: #22c55e; }
+  .sw.error { background: #fee2e2; border-color: #ef4444; }
+  .sw.decision { width: 5mm; height: 5mm; margin-inline: 2mm; background: #eef3ec; border-color: var(--forest); transform: rotate(45deg); }
+
+  /* Diagram pages */
+  .sheet { break-after: page; display: flex; flex-direction: column; }
+  .portrait { width: 178mm; height: 260mm; }
+  .wide { page: wide; width: 269mm; height: 183mm; }
+  .head { display: flex; align-items: baseline; gap: 4mm; border-bottom: 2px solid var(--forest); padding-bottom: 2mm; margin-bottom: 3mm; }
+  .head .num { color: var(--ochre); font-weight: 700; font-size: 15pt; font-family: Georgia, serif; }
+  .head h2 { margin: 0; }
+  .head p { margin: 0 0 0 auto; color: var(--muted); font-size: 9pt; }
+  .diagram { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .diagram svg { display: block; }
+  .caption { color: var(--muted); font-size: 8.8pt; margin-top: 2mm; text-align: center; }
+  .notes-last { break-after: auto; }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="cover">
+  <div class="cover-band">
+    <p class="eyebrow">Architecture documentation</p>
+    <h1>Contech DC Dashboard</h1>
+    <p>System overview and diagrams: what the project does, who uses it, how it is built and deployed, and how a document request moves through it.</p>
+  </div>
+
+  <div class="block">
+    <h2>Contents</h2>
+    <ul class="toc">
+      <li><span class="n">1</span>What the system is<span class="d">purpose, users, document types</span></li>
+      <li><span class="n">2</span>The document lifecycle<span class="d">from request to archive</span></li>
+      <li><span class="n">3</span>Key features and business rules<span class="d">serials, templates, settings</span></li>
+      <li><span class="n">4</span>Architecture<span class="d">frontend, backend, data, files</span></li>
+      <li><span class="n">5</span>Deployment and operations<span class="d">dev, production, instances, tests</span></li>
+      <li><span class="n">6</span>Data model diagram<span class="d">entity relationships</span></li>
+      <li><span class="n">7</span>Inspection request flow<span class="d">two pages</span></li>
+      <li><span class="n">8</span>Request sequence<span class="d">two pages</span></li>
+      <li><span class="n">9</span>Notes on the diagrams</li>
+    </ul>
+  </div>
+
+  <div class="block">
+    <h2>How to read this document</h2>
+    <ul>
+      <li>Sections 1 to 5 explain the whole project in plain terms. Sections 6 to 9 show the mechanics as diagrams.</li>
+      <li>Everything here is taken from the current code on the <code>demo/public-subpath</code> branch.</li>
+      <li>Route, function and file names are written as they appear in the code, so they can be searched for directly.</li>
+    </ul>
+  </div>
+
+  <p class="meta">Contech DC Dashboard · Node.js, React and SQLite · runs fully offline on an office server.</p>
+</section>
+
+<!-- ============ OVERVIEW ============ -->
+<section class="flowdoc">
+  <h2><span class="section-no">1</span>What the system is</h2>
+  <p>Contech DC Dashboard is a document-control system for construction projects. Site engineers raise requests for inspections, concrete pours, tests and shop drawings. The document controller (DC) receives them in one queue, records the consultant's decision, produces the official Word documents from the office's approved templates, and archives the records. Administrators manage accounts, projects, templates and office settings.</p>
+  <p>The system runs entirely on the office's own server: a single Node.js process serves both the web interface and the API, and all data lives in one local SQLite file. It needs no cloud service and works without an internet connection.</p>
+
+  <h3>Who uses it</h3>
+  <table>
+    <tr><th>Role</th><th>What they do</th></tr>
+    <tr><td>Engineer</td><td>Submits requests for their own department, only of the types the administrator allowed (IR, CPR, shop drawings), and follows the records of their department.</td></tr>
+    <tr><td>Department head</td><td>Same access as an engineer, used for department-level follow-up.</td></tr>
+    <tr><td>Document controller</td><td>Works the queue: records actions, edits numbers, exports Word documents, copies and archives groups, restores from the archive, runs reports. Creates test reports (TR).</td></tr>
+    <tr><td>Administrator</td><td>Creates every account (there is no public sign-up), sets roles and allowed request types, manages projects, locations, description lists, Word templates, checklists and office settings. Has DC access too.</td></tr>
+  </table>
+
+  <h3>Document types</h3>
+  <table>
+    <tr><th>Type</th><th>Meaning</th><th>Numbered per</th></tr>
+    <tr><td>IR</td><td>Inspection Request: asks the consultant to inspect finished work at a location.</td><td>project and department</td></tr>
+    <tr><td>CPR</td><td>Concrete Pouring Request.</td><td>project</td></tr>
+    <tr><td>TR</td><td>Test Report: compressive-strength results at 7 or 28 days. Created by the DC only.</td><td>project and department</td></tr>
+    <tr><td>PPIR</td><td>Post-Pour Inspection Report. Kept in the data model but currently switched off.</td><td>project and department</td></tr>
+    <tr><td>SD</td><td>Shop Drawing submission, with its own reference number.</td><td>project and department</td></tr>
+    <tr><td>Revision</td><td>A new issue of an IR or CPR, always linked to its parent document.</td><td>parent document</td></tr>
+  </table>
+  <p>Departments are ARCH, Civil (shown as ST), ELECT, MECH and SURV. Structural aliases such as "ST" are treated as Civil.</p>
+
+  <h2 style="margin-top:7mm"><span class="section-no">2</span>The document lifecycle</h2>
+  <ol>
+    <li><b>Request.</b> The engineer opens the form, picks project, location, description and checklist, and sees the next document number before submitting.</li>
+    <li><b>Numbering.</b> The server checks the request, then reserves the serial number and saves the record in one database transaction, so two people can never receive the same number.</li>
+    <li><b>Queue.</b> The record appears on the DC page, grouped by type, then department, then project.</li>
+    <li><b>Consultant action.</b> The DC records the consultant's decision: <b>A</b> approved, <b>B</b> approved with comments, <b>C</b> revise and resubmit, <b>D</b> rejected. Action C automatically creates the next revision, linked to the parent.</li>
+    <li><b>Word export.</b> The DC downloads the official <code>.docx</code>: cover, duplicate cover and checklist, filled from the approved template. The record is marked as done, with who downloaded it and when.</li>
+    <li><b>Archive.</b> Finished records are archived one by one or as a group. Archived records stay searchable, exportable and restorable, and their serial numbers stay reserved.</li>
+  </ol>
+</section>
+
+<section class="flowdoc">
+  <h2><span class="section-no">3</span>Key features and business rules</h2>
+
+  <div class="box">
+    <h3>Serial numbers</h3>
+    <ul>
+      <li>Each sequence is scoped by project and a counter key: per department for IR and TR, per project for CPR, per department for shop drawings.</li>
+      <li>The next number is the larger of the stored counter and the highest existing serial (archived records included), plus one. Counters are only ever raised, never lowered, and duplicates in the same scope are refused.</li>
+      <li>The stored number looks like <code>PREFIX-PROJECT-IR-DEPT-001</code>. The Word cover name uses four digits plus the revision: <code>PREFIX-PROJECT-IR-DEPT-0001-REV</code>, built in one shared function (<code>coverName</code>).</li>
+    </ul>
+  </div>
+
+  <div class="box">
+    <h3>Word templates and checklists</h3>
+    <ul>
+      <li>Templates are managed from the Admin page with versions, history, restore and a test export. Only <code>.docx</code> files are accepted, size-limited and checked for macros.</li>
+      <li>The cover template is chosen from the most specific match: type, department and project, then type and department, then a general template for the project, then the general template, then the legacy file.</li>
+      <li>Checklists are configured per project and discipline. Each record keeps the checklist version it was created with, so later edits never change old documents.</li>
+      <li>Word files are built directly from the template's XML; no Office installation or external library is needed.</li>
+    </ul>
+  </div>
+
+  <div class="box">
+    <h3>Reports and Excel</h3>
+    <ul>
+      <li>The reports page filters records and shows summaries, with CSV and Excel export of the register.</li>
+      <li>An Excel library lists the office's existing <code>.xlsx</code> files for preview and download.</li>
+    </ul>
+  </div>
+
+  <div class="box">
+    <h3>Office settings and feature switches</h3>
+    <ul>
+      <li>Office name, document prefix, shop-drawing prefix, logo, optional features and the IR, CPR and TR switches are edited in Admin, Settings. Every change is recorded in an audit log.</li>
+      <li>A switched-off document type refuses new requests with HTTP 403, but its existing records stay listed and exportable.</li>
+    </ul>
+  </div>
+
+  <div class="box">
+    <h3>Security</h3>
+    <ul>
+      <li>Passwords are stored as scrypt hashes. Sessions use a random token in an http-only cookie for 7 days; the database keeps only the token's hash.</li>
+      <li>Every API route after sign-in checks the session, then the role where needed (admin, or admin and DC).</li>
+      <li>Uploads are read only after the admin check, with their own size limits; ZIP entries are inflated only up to their declared size.</li>
+    </ul>
+  </div>
+
+  <div class="box">
+    <h3>Public demo</h3>
+    <ul>
+      <li>The app can be built to run under a sub-path (for example <code>/contechdc/</code>) and, in demo builds, offers one-click sign-in as a demo administrator, DC or engineer.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="flowdoc">
+  <h2><span class="section-no">4</span>Architecture</h2>
+  <table>
+    <tr><th>Layer</th><th>Technology</th><th>Where</th></tr>
+    <tr><td>Frontend</td><td>React 19, Vite, React Router 7, Tailwind 4. Fonts bundled locally.</td><td><code>src/</code></td></tr>
+    <tr><td>Backend</td><td>Node.js 22.5 or later, with a small self-built router instead of Express.</td><td><code>backend/</code></td></tr>
+    <tr><td>Database</td><td>SQLite through Node's built-in <code>node:sqlite</code>.</td><td><code>backend/data/</code></td></tr>
+    <tr><td>Templates</td><td>Word templates, read and written as ZIP/XML.</td><td><code>Files/</code>, <code>backend/templates/</code></td></tr>
+  </table>
+
+  <h3>Backend modules</h3>
+  <table>
+    <tr><td>server.js</td><td>Every route, validation rule and workflow: accounts, projects, requests, actions, archive, exports, reports.</td></tr>
+    <tr><td>http-app.js</td><td>The router, JSON and cookie handling, upload bodies and static file serving.</td></tr>
+    <tr><td>db.js</td><td>Database schema, password hashing, record storage and ordering.</td></tr>
+    <tr><td>word.js, office-zip.js</td><td>Fill Word templates and read or write <code>.docx</code> and <code>.xlsx</code> files.</td></tr>
+    <tr><td>word-templates.js</td><td>Versioned template registry and template resolution.</td></tr>
+    <tr><td>checklists.js</td><td>Checklist catalog per project and discipline.</td></tr>
+    <tr><td>instance.js, features.js, office-settings.js</td><td>Per-office values, feature switches and the settings stored in the database.</td></tr>
+    <tr><td>report-excel.js, excel-files.js</td><td>Report register export and the Excel library.</td></tr>
+    <tr><td>audit.js</td><td>Audit log of administrative changes.</td></tr>
+  </table>
+
+  <h3>Data storage</h3>
+  <p>The database has five tables. <code>users</code> and <code>sessions</code> handle sign-in. <code>projects</code> holds each project's configuration (locations, description lists, serial counters) as JSON. <code>settings</code> holds office-wide configuration. <code>items</code> holds every document as a JSON record in one of three collections: requests (IR, CPR, TR, PPIR), revisions, and shop drawings. Archiving is a flag on the record, not a separate table.</p>
+
+  <h3>Frontend screens</h3>
+  <table>
+    <tr><td>/login</td><td>Sign-in; demo buttons in demo builds.</td></tr>
+    <tr><td>/engineer</td><td>Request form for engineers.</td></tr>
+    <tr><td>/engineer-records</td><td>The engineer's department records.</td></tr>
+    <tr><td>/dc, /dc/cpr, /dc/tr</td><td>DC queue and workspaces, grouped by type, department and project.</td></tr>
+    <tr><td>/dc/reports</td><td>Filters, summaries, CSV and Excel export, Excel library.</td></tr>
+    <tr><td>/dc-archive</td><td>Archive with filters, restore and actions.</td></tr>
+    <tr><td>/admin</td><td>Users, projects, data lists, templates, checklists, settings.</td></tr>
+  </table>
+</section>
+
+<section class="doc">
+  <h2><span class="section-no">5</span>Deployment and operations</h2>
+  <h3>Development</h3>
+  <pre>npm install
+Copy-Item .env.example .env
+npm run dev:all     # API on 127.0.0.1:5055 and the web app on 5173</pre>
+  <p>The first administrator is created from the environment file only when the users table is empty.</p>
+
+  <h3>Production on the office server</h3>
+  <pre>npm run build
+$env:NODE_ENV = "production"
+npm start           # one port serves the built app and the API</pre>
+  <ul>
+    <li><code>install-server-task.ps1</code> registers a Windows startup task that runs <code>server-start.ps1</code> on port 5173 and restarts Node if it stops.</li>
+    <li>Health check: <code>/api/health</code>. Logs are written to <code>logs/site.log</code>.</li>
+    <li>In production, <code>INITIAL_ADMIN_PASSWORD</code> must be set before the first start, and the server should sit behind HTTPS.</li>
+  </ul>
+
+  <h3>Several offices from one codebase</h3>
+  <ul>
+    <li>Each office runs as its own instance with its own environment file (<code>ENV_FILE</code>), port, cookie name, database and template folders.</li>
+    <li>Office-specific values are never tested by name in code; they come from <code>instance.js</code> and the settings table.</li>
+    <li>The full procedure is in <code>docs/multi-instance-deployment.md</code>.</li>
+  </ul>
+
+  <h3>Tests</h3>
+  <pre>npm test            # node --test backend/test/*.test.js
+npm run build</pre>
+  <p>The test suite covers serial counters and ordering, cover names, group actions, the checklist workflow, Word templates and dates, office settings, instance configuration and a full API integration test that boots the real app against a throwaway database.</p>
+
+  <h3>Data that is never committed</h3>
+  <p>The SQLite database, <code>.env</code> files, <code>backend/data/</code>, generated files, logs and the build output stay out of Git.</p>
+
+  <div class="box avoid">
+    <h3>Assumptions behind the diagrams</h3>
+    <ul>
+      <li>Only five tables exist. The other entities in the data model are logical: they live inside JSON columns.</li>
+      <li>Only sessions-to-users is a real foreign key. Other links are made by name inside the JSON.</li>
+      <li>The flow and sequence diagrams follow an ordinary IR. TR and shop drawings follow the same path with different checks.</li>
+    </ul>
+  </div>
+  <div class="box avoid">
+    <h3>Diagram legend</h3>
+    <div class="legend">
+      <div class="key"><span class="sw user"></span>Action by a user</div>
+      <div class="key"><span class="sw system"></span>Action by the system</div>
+      <div class="key"><span class="sw decision"></span>Decision point</div>
+      <div class="key"><span class="sw error"></span>Error returned to the screen</div>
+    </div>
+    <pre style="margin:0">||--o{  one-to-many         PK  primary key
+||--o|  one-to-zero-or-one  FK  foreign key (logical unless noted)
+-->>    reply               alt / else  success and error branches</pre>
+  </div>
+</section>
+
+<!-- ============ DIAGRAMS ============ -->
+<section class="sheet wide">
+  <div class="head"><span class="num">6</span><h2>Data model</h2><p>Real tables and the logical entities stored inside their JSON columns.</p></div>
+  <div class="diagram" id="out-er"></div>
+</section>
+
+<section class="sheet wide">
+  <div class="head"><span class="num">7</span><h2>Inspection request flow: creation</h2><p>Stages read left to right; each stage reads top to bottom.</p></div>
+  <div class="diagram" id="out-flow1"></div>
+  <p class="caption">Blue: user action. Green: system action. Red: error returned to the screen.</p>
+</section>
+
+<section class="sheet portrait">
+  <div class="head"><span class="num">7</span><h2>Inspection request flow: export and archive</h2><p>Continued.</p></div>
+  <div class="diagram" id="out-flow2"></div>
+  <p class="caption">A missing template is not an error: the built-in template is used instead.</p>
+</section>
+
+<section class="sheet portrait">
+  <div class="head"><span class="num">8</span><h2>Request sequence: sign-in and creation</h2></div>
+  <div class="diagram" id="out-seq1"></div>
+  <p class="caption">Dashed arrows are replies. The alt blocks show error paths next to the success path.</p>
+</section>
+
+<section class="sheet wide">
+  <div class="head"><span class="num">8</span><h2>Request sequence: Word export</h2><p>Continued.</p></div>
+  <div class="diagram" id="out-seq2"></div>
+  <p class="caption">The record is marked as done on export, with who downloaded it.</p>
+</section>
+
+<section class="doc notes-last">
+  <h2><span class="section-no">9</span>Notes on the diagrams</h2>
+  <div class="box">
+    <h3>Data model</h3>
+    <ul>
+      <li>The <code>items</code> table holds three collections together: requests, revisions and shop drawings.</li>
+      <li>The document type is not a column; it is derived from the request type inside the JSON.</li>
+      <li>A revision points to its parent document by id, so it appears as a link between two logical entities.</li>
+      <li>Serial counters live inside the project's data, keyed by type and department.</li>
+      <li>The stored number has three digits and no revision; the Word cover name has four digits and adds the revision.</li>
+      <li>Cascading delete exists only between sessions and users.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h3>Inspection request flow</h3>
+    <ul>
+      <li>Checking the expected number, raising the counter and inserting the record all happen in one write transaction, so two simultaneous requests never get the same number.</li>
+      <li>If the expected number changed, the server answers 409 with the new number; the user reviews it and submits again.</li>
+      <li>If the Word template is missing from the template folder, the built-in template is used. This is not an error.</li>
+      <li>Group archiving only acts on records that share type, department and project.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h3>Request sequence</h3>
+    <ul>
+      <li>Every route after sign-in checks the session first, then the role where needed.</li>
+      <li>A document type switched off in the settings refuses creation, but its old records stay visible and exportable.</li>
+      <li>There is no message queue and no external service: everything runs in one process, offline.</li>
+    </ul>
+  </div>
+</section>
+
+<script type="text/plain" id="def-er">
+erDiagram
+    USERS ||--o{ SESSIONS : "holds (cascade)"
+    USERS ||--o{ INSPECTION_DOC : "submits"
+    USERS ||--o{ REVISION : "submits"
+    USERS ||--o{ SHOP_DRAWING : "submits"
+    PROJECTS ||--o{ PROJECT_COUNTER : "data.counters"
+    PROJECTS ||--o{ PROJECT_LOCATION : "data.locations"
+    PROJECTS ||--o{ INSPECTION_DOC : "scopes"
+    PROJECTS ||--o{ SHOP_DRAWING : "scopes"
+    INSPECTION_DOC ||--o{ REVISION : "parent of"
+    ITEMS ||--o| INSPECTION_DOC : "irs"
+    ITEMS ||--o| REVISION : "revs"
+    ITEMS ||--o| SHOP_DRAWING : "shopdrawings"
+    SETTINGS ||--o{ CHECKLIST : "holds"
+    CHECKLIST ||--o{ INSPECTION_DOC : "attached to"
+
+    USERS {
+        string username PK
+        string password_hash "scrypt"
+        enum role
+        enum department
+        text allowed_request_types "JSON"
+    }
+    SESSIONS {
+        string token_hash PK
+        string username FK "real FK"
+        datetime expires_at
+    }
+    PROJECTS {
+        string name PK
+        text data "JSON"
+    }
+    PROJECT_COUNTER {
+        string counter_key PK
+        int value
+    }
+    PROJECT_LOCATION {
+        string location PK
+        string location_type
+    }
+    SETTINGS {
+        string key PK
+        text data "JSON"
+    }
+    ITEMS {
+        uuid id PK
+        enum collection
+        text data "JSON"
+    }
+    INSPECTION_DOC {
+        uuid id PK
+        string project FK
+        string user FK
+        enum requestType
+        int serialNumber
+        string irNo
+        int revision
+        string checklistId FK
+        boolean isDone
+        boolean isArchived
+    }
+    REVISION {
+        uuid id PK
+        uuid parentDocumentId FK
+        int revisionNumber
+        boolean isArchived
+    }
+    SHOP_DRAWING {
+        uuid id PK
+        string project FK
+        int serialNumber
+        string sdNo
+        boolean isArchived
+    }
+    CHECKLIST {
+        string id PK
+        enum requestType
+        enum department
+        string templateVersionId FK
+    }
+</script>
+
+<script type="text/plain" id="def-flow1">
+flowchart LR
+    subgraph S1 ["1 Engineer"]
+        direction TB
+        start([Open /engineer]) --> form[/Fill IR form/]
+        form --> preview["GET /api/irs/next-number<br>shows expected irNo"]
+        preview --> submit[/Submit/]
+    end
+    subgraph S2 ["2 Checks"]
+        direction TB
+        auth{"Session<br>valid?"} -- yes --> proj{"Project exists,<br>type switched on?"}
+        auth -- no --> e401["401<br>back to login"]:::error
+        proj -- no --> e403a["400 or 403<br>TYPE_DISABLED"]:::error
+        proj -- yes --> perm{"Type allowed<br>for this user?"}
+        perm -- no --> e403b["403<br>not allowed"]:::error
+        perm -- yes --> valid{"Location, revision,<br>checklist valid?"}
+        valid -- no --> e400["400<br>validation message"]:::error
+    end
+    subgraph S3 ["3 Transaction"]
+        direction TB
+        tx[["BEGIN"]] --> same{"Expected irNo<br>still next?"}
+        same -- no --> e409["409 fresh preview<br>user resubmits"]:::error
+        same -- yes --> serial["serial = MAX of counter<br>and highest serial, + 1"]
+        serial --> save[("Raise counter,<br>INSERT item, COMMIT")]
+        save --> created["201 Created"]
+        created --> next([Continued on next page])
+    end
+    S1 --> S2 --> S3
+
+    classDef user fill:#dbeafe,stroke:#3b82f6,color:#0f172a
+    classDef system fill:#dcfce7,stroke:#22c55e,color:#0f172a
+    classDef error fill:#fee2e2,stroke:#ef4444,color:#450a0a
+    classDef terminal fill:#24382c,stroke:#24382c,color:#f6f1e7
+    class form,submit user
+    class preview,serial,created,tx,save system
+    class start,next terminal
+</script>
+
+<script type="text/plain" id="def-flow2">
+flowchart LR
+    subgraph S4 ["4 Word export"]
+        direction TB
+        from([From previous page]) --> queue["Record in DC queue"]
+        queue --> export[/Click Word export/]
+        export --> role{"Role admin<br>or dc?"}
+        role -- no --> e403c["403"]:::error
+        role -- yes --> tpl{"Template in<br>WORD_TEMPLATE_DIR?"}
+        tpl -- no --> builtin["Built-in template"]
+        tpl -- yes --> fill["Fill cover, cover,<br>checklist"]
+        builtin --> fill
+        fill --> done[("isDone = true")]
+    end
+    subgraph S5 ["5 Archive"]
+        direction TB
+        arch[/Archive group/] --> scope{"Same type, dept<br>and project?"}
+        scope -- no --> e400b["Rejected"]:::error
+        scope -- yes --> finish([Archived,<br>serial kept])
+    end
+    S4 --> S5
+
+    classDef user fill:#dbeafe,stroke:#3b82f6,color:#0f172a
+    classDef system fill:#dcfce7,stroke:#22c55e,color:#0f172a
+    classDef error fill:#fee2e2,stroke:#ef4444,color:#450a0a
+    classDef terminal fill:#24382c,stroke:#24382c,color:#f6f1e7
+    class export,arch user
+    class queue,builtin,fill,done system
+    class from,finish terminal
+</script>
+
+<script type="text/plain" id="def-seq1">
+sequenceDiagram
+    autonumber
+    actor Eng as Engineer
+    participant SPA as React SPA
+    participant API as Router
+    participant Srv as server.js
+    participant DB as SQLite
+
+    Eng->>SPA: Sign in
+    SPA->>API: POST /api/login
+    API->>Srv: login handler
+    Srv->>DB: SELECT user by username
+    alt wrong username or password
+        Srv-->>SPA: 401 Invalid username or password
+    else verifyPassword() passes
+        Srv->>DB: INSERT session (token hash)
+        Srv-->>SPA: 200 + Set-Cookie (httpOnly)
+    end
+
+    Eng->>SPA: Open IR form
+    SPA->>API: GET /api/irs/next-number
+    API->>Srv: requireAuth, currentUser()
+    Srv->>DB: session JOIN user, not expired
+    Srv-->>SPA: expected irNo
+
+    Eng->>SPA: Submit
+    SPA->>API: POST /api/irs (expectedIrNo)
+    API->>Srv: route handler
+    activate Srv
+    Srv->>Srv: type on? user allowed? fields valid?
+    alt a check fails
+        Srv-->>SPA: 400 or 403
+    else all checks pass
+        Srv->>DB: BEGIN
+        Srv->>DB: counter + highest serial
+        alt expectedIrNo changed
+            Srv->>DB: ROLLBACK
+            Srv-->>SPA: 409 + fresh preview
+        else number still free
+            Srv->>DB: raise counter, INSERT item
+            Srv->>DB: COMMIT
+            Srv-->>SPA: 201 item
+        end
+    end
+    deactivate Srv
+    SPA-->>Eng: Show new irNo
+</script>
+
+<script type="text/plain" id="def-seq2">
+sequenceDiagram
+    autonumber
+    actor DC as Document Controller
+    participant API as Router
+    participant Srv as server.js
+    participant Word as word.js
+    participant DB as SQLite
+
+    DC->>API: POST /api/dc/documents/:id/word
+    API->>Srv: requireAuth, requireDocumentControl
+    alt role is not admin or dc
+        Srv-->>DC: 403 access required
+    else record missing
+        Srv-->>DC: 404 Document not found
+    else allowed
+        Srv->>Word: createWordDocument(item)
+        activate Word
+        Note over Word: WORD_TEMPLATE_DIR,<br>else backend/templates
+        Word->>Word: fill placeholders in document.xml
+        Word-->>Srv: .docx buffer
+        deactivate Word
+        Srv->>DB: save isDone, wordDownloads
+        Srv-->>DC: 200 .docx file
+    end
+</script>
+
+<!-- Print source of system-overview-en.pdf. To rebuild the PDF (needs internet for Mermaid):
+     chrome --headless=new --no-pdf-header-footer --virtual-time-budget=20000 --print-to-pdf=system-overview-en.pdf system-overview-en-print.html -->
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+(async function () {
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "strict",
+    theme: "base",
+    fontFamily: "Segoe UI, Tahoma, sans-serif",
+    themeVariables: {
+      background: "#ffffff",
+      fontSize: "18px",
+      primaryColor: "#eef3ec",
+      primaryTextColor: "#1d2a22",
+      primaryBorderColor: "#24382c",
+      lineColor: "#5d6a60",
+      secondaryColor: "#f6efe0",
+      tertiaryColor: "#f6f1e7",
+      textColor: "#1d2a22",
+      noteBkgColor: "#fbf0d9",
+      noteTextColor: "#1d2a22",
+      noteBorderColor: "#b5822b",
+      actorBkg: "#eef3ec",
+      actorTextColor: "#1d2a22",
+      actorBorder: "#24382c",
+      signalColor: "#1d2a22",
+      signalTextColor: "#1d2a22",
+      labelBoxBkgColor: "#24382c",
+      labelTextColor: "#f6f1e7",
+      loopTextColor: "#1d2a22",
+      attributeBackgroundColorOdd: "#ffffff",
+      attributeBackgroundColorEven: "#f6f1e7"
+    },
+    er: { useMaxWidth: false, fontSize: 19 },
+    flowchart: { useMaxWidth: false, curve: "basis", nodeSpacing: 28, rankSpacing: 34, padding: 10, subGraphTitleMargin: { top: 4, bottom: 4 } },
+    sequence: { useMaxWidth: false, mirrorActors: false, showSequenceNumbers: true, messageMargin: 22, boxMargin: 6, height: 48, actorMargin: 30, noteMargin: 8 }
+  });
+
+  var report = {};
+  var pairs = [["def-er", "out-er"], ["def-flow1", "out-flow1"], ["def-flow2", "out-flow2"], ["def-seq1", "out-seq1"], ["def-seq2", "out-seq2"]];
+  for (var i = 0; i < pairs.length; i++) {
+    var box = document.getElementById(pairs[i][1]);
+    try {
+      var result = await mermaid.render("d" + i, document.getElementById(pairs[i][0]).textContent.trim());
+      box.innerHTML = result.svg;
+      var svg = box.querySelector("svg");
+      var vb = svg.viewBox.baseVal;
+      var scale = Math.min(box.clientWidth / vb.width, box.clientHeight / vb.height);
+      svg.removeAttribute("width");
+      svg.removeAttribute("height");
+      svg.style.maxWidth = "none";
+      svg.style.width = (vb.width * scale) + "px";
+      svg.style.height = (vb.height * scale) + "px";
+      var fs = parseFloat(getComputedStyle(svg.querySelector("text, span, p") || svg).fontSize) || 0;
+      report[pairs[i][1]] = { w: Math.round(vb.width), h: Math.round(vb.height), scale: +scale.toFixed(3), printedPx: +(fs * scale).toFixed(1) };
+    } catch (e) {
+      box.textContent = "Render failed: " + e;
+      report[pairs[i][1]] = "ERR " + e;
+    }
+  }
+  document.body.setAttribute("data-report", JSON.stringify(report));
+})();
+</script>
+</body>
+</html>

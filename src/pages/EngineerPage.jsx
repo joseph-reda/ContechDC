@@ -13,6 +13,8 @@ import {
   checklistDepartmentDiagnostic,
   normalizeChecklistDepartment,
 } from "../utils/checklistDepartments";
+import { readStoredUser } from "../utils/storage";
+import { useFeature, useInstanceConfig } from "../components/instanceContext";
 
 const FALLBACK_FLOORS = [
   "SOG", "Ground Floor", "1st Floor", "2nd Floor", "3rd Floor", "4th Floor",
@@ -26,6 +28,16 @@ const FALLBACK_DESCRIPTIONS = {
   tr: ["Concrete Cube Test", "Soil Compaction Test", "Material Test", "Pressure Test", "Functional Test"],
 };
 
+// Checklists can be limited to some projects, so the list is loaded for one project.
+async function fetchChecklistOptions({ requestType, department, project }) {
+  const params = new URLSearchParams({ requestType: requestType.toUpperCase(), department });
+  if (project) params.set("project", project);
+  const response = await fetch(`${API_URL}/checklists/options?${params}`, { credentials: "include" });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Checklist options could not be loaded");
+  return Array.isArray(data.options) ? data.options : [];
+}
+
 export default function EngineerPage({ fixedRequestType = "" }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -37,7 +49,11 @@ export default function EngineerPage({ fixedRequestType = "" }) {
   // and uncomment the "Shop drawing" tab below.
   const requestType = ["ppir", "tr", "sd"].includes(requestedType) ? "ir" : requestedType;
 
-  const user = JSON.parse(localStorage.getItem("user") || "{}");
+  const user = readStoredUser() || {};
+  // Word checklists are an instance feature (FEATURE_CHECKLIST); off means no checklist control at all.
+  const checklistEnabled = useFeature("checklist");
+  // Document types the office turned off (Admin → Settings) are not offered, whatever the account allows.
+  const { documentTypes } = useInstanceConfig();
   const storedDepartment = String(user?.department || "").trim().replace(/\s+/g, " ");
   const checklistDepartment = normalizeChecklistDepartment(storedDepartment);
   const department = checklistDepartment === "ST" ? "Civil" : storedDepartment;
@@ -45,7 +61,8 @@ export default function EngineerPage({ fixedRequestType = "" }) {
     // SD hidden per request: "sd" is also left out here, otherwise an account allowed SD first
     // would be redirected to ?type=sd on every render (requestType falls back to "ir"). Restore with the SD tab.
     ? user.allowedRequestTypes.map((type) => String(type).toLowerCase()).filter((type) => !["ppir", "tr", "sd"].includes(type))
-    : ["ir"];
+      .filter((type) => documentTypes[type.toUpperCase()] !== false)
+    : ["ir"].filter((type) => documentTypes[type.toUpperCase()] !== false);
 
   useEffect(() => {
     if (!fixedRequestType && (["ppir", "tr"].includes(requestedType) || (!allowedTypes.includes(requestType) && allowedTypes.length > 0))) {
@@ -54,6 +71,9 @@ export default function EngineerPage({ fixedRequestType = "" }) {
   }, [fixedRequestType, requestedType, requestType, allowedTypes, setSearchParams]);
 
   const isCivilEngineer = checklistDepartment === "ST";
+  // "Attachments & References" row: IR attachments, the checklist (when on), drawing references (not CPR).
+  const showChecklistField = checklistEnabled && ["ir", "cpr"].includes(requestType);
+  const referenceColumns = 1 + (showChecklistField ? 1 : 0) + (requestType !== "cpr" ? 1 : 0);
 
   // حقول IR/CPR
   const [selectedProject, setSelectedProject] = useState("");
@@ -131,6 +151,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
   const [revNote, setRevNote] = useState("");
   const [revSaving, setRevSaving] = useState(false);
   const [revChecklistId, setRevChecklistId] = useState("");
+  const [revChecklistResult, setRevChecklistResult] = useState({ key: "", options: [], error: "" });
   const saveLock = useRef(false);
   const revisionSaveLock = useRef(false);
 
@@ -285,7 +306,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
 
   useEffect(() => {
     let cancelled = false;
-    if (!["ir", "cpr"].includes(requestType) || !department) {
+    if (!checklistEnabled || !["ir", "cpr"].includes(requestType) || !department) {
       setChecklistOptions([]);
       setSelectedChecklistId("");
       setChecklistLoadError("");
@@ -300,15 +321,8 @@ export default function EngineerPage({ fixedRequestType = "" }) {
     const loadChecklists = async () => {
       setLoadingChecklists(true);
       try {
-        const params = new URLSearchParams({
-          requestType: requestType.toUpperCase(),
-          department: checklistDepartment,
-        });
-        const response = await fetch(`${API_URL}/checklists/options?${params}`, { credentials: "include" });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Checklist options could not be loaded");
+        const options = await fetchChecklistOptions({ requestType, department: checklistDepartment, project: selectedProject });
         if (cancelled) return;
-        const options = Array.isArray(data.options) ? data.options : [];
         setChecklistLoadError("");
         setChecklistOptions(options);
         setSelectedChecklistId((current) => options.some((option) => option.id === current) ? current : "");
@@ -325,7 +339,35 @@ export default function EngineerPage({ fixedRequestType = "" }) {
     };
     loadChecklists();
     return () => { cancelled = true; };
-  }, [requestType, department, checklistDepartment]);
+  }, [checklistEnabled, requestType, department, checklistDepartment, selectedProject]);
+
+  // The revision form has its own project, so it loads its own checklist list:
+  // the server checks a revision's checklist against the revision's project.
+  const revChecklistKey = showRevModal && checklistEnabled && ["ir", "cpr"].includes(requestType) && department && checklistDepartment
+    ? `${requestType}|${checklistDepartment}|${revProject}`
+    : "";
+  useEffect(() => {
+    if (!revChecklistKey) return undefined;
+    let cancelled = false;
+    fetchChecklistOptions({ requestType, department: checklistDepartment, project: revProject })
+      .then((options) => {
+        if (cancelled) return;
+        setRevChecklistResult({ key: revChecklistKey, options, error: "" });
+        setRevChecklistId((current) => options.some((option) => option.id === current) ? current : "");
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setRevChecklistResult({ key: revChecklistKey, options: [], error: error.message || "Checklist options could not be loaded" });
+        setRevChecklistId("");
+      });
+    return () => { cancelled = true; };
+  }, [revChecklistKey, requestType, checklistDepartment, revProject]);
+  const revChecklistCurrent = Boolean(revChecklistKey) && revChecklistResult.key === revChecklistKey;
+  const revChecklistOptions = revChecklistCurrent ? revChecklistResult.options : [];
+  const loadingRevChecklists = Boolean(revChecklistKey) && !revChecklistCurrent;
+  const revChecklistError = revChecklistCurrent
+    ? revChecklistResult.error
+    : checklistEnabled && department && !checklistDepartment ? checklistDepartmentDiagnostic(department) : "";
 
   // تحميل الأوصاف العامة (IR/CPR)
   const loadDescriptions = useCallback(async () => {
@@ -696,7 +738,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
         receivedDate: ["ppir", "tr"].includes(requestType) ? receivedDate : undefined,
         remarks: remarks.trim() || undefined,
         expectedIrNo: numberPreview.irNo,
-        ...(selectedChecklistId ? { checklistId: selectedChecklistId } : {}),
+        ...(checklistEnabled && selectedChecklistId ? { checklistId: selectedChecklistId } : {}),
       };
       if (requestType !== "cpr" && selectedFloor) {
         payload.floor = selectedFloor;
@@ -770,7 +812,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
           department: department,
           revisionType: revisionType,
           parentRequestType: parentRequestType,
-          ...(revChecklistId ? { checklistId: revChecklistId } : {}),
+          ...(checklistEnabled && revChecklistOptions.some((option) => option.id === revChecklistId) ? { checklistId: revChecklistId } : {}),
         }),
       });
       const data = await res.json();
@@ -869,6 +911,23 @@ export default function EngineerPage({ fixedRequestType = "" }) {
   };
 
   const isSurvey = department === "SURV" || department?.toLowerCase().includes("survey");
+
+  if (!allowedTypes.length) {
+    return (
+      <main className="ecp">
+        <AppHeader current="new" />
+        <div className="ecp__shell">
+          <div className="ecp__intro">
+            <h1 className="ecp__title">No request type is available</h1>
+            <p className="ecp__sub">
+              The request types this account may create are turned off for this office. Your earlier records stay under My records.
+              Ask an administrator if you need to create new requests.
+            </p>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   if (fixedRequestType && !allowedTypes.includes(requestType)) {
     return (
@@ -1243,7 +1302,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
             <div className="engineer-form-panel bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
               <h2 className="mb-2 flex items-center gap-2 text-xl font-bold text-gray-800"><span className="h-8 w-1.5 rounded-full bg-cyan-700"></span>Attachments & References</h2>
               <p className="mb-6 text-sm text-slate-500">Keep general IR attachments separate from controlled drawing references used in the document.</p>
-              <div className={`grid grid-cols-1 gap-6 ${requestType === "cpr" ? "lg:grid-cols-2" : "lg:grid-cols-3"}`}>
+              <div className={`grid grid-cols-1 gap-6 ${referenceColumns === 3 ? "lg:grid-cols-3" : referenceColumns === 2 ? "lg:grid-cols-2" : ""}`}>
                 <div className="space-y-3">
                   <label className="block text-sm font-medium text-gray-700">IR Attachments</label>
                   <div className="flex gap-2">
@@ -1256,7 +1315,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
                     ))}
                   </div>
                 </div>
-                {["ir", "cpr"].includes(requestType) && (
+                {showChecklistField && (
                   <label className="block text-sm font-medium text-gray-700">
                     Checklist <span className="font-normal text-gray-400">(optional)</span>
                     {loadingChecklists && <span className="mt-3 block"><LoadingIndicator label="Loading department checklists…" compact /></span>}
@@ -1341,7 +1400,7 @@ export default function EngineerPage({ fixedRequestType = "" }) {
             <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
               <div className="bg-gradient-to-r from-amber-500 to-amber-600 p-5 text-white">
                 <div className="flex justify-between items-center">
-                  <div><h2 className="text-xl font-bold">Create New Revision</h2><p className="text-amber-100 text-sm mt-1">Create a revision with its department checklist</p></div>
+                  <div><h2 className="text-xl font-bold">Create New Revision</h2><p className="text-amber-100 text-sm mt-1">{checklistEnabled ? "Create a revision with its department checklist" : "Create a revision of a request"}</p></div>
                   <button onClick={() => setShowRevModal(false)} className="text-2xl hover:opacity-70">&times;</button>
                 </div>
               </div>
@@ -1360,14 +1419,14 @@ export default function EngineerPage({ fixedRequestType = "" }) {
                   <label className="block font-medium text-gray-700 mb-2">{revisionName} *</label>
                   <input type="number" inputMode="numeric" min="0" step="1" value={revText} onChange={(e) => setRevText(e.target.value)} className="w-full border-2 border-gray-200 rounded-xl p-3" placeholder="e.g., 1" />
                 </div>
-                <label className="block font-medium text-gray-700">
+                {checklistEnabled && <label className="block font-medium text-gray-700">
                   Checklist <span className="text-sm font-normal text-gray-400">(optional)</span>
-                  {loadingChecklists && <span className="mt-2 block"><LoadingIndicator label="Loading department checklists…" compact /></span>}
-                  <select value={revChecklistId} onChange={(event) => setRevChecklistId(event.target.value)} disabled={loadingChecklists || checklistOptions.length === 0} className="mt-2 w-full border-2 border-gray-200 rounded-xl p-3 disabled:bg-gray-100">
-                    <option value="">{loadingChecklists ? "Loading checklists..." : checklistOptions.length ? "No checklist selected" : checklistLoadError || "No checklist assigned to your department"}</option>
-                    {checklistOptions.map((option) => <option key={option.id} value={option.id}>{option.number} — {option.name}</option>)}
+                  {loadingRevChecklists && <span className="mt-2 block"><LoadingIndicator label="Loading department checklists…" compact /></span>}
+                  <select value={revChecklistId} onChange={(event) => setRevChecklistId(event.target.value)} disabled={loadingRevChecklists || revChecklistOptions.length === 0} className="mt-2 w-full border-2 border-gray-200 rounded-xl p-3 disabled:bg-gray-100">
+                    <option value="">{loadingRevChecklists ? "Loading checklists..." : revChecklistOptions.length ? "No checklist selected" : revChecklistError || (revProject ? "No checklist assigned to your department for this project" : "No checklist assigned to your department")}</option>
+                    {revChecklistOptions.map((option) => <option key={option.id} value={option.id}>{option.number} — {option.name}</option>)}
                   </select>
-                </label>
+                </label>}
                 <div><label className="block font-medium text-gray-700 mb-2">Notes (Optional)</label><textarea value={revNote} onChange={(e) => setRevNote(e.target.value)} className="w-full border-2 border-gray-200 rounded-xl p-3" rows={3} placeholder="Describe what changed..." /></div>
                 <button onClick={handleSaveRev} disabled={revSaving || !revProject || (REV_PARENT_SELECTION_ENABLED && !revParentId) || !revText.trim()} className="w-full py-3.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold rounded-xl transition-all disabled:opacity-50">{revSaving ? <LoadingIndicator label="Creating revision…" compact inverse /> : "Submit Revision"}</button>
               </div>

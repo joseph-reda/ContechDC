@@ -2,6 +2,8 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { API_URL } from "../../config";
 import ChecklistManagementSection from "./ChecklistManagementSection";
+import WordTemplatesSection from "./WordTemplatesSection";
+import { useFeature } from "../instanceContext";
 
 // ==============================
 // Constants
@@ -38,6 +40,9 @@ export default function DataManagementTab() {
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState({ show: false, message: "", type: "" });
   const [activeSection, setActiveSection] = useState("location_rules");
+  // The "Word checklists" section exists only while the instance has the feature on.
+  const checklistEnabled = useFeature("checklist");
+  const dataSections = ["location_rules", "templates", ...(checklistEnabled ? ["checklists"] : []), "descriptions", "subjects", "sheets"];
 
   // Location rules
   const [locationRules, setLocationRules] = useState({});
@@ -836,7 +841,7 @@ export default function DataManagementTab() {
 
       {/* Tab navigation */}
       <div className="flex border-b border-gray-200 mb-6 overflow-x-auto">
-        {["location_rules", "checklists", "descriptions", "subjects", "sheets"].map(section => (
+        {dataSections.map(section => (
           <button
             key={section}
             onClick={() => setActiveSection(section)}
@@ -847,6 +852,7 @@ export default function DataManagementTab() {
             }`}
           >
             {section === "location_rules" && "Request locations"}
+            {section === "templates" && "Word templates"}
             {section === "checklists" && "Word checklists"}
             {section === "descriptions" && "Request descriptions"}
             {section === "subjects" && "Shop drawing subjects"}
@@ -856,7 +862,8 @@ export default function DataManagementTab() {
       </div>
 
       <div className="space-y-6">
-        {activeSection === "checklists" && <ChecklistManagementSection showToast={showToast} />}
+        {activeSection === "templates" && <WordTemplatesSection showToast={showToast} />}
+        {checklistEnabled && activeSection === "checklists" && <ChecklistManagementSection showToast={showToast} />}
 
         {/* ===== LOCATION RULES SECTION ===== */}
         {activeSection === "location_rules" && (

@@ -3,6 +3,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+// Instance values and feature flags are validated first: an invalid value stops
+// the start before the database is opened.
+import "./instance.js";
+import "./features.js";
 import {
   databasePath,
   db,
@@ -19,12 +23,58 @@ import {
   verifyPassword,
   withTransaction,
 } from "./db.js";
-import { cookieParser, corsMiddleware, createApp, jsonMiddleware, Router, staticMiddleware } from "./http-app.js";
+import { cookieParser, corsMiddleware, createApp, jsonMiddleware, rawBodyMiddleware, Router, staticMiddleware } from "./http-app.js";
 import { getExcelDirectory, listExcelFiles, previewExcelFile, resolveWorkbook } from "./excel-files.js";
 import { createReportWorkbook } from "./report-excel.js";
-import { createChecklistDocument, createWordDocument, getWordTemplateInfo } from "./word.js";
+import {
+  createChecklistDocument,
+  createWordDocument,
+  exportSectionOrder,
+  getWordTemplateInfo,
+  KNOWN_PLACEHOLDERS,
+  requiredPlaceholders,
+  sampleItemFor,
+  templatePlaceholders,
+} from "./word.js";
+import { configureAudit, listAudit, writeAudit } from "./audit.js";
+import {
+  assertDocumentTypeEnabled,
+  configureOfficeSettings,
+  enabledDocumentTypes,
+  OFFICE_AUDIT_TARGET,
+  officeLogo,
+  publicOfficeSettings,
+  removeOfficeLogo,
+  setOfficeLogo,
+  updateOfficeSettings,
+  MAX_LOGO_BYTES,
+} from "./office-settings.js";
+import {
+  archiveImpact,
+  archiveTemplate,
+  CHECKLIST_DEPARTMENTS,
+  configureTemplateRegistry,
+  createTemplate,
+  getTemplate,
+  listTemplates,
+  MAX_TEMPLATE_BYTES,
+  normalizeCoverSlotInput,
+  registryChecklistCatalog,
+  replaceTemplate,
+  resolveCoverTemplate,
+  restoreTemplate,
+  TEMPLATE_DEPARTMENTS,
+  TEMPLATE_DOC_TYPES,
+  templateVersions,
+  validateTemplateUpload,
+  versionDownload,
+} from "./word-templates.js";
+import { FEATURE_DEFINITIONS, featureFlags, isFeatureEnabled, requireFeature } from "./features.js";
+import { checklistTemplateDirectory, excelDirectories, instanceConfig, templateStorageDirectory, wordTemplateDirectories } from "./instance.js";
+import { readZipEntries } from "./office-zip.js";
 import { compareSerialRecords, compareSerialRecordsByOrder, normalizeSortOrder, serialPriorityScopeKey, serialRequestType } from "../src/utils/serialOrdering.js";
 import { documentFileBase, parseRevision, revisionOf } from "../src/utils/documentNumber.js";
+import { encodeTemplateHeader } from "../src/utils/templateHeader.js";
 import {
   CHECKLIST_DEPARTMENT_TEMPLATE_MAP,
   CHECKLIST_SETTING_KEY,
@@ -33,6 +83,7 @@ import {
   checklistWorkflowDepartment,
   getChecklistCatalogInfo,
   publicChecklistTemplate,
+  setChecklistCatalogProvider,
   validateChecklistConfiguration,
   validateChecklistSelection,
 } from "./checklists.js";
@@ -82,7 +133,9 @@ function canonicalBulkDepartment(value) {
   const raw = String(value || "").trim();
   return bulkDisciplineAliases.get(raw.toUpperCase()) || canonicalDepartment(raw);
 }
-const sessionCookie = "contech_session";
+// The session cookie name is per instance (SESSION_COOKIE_NAME), so two instances
+// on one host (cookies ignore the port) never read or overwrite each other's session.
+const sessionCookieName = () => instanceConfig().sessionCookieName;
 
 const DEFAULT_FLOORS = [
   "SOG", "Ground Floor", "1st Floor", "2nd Floor", "3rd Floor", "4th Floor",
@@ -139,6 +192,16 @@ function ensureDefaultDescriptionCatalogs() {
 }
 
 ensureDefaultDescriptionCatalogs();
+
+// Administrator changes are audited; Word templates (covers and checklists) are
+// registered in the database, and the files already in the folders are registered
+// on start so existing exports do not change (backend/word-templates.js).
+configureAudit(db);
+// The office's name, prefixes, logo, feature switches and document types live in
+// the database; the first start copies them from the environment file.
+configureOfficeSettings(db);
+configureTemplateRegistry(db);
+setChecklistCatalogProvider(registryChecklistCatalog);
 
 export const app = createApp();
 app.disable("x-powered-by");
@@ -578,7 +641,7 @@ function createSession(username, req, res) {
   db.prepare("DELETE FROM sessions WHERE expires_at <= ?").run(timestamp());
   db.prepare("INSERT INTO sessions (token_hash, username, expires_at, created_at) VALUES (?, ?, ?, ?)")
     .run(tokenHash(token), username, expires.toISOString(), timestamp());
-  res.cookie(sessionCookie, token, {
+  res.cookie(sessionCookieName(), token, {
     httpOnly: true,
     sameSite: "lax",
     secure: Boolean(req.socket.encrypted || req.headers["x-forwarded-proto"] === "https"),
@@ -590,7 +653,7 @@ function createSession(username, req, res) {
 
 function currentUser(req) {
   const bearer = req.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
-  const token = bearer || req.cookies[sessionCookie];
+  const token = bearer || req.cookies[sessionCookieName()];
   if (!token) return null;
   const row = db.prepare(`
     SELECT u.* FROM sessions s
@@ -681,6 +744,41 @@ api.get("/health", (_req, res) => {
   res.json({ status: "ok", database: "sqlite", users: userCount, time: timestamp() });
 });
 
+// Public, read-only office values for the frontend. Nothing secret: no paths,
+// no cookie value, no credentials. One build serves every office from this.
+export function publicInstanceConfig() {
+  const instance = instanceConfig();
+  const logo = officeLogo();
+  return {
+    instanceName: instance.instanceName,
+    docPrefix: instance.docPrefix,
+    sdReferencePrefix: instance.sdReferencePrefix,
+    storageNamespace: instance.sessionCookieName,
+    // The version makes the browser fetch a replaced logo instead of its cached copy.
+    logoUrl: logo ? `/api/config/logo?v=${encodeURIComponent(logo.updatedAt || "1")}` : null,
+    features: { ...featureFlags() },
+    documentTypes: enabledDocumentTypes(),
+  };
+}
+
+api.get("/config", (_req, res) => {
+  res.set({ "Cache-Control": "no-store" });
+  res.json(publicInstanceConfig());
+});
+
+api.get("/config/logo", (_req, res) => {
+  const logo = officeLogo();
+  if (!logo) return res.status(404).json({ error: "This office uses the built-in logo" });
+  res.set({
+    "Cache-Control": "no-cache",
+    "Content-Type": logo.contentType,
+    "X-Content-Type-Options": "nosniff",
+    // An SVG copied from BRAND_LOGO_PATH must never run script when opened directly.
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+  });
+  res.send(logo.data);
+});
+
 api.post("/login", (req, res) => {
   const username = cleanUsername(req.body.username);
   const row = db.prepare("SELECT * FROM users WHERE username = ?").get(username);
@@ -692,9 +790,9 @@ api.post("/login", (req, res) => {
 });
 
 api.post("/logout", (req, res) => {
-  const token = req.cookies[sessionCookie] || req.get("authorization")?.replace(/^Bearer\s+/i, "");
+  const token = req.cookies[sessionCookieName()] || req.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (token) db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(tokenHash(token));
-  res.clearCookie(sessionCookie, { path: "/" });
+  res.clearCookie(sessionCookieName(), { path: "/" });
   res.json({ success: true });
 });
 
@@ -826,14 +924,16 @@ api.get("/locations", (req, res) => {
   res.json({ locations: [...new Set(locations)], types_map: typesMap });
 });
 
-api.get("/checklists/options", (req, res) => {
+api.get("/checklists/options", requireFeature("checklist"), (req, res) => {
   try {
     const catalog = getChecklistCatalogInfo();
     const configuration = currentChecklistConfiguration(catalog.templates);
     const department = req.user.role === "engineer" ? req.user.department : req.query.department;
     const requestType = String(req.query.requestType || "").toUpperCase();
+    // Without a project the list is not narrowed by project (older clients).
+    const project = req.query.project === undefined ? undefined : String(req.query.project);
     res.json({
-      options: checklistOptions({ requestType, department, configuration, approvedTemplates: catalog.templates }),
+      options: checklistOptions({ requestType, department, project, configuration, approvedTemplates: catalog.templates }),
       department: checklistWorkflowDepartment(department),
     });
   } catch (error) {
@@ -841,29 +941,326 @@ api.get("/checklists/options", (req, res) => {
   }
 });
 
-api.get("/admin/checklists", requireAdmin, (_req, res) => {
+api.get("/admin/checklists", requireAdmin, requireFeature("checklist"), (_req, res) => {
   try {
     const catalog = getChecklistCatalogInfo();
+    const usage = new Map();
+    for (const item of templateRecords()) {
+      if (item.checklistId) usage.set(item.checklistId, (usage.get(item.checklistId) || 0) + 1);
+    }
     res.json({
       entries: currentChecklistConfiguration(catalog.templates).entries,
-      templates: catalog.templates.map(publicChecklistTemplate),
+      templates: catalog.templates.map((template) => ({ ...publicChecklistTemplate(template), records: usage.get(template.id) || 0 })),
       mapping: CHECKLIST_DEPARTMENT_TEMPLATE_MAP,
       invalidTemplates: catalog.invalidTemplates,
+      projects: Object.keys(listProjects()),
+      departments: CHECKLIST_DEPARTMENTS,
     });
   } catch (error) {
     res.status(error.statusCode || 500).json({ error: error.message, ...(error.code ? { code: error.code } : {}) });
   }
 });
 
-api.put("/admin/checklists", requireAdmin, (req, res) => {
+api.put("/admin/checklists", requireAdmin, requireFeature("checklist"), (req, res) => {
   try {
     const catalog = getChecklistCatalogInfo();
     const configuration = validateChecklistConfiguration(req.body, catalog.templates);
+    const previous = currentChecklistConfiguration(catalog.templates);
     setSetting(CHECKLIST_SETTING_KEY, configuration);
+    writeAudit({
+      actor: req.user.username,
+      action: "checklist.configure",
+      targetType: "checklist_configuration",
+      targetId: CHECKLIST_SETTING_KEY,
+      summary: `Saved checklist assignments (${configuration.entries.length} checklists)`,
+      details: { before: previous.entries, after: configuration.entries },
+    });
     res.json({ success: true, entries: configuration.entries });
   } catch (error) {
     res.status(error.statusCode || 400).json({ error: error.message, ...(error.code ? { code: error.code } : {}) });
   }
+});
+
+// ---------------------------------------------------------------------------
+// Office settings (Admin → Settings): name, prefixes, logo, feature switches and
+// document types. Deployment values are shown read-only next to them.
+// ---------------------------------------------------------------------------
+
+function deploymentValues() {
+  const instance = instanceConfig();
+  return {
+    environmentFile: instance.environmentFile,
+    sessionCookieName: instance.sessionCookieName,
+    databaseFile: databasePath,
+    strictPaths: instance.strictPaths,
+    wordTemplateDirectories: wordTemplateDirectories(),
+    templateStorageDirectory: templateStorageDirectory(),
+    checklistTemplateDirectory: checklistTemplateDirectory(),
+    excelDirectories: excelDirectories(),
+  };
+}
+
+function sendSettingsError(res, error) {
+  const status = Number(error.statusCode) || 500;
+  if (status >= 500) console.error(error);
+  res.status(status).json({ error: status < 500 ? error.message : "Office settings could not be saved", ...(error.code ? { code: error.code } : {}) });
+}
+
+function officeSettingsResponse(extra = {}) {
+  return {
+    settings: publicOfficeSettings(),
+    config: publicInstanceConfig(),
+    deployment: deploymentValues(),
+    history: listAudit({ targetType: OFFICE_AUDIT_TARGET, limit: 50 }),
+    ...extra,
+  };
+}
+
+api.get("/admin/office-settings", requireAdmin, (_req, res) => res.json(officeSettingsResponse()));
+
+api.put("/admin/office-settings", requireAdmin, (req, res) => {
+  try {
+    const { changes } = updateOfficeSettings(req.body, req.user.username);
+    res.json(officeSettingsResponse({ changes }));
+  } catch (error) { sendSettingsError(res, error); }
+});
+
+const logoBody = rawBodyMiddleware({
+  limit: MAX_LOGO_BYTES,
+  error: `The logo must be at most ${Math.round(MAX_LOGO_BYTES / 1024)} KB`,
+  code: "LOGO_TOO_LARGE",
+});
+
+api.put("/admin/office-settings/logo", requireAdmin, logoBody, (req, res) => {
+  try {
+    if (!req.rawBody) return res.status(415).json({ error: "Send the image as application/octet-stream", code: "LOGO_BODY" });
+    setOfficeLogo(req.rawBody, uploadFileName(req) || "logo", req.user.username);
+    res.json(officeSettingsResponse());
+  } catch (error) { sendSettingsError(res, error); }
+});
+
+api.delete("/admin/office-settings/logo", requireAdmin, (req, res) => {
+  try {
+    removeOfficeLogo(req.user.username);
+    res.json(officeSettingsResponse());
+  } catch (error) { sendSettingsError(res, error); }
+});
+
+// ---------------------------------------------------------------------------
+// Word templates (Admin). Covers and checklist files, with versions and an
+// archive. Uploads are the raw .docx body (Content-Type application/octet-stream)
+// and the original file name in X-File-Name; the name is only a label.
+// ---------------------------------------------------------------------------
+
+function templateRecords() {
+  return [...allowedCollections].flatMap((collection) => listItems(collection)).filter((item) => !isPpirRecord(item));
+}
+
+function sendTemplateError(res, error) {
+  const status = Number(error.statusCode) || 500;
+  if (status >= 500) console.error(error);
+  res.status(status).json({
+    error: status < 500 || process.env.NODE_ENV !== "production" ? error.message : "Internal server error",
+    ...(error.code ? { code: error.code } : {}),
+    ...(error.impact ? { impact: error.impact } : {}),
+  });
+}
+
+function templatePart(value) {
+  const part = String(value || "cover").trim().toLowerCase();
+  if (!["cover", "checklist"].includes(part)) throw Object.assign(new Error("Part must be cover or checklist"), { statusCode: 400 });
+  if (part === "checklist" && !isFeatureEnabled("checklist")) {
+    throw Object.assign(new Error("Word checklists are turned off for this office"), { statusCode: 404, code: "FEATURE_DISABLED" });
+  }
+  return part;
+}
+
+function existingTemplate(id) {
+  const template = getTemplate(id);
+  if (!template) throw Object.assign(new Error("Template not found"), { statusCode: 404 });
+  templatePart(template.part);
+  return template;
+}
+
+function uploadFileName(req) {
+  try { return decodeURIComponent(String(req.get("x-file-name") || "")); } catch { return ""; }
+}
+
+// Uploaded templates are read only after the permission check, and never past
+// the template size limit.
+const templateBody = rawBodyMiddleware({ limit: MAX_TEMPLATE_BYTES, code: "TEMPLATE_TOO_LARGE" });
+
+function placeholderKeysOf(filename) {
+  return templatePlaceholders(readZipEntries(fs.readFileSync(filename))).map((placeholder) => placeholder.key);
+}
+
+const TEMPLATE_FALLBACK_ORDER = [
+  "Type + department + project",
+  "Type + department (all projects)",
+  "Type, general template + project",
+  "Type, general template (all projects)",
+];
+
+api.get("/admin/word-templates", requireAdmin, (_req, res) => {
+  try {
+    const checklistEnabled = isFeatureEnabled("checklist");
+    res.json({
+      templates: listTemplates(templateRecords()).filter((template) => checklistEnabled || template.part !== "checklist"),
+      docTypes: TEMPLATE_DOC_TYPES,
+      departments: TEMPLATE_DEPARTMENTS,
+      checklistDepartments: CHECKLIST_DEPARTMENTS,
+      projects: Object.keys(listProjects()),
+      knownPlaceholders: KNOWN_PLACEHOLDERS,
+      maxBytes: MAX_TEMPLATE_BYTES,
+      storageDirectory: templateStorageDirectory(),
+      fallbackOrder: TEMPLATE_FALLBACK_ORDER,
+      checklistEnabled,
+    });
+  } catch (error) { sendTemplateError(res, error); }
+});
+
+// Checks a file without storing it: placeholders found, unknown ones, required
+// ones missing, and placeholders of the file it would replace that it lacks.
+api.post("/admin/word-templates/inspect", requireAdmin, templateBody, (req, res) => {
+  try {
+    const fileName = uploadFileName(req);
+    const entries = validateTemplateUpload(req.rawBody, fileName);
+    const placeholders = templatePlaceholders(entries);
+    const keys = placeholders.map((placeholder) => placeholder.key);
+    let part = "cover";
+    let docType = "";
+    let current = null;
+    if (req.query.templateId) {
+      const template = existingTemplate(req.query.templateId);
+      part = template.part;
+      docType = template.docType;
+      if (template.activeVersion) {
+        try { current = versionDownload(template.activeVersion.id); } catch { current = null; }
+      }
+    } else {
+      part = templatePart(req.query.part);
+      if (part === "cover") {
+        const slot = normalizeCoverSlotInput(req.query);
+        docType = slot.docType;
+        try {
+          const resolved = resolveCoverTemplate(slot);
+          current = { path: resolved.path, fileName: resolved.name };
+        } catch { current = null; }
+      }
+    }
+    const currentKeys = current ? placeholderKeysOf(current.path) : [];
+    res.json({
+      fileName,
+      size: req.rawBody.length,
+      placeholders,
+      unknown: placeholders.filter((placeholder) => !placeholder.known).map((placeholder) => placeholder.written),
+      missingRequired: requiredPlaceholders(part, docType).filter((key) => !keys.includes(key)),
+      comparedWith: current ? current.fileName : "",
+      missingFromCurrent: currentKeys.filter((key) => !keys.includes(key)),
+    });
+  } catch (error) { sendTemplateError(res, error); }
+});
+
+api.post("/admin/word-templates", requireAdmin, templateBody, (req, res) => {
+  try {
+    const part = templatePart(req.query.part);
+    const input = { ...req.query, departments: String(req.query.departments || "").split(",").filter(Boolean) };
+    const template = createTemplate({ part, input, buffer: req.rawBody, originalName: uploadFileName(req), actor: req.user.username });
+    res.status(201).json({ template });
+  } catch (error) { sendTemplateError(res, error); }
+});
+
+api.post("/admin/word-templates/:id/replace", requireAdmin, templateBody, (req, res) => {
+  try {
+    existingTemplate(req.params.id);
+    const template = replaceTemplate({ id: req.params.id, buffer: req.rawBody, originalName: uploadFileName(req), actor: req.user.username });
+    res.json({ template });
+  } catch (error) { sendTemplateError(res, error); }
+});
+
+api.get("/admin/word-templates/:id/impact", requireAdmin, (req, res) => {
+  try {
+    const template = existingTemplate(req.params.id);
+    const impact = archiveImpact(req.params.id, templateRecords());
+    if (template.part === "checklist") {
+      const configuration = currentChecklistConfiguration(getChecklistCatalogInfo().templates);
+      const entry = configuration.entries.find((candidate) => candidate.id === template.checklistId);
+      impact.assignments = entry ? { departments: entry.departments, projects: entry.projects || [] } : { departments: [], projects: [] };
+    }
+    res.json({ template, impact });
+  } catch (error) { sendTemplateError(res, error); }
+});
+
+api.delete("/admin/word-templates/:id", requireAdmin, (req, res) => {
+  try {
+    existingTemplate(req.params.id);
+    const template = archiveTemplate({ id: req.params.id, actor: req.user.username, items: templateRecords() });
+    res.json({ template });
+  } catch (error) { sendTemplateError(res, error); }
+});
+
+api.post("/admin/word-templates/:id/restore", requireAdmin, (req, res) => {
+  try {
+    existingTemplate(req.params.id);
+    res.json({ template: restoreTemplate({ id: req.params.id, actor: req.user.username }) });
+  } catch (error) { sendTemplateError(res, error); }
+});
+
+api.get("/admin/word-templates/:id/history", requireAdmin, (req, res) => {
+  try {
+    const template = existingTemplate(req.params.id);
+    res.json({ template, versions: templateVersions(req.params.id), audit: listAudit({ targetType: "word_template", targetId: req.params.id }) });
+  } catch (error) { sendTemplateError(res, error); }
+});
+
+api.get("/admin/word-templates/versions/:versionId/download", requireAdmin, (req, res) => {
+  try {
+    const file = versionDownload(req.params.versionId);
+    templatePart(file.row.part);
+    const data = fs.readFileSync(file.path);
+    res.set({
+      "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "Content-Disposition": attachmentHeader(file.fileName),
+      "Content-Length": String(data.length),
+    });
+    res.send(data);
+  } catch (error) { sendTemplateError(res, error); }
+});
+
+// A test export of one version with sample data, so an administrator can check
+// a template before (or after) records use it. Nothing is saved.
+api.post("/admin/word-templates/versions/:versionId/sample", requireAdmin, async (req, res) => {
+  try {
+    const file = versionDownload(req.params.versionId);
+    const part = templatePart(file.row.part);
+    let buffer;
+    if (part === "checklist") {
+      const departments = JSON.parse(file.row.allowed_departments || "[]");
+      const item = {
+        ...sampleItemFor({ part, department: departments[0] || "ARCH" }),
+        checklistId: file.row.checklist_id,
+        checklistTemplateVersionId: file.version.id,
+      };
+      buffer = await createChecklistDocument(item);
+    } else {
+      const item = sampleItemFor({
+        part,
+        docType: file.row.doc_type,
+        department: file.row.department || "ARCH",
+        project: file.row.project || "SAMPLE-PROJECT",
+      });
+      buffer = await createWordDocument(item, "Template test", "main", {
+        templateOverride: { path: file.path, name: file.fileName, directory: path.dirname(file.path) },
+      });
+    }
+    res.set({
+      "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "Content-Disposition": attachmentHeader(`TEST-${file.fileName.replace(/\.docx$/i, "")}.docx`),
+      "Content-Length": String(buffer.length),
+      "X-Contech-Template": encodeTemplateHeader(file.fileName),
+    });
+    res.send(buffer);
+  } catch (error) { sendTemplateError(res, error); }
 });
 
 api.get("/irs/next-number", (req, res) => {
@@ -872,13 +1269,14 @@ api.get("/irs/next-number", (req, res) => {
     if (!project) return res.status(400).json({ error: "Project is required" });
     const requestType = String(req.query.requestType || "IR").trim().toUpperCase();
     if (!creatableInspectionRequestTypes.has(requestType)) return res.status(400).json({ error: "Invalid request type" });
+    assertDocumentTypeEnabled(requestType);
     if (req.user.role === "engineer" && !publicUser(req.user).allowedRequestTypes.includes(requestType.toLowerCase())) {
       return res.status(403).json({ error: `You are not allowed to create ${requestType} requests` });
     }
     const department = req.user.role === "engineer" ? req.user.department : req.query.department;
     res.json(nextInspectionNumberPreview(project, requestType, department));
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    res.status(error.code === "DOCUMENT_TYPE_DISABLED" ? 403 : 400).json({ error: error.message, ...(error.code ? { code: error.code } : {}) });
   }
 });
 
@@ -1065,9 +1463,10 @@ function inspectionDocumentNumber(project, requestType, department, serial) {
   const type = String(requestType || "IR").trim().toUpperCase();
   const departmentCode = documentDepartmentCode(canonicalDepartment(department || "Civil"));
   const suffix = String(serial).padStart(3, "0");
+  const prefix = instanceConfig().docPrefix;
   return type === "CPR"
-    ? `BADYA-CON-${projectCode(project)}-CPR-${suffix}`
-    : `BADYA-CON-${projectCode(project)}-${type}-${departmentCode}-${suffix}`;
+    ? `${prefix}-${projectCode(project)}-CPR-${suffix}`
+    : `${prefix}-${projectCode(project)}-${type}-${departmentCode}-${suffix}`;
 }
 
 function nextInspectionNumberPreview(projectName, requestType, department) {
@@ -1179,6 +1578,8 @@ function createRevisionForParent(body, { actionSourceId = "" } = {}) {
   if (parent && String(body.project || "").trim() !== String(parent.project || "").trim()) throw new Error("Revision project must match its parent document");
   const parentRequestType = String(parent?.requestType || (parent?.isCPR ? "CPR" : body.parentRequestType || "IR")).toUpperCase();
   if (!["IR", "CPR"].includes(parentRequestType)) throw new Error("Revision type must be IR or CPR");
+  // A revision is a new IR or CPR document: refused when the office turned that type off.
+  assertDocumentTypeEnabled(parentRequestType);
   if (parent && body.parentRequestType && String(body.parentRequestType).toUpperCase() !== parentRequestType) {
     throw new Error("Revision type must match its parent document");
   }
@@ -1200,16 +1601,20 @@ function createRevisionForParent(body, { actionSourceId = "" } = {}) {
   const enteredRevision = parseRevision(typedRevision);
   if (enteredRevision === null) throw invalidRevisionError();
   const revisionLabel = String(enteredRevision);
-  const checklistCatalog = getChecklistCatalogInfo();
-  const selectedChecklist = validateChecklistSelection({
-    checklistId: body.checklistId,
-    requestType: parentRequestType,
-    department,
-    location: body.location,
-    configuration: currentChecklistConfiguration(checklistCatalog.templates),
-    approvedTemplates: checklistCatalog.templates,
-    requireLocation: false,
-  });
+  // With the checklist feature off, a submitted checklist is ignored, not validated.
+  const selectedChecklist = isFeatureEnabled("checklist") ? (() => {
+    const checklistCatalog = getChecklistCatalogInfo();
+    return validateChecklistSelection({
+      checklistId: body.checklistId,
+      requestType: parentRequestType,
+      department,
+      location: body.location,
+      project,
+      configuration: currentChecklistConfiguration(checklistCatalog.templates),
+      approvedTemplates: checklistCatalog.templates,
+      requireLocation: false,
+    });
+  })() : null;
   const standaloneNumber = `${projectCode(project)}-${parentRequestType}-REV-${String(revisionNumber).padStart(3, "0")}`;
   const item = saveItem("revs", {
     ...body,
@@ -1223,7 +1628,9 @@ function createRevisionForParent(body, { actionSourceId = "" } = {}) {
       checklistId: selectedChecklist.id,
       checklistName: selectedChecklist.name,
       checklistNumber: selectedChecklist.number,
-    } : { checklistId: undefined, checklistName: undefined, checklistNumber: undefined }),
+      // The checklist file version this record was created with (kept after a Replace).
+      checklistTemplateVersionId: selectedChecklist.templateVersionId || undefined,
+    } : { checklistId: undefined, checklistName: undefined, checklistNumber: undefined, checklistTemplateVersionId: undefined }),
     actionSourceId: actionSourceId || undefined,
     revisionNumber,
     revNo: parent ? `${parent.irNo || projectCode(project)}-REV-${String(revisionNumber).padStart(3, "0")}` : standaloneNumber,
@@ -1250,7 +1657,7 @@ function createWorkItem(collection, body) {
   const now = timestamp();
   const requestedChecklistId = body.checklistId;
   const requestedNumberPreview = String(body.expectedIrNo || "").trim();
-  const { checklistTemplatePath: _checklistTemplatePath, checklistPath: _checklistPath, checklistName: _checklistName, expectedIrNo: _expectedIrNo, ...safeBody } = body;
+  const { checklistTemplatePath: _checklistTemplatePath, checklistTemplateVersionId: _checklistVersion, checklistPath: _checklistPath, checklistName: _checklistName, expectedIrNo: _expectedIrNo, ...safeBody } = body;
   body = safeBody;
   if (collection === "irs") {
     const requestType = String(body.requestType || "IR").toUpperCase();
@@ -1290,24 +1697,33 @@ function createWorkItem(collection, body) {
         latestRevision: enteredRevision,
       };
     }
-    const checklistCatalog = getChecklistCatalogInfo();
-    const selectedChecklist = validateChecklistSelection({
-      checklistId: requestedChecklistId,
-      requestType,
-      department: body.department,
-      location: body.location,
-      configuration: currentChecklistConfiguration(checklistCatalog.templates),
-      approvedTemplates: checklistCatalog.templates,
-    });
+    // With the checklist feature off, a submitted checklist is ignored, not validated.
+    const selectedChecklist = isFeatureEnabled("checklist") ? (() => {
+      const checklistCatalog = getChecklistCatalogInfo();
+      return validateChecklistSelection({
+        checklistId: requestedChecklistId,
+        requestType,
+        department: body.department,
+        location: body.location,
+        project: String(body.project || ""),
+        configuration: currentChecklistConfiguration(checklistCatalog.templates),
+        approvedTemplates: checklistCatalog.templates,
+      });
+    })() : null;
     if (selectedChecklist && !Object.hasOwn(configuredLocations(body.project), String(body.location || "").trim())) {
       const error = new Error("Select a configured Location for this project before choosing a checklist");
       error.statusCode = 400;
       throw error;
     }
     if (selectedChecklist) {
-      body = { ...body, checklistId: selectedChecklist.id, checklistName: selectedChecklist.name };
+      body = {
+        ...body,
+        checklistId: selectedChecklist.id,
+        checklistName: selectedChecklist.name,
+        ...(selectedChecklist.templateVersionId ? { checklistTemplateVersionId: selectedChecklist.templateVersionId } : {}),
+      };
     } else {
-      const { checklistId: _checklistId, ...withoutChecklist } = body;
+      const { checklistId: _checklistId, checklistTemplateVersionId: _versionId, ...withoutChecklist } = body;
       body = withoutChecklist;
     }
     const department = canonicalDepartment(body.department || "Civil");
@@ -1409,6 +1825,9 @@ for (const collection of allowedCollections) {
     if (collection === "irs") {
       const requestType = String(req.body.requestType || "IR").toUpperCase();
       if (!creatableInspectionRequestTypes.has(requestType)) return res.status(400).json({ error: "Invalid request type" });
+      try { assertDocumentTypeEnabled(requestType); } catch (error) {
+        return res.status(403).json({ error: error.message, code: error.code });
+      }
       if (requestType === "TR" && !["admin", "dc"].includes(req.user.role)) {
         return res.status(403).json({ error: "TR requests can only be created in DC Mode" });
       }
@@ -1434,6 +1853,9 @@ for (const collection of allowedCollections) {
     } catch (error) {
       if (error.statusCode === 409) {
         return res.status(409).json({ error: error.message, preview: error.preview });
+      }
+      if (error.code === "DOCUMENT_TYPE_DISABLED") {
+        return res.status(403).json({ error: error.message, code: error.code });
       }
       if (error.statusCode === 400 || ["Invalid request type", "Location is required", "Select a configured location for this project", "Category is required", "Description is required", "Description must be 250 characters or fewer", "Select a configured TR description", "Test Age must be 7 Days or 28 Days", "Received date is required", "A parent IR or CPR is required", "The selected parent IR or CPR is invalid", "Revision project must match its parent document", "Revision type must match its parent document", "Revision type must be IR or CPR", "IR Revision Number is required", "refDrawings can contain at most 20 references", "Each refDrawings value must be 250 characters or fewer"].includes(error.message) || /^refMethod must be 500 characters or fewer$/.test(error.message)) {
         return res.status(400).json({ error: error.message });
@@ -1572,6 +1994,13 @@ api.post("/update-action", requireDocumentControl, (req, res) => {
   if (action && !["A", "B", "C", "D"].includes(action)) return res.status(400).json({ error: "Action must be A, B, C or D" });
   const item = findItem(collection, req.body.uniqueId || req.body.id);
   if (!item) return res.status(404).json({ error: "Item not found" });
+  // Action C creates a revision: check its type before the action is saved, so a
+  // refused revision leaves the record unchanged.
+  if (action === "C" && collection === "irs") {
+    try { assertDocumentTypeEnabled(item.requestType || (item.isCPR ? "CPR" : "IR")); } catch (error) {
+      return res.status(403).json({ error: `Action C creates a revision: ${error.message}`, code: error.code });
+    }
+  }
   const updated = saveItem(collection, {
     ...item, action, actionUpdatedBy: req.body.updatedBy || req.user.username, actionUpdatedAt: timestamp(),
   });
@@ -1664,7 +2093,7 @@ async function sendWord(res, item, title) {
     "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "Content-Disposition": attachmentHeader(`${filename}.docx`),
     "Content-Length": String(buffer.length),
-    "X-Contech-Template": buffer.templateName || "",
+    "X-Contech-Template": encodeTemplateHeader(buffer.templateName),
   });
   res.send(buffer);
 }
@@ -1674,11 +2103,12 @@ api.post("/generate-word", async (req, res, next) => {
     const id = String(req.body.uniqueId || req.body.id || "").trim();
     const collection = id && [...allowedCollections].find((name) => findItem(name, id));
     const storedItem = collection && findItem(collection, id);
-    const item = storedItem?.checklistId || req.body.checklistId ? (storedItem || req.body) : req.body;
+    const checklistOn = isFeatureEnabled("checklist");
+    const item = checklistOn && (storedItem?.checklistId || req.body.checklistId) ? (storedItem || req.body) : req.body;
     if (String(item.requestType || "").toUpperCase() === "PPIR") {
       return res.status(410).json({ error: "PPIR is currently disabled" });
     }
-    if (item.checklistId && !storedItem) {
+    if (checklistOn && item.checklistId && !storedItem) {
       return res.status(400).json({ error: "A stored request is required to generate a checklist document" });
     }
     await sendWord(res, item, "Inspection Request");
@@ -1700,12 +2130,12 @@ api.post("/dc/documents/:id/word", requireDocumentControl, async (req, res, next
       downloadedAt: timestamp(), downloadedBy: req.user.username });
     const filename = `${documentFileBase(item) || item.id}.docx`;
     res.set({ "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "Content-Disposition": attachmentHeader(filename), "X-Contech-Template": buffer.templateName });
+      "Content-Disposition": attachmentHeader(filename), "X-Contech-Template": encodeTemplateHeader(buffer.templateName) });
     res.send(buffer);
   } catch (error) { next(error); }
 });
 
-api.post("/dc/documents/:id/checklist", requireDocumentControl, async (req, res, next) => {
+api.post("/dc/documents/:id/checklist", requireDocumentControl, requireFeature("checklist"), async (req, res, next) => {
   try {
     const item = findItem("revs", req.params.id);
     if (!item || !item.isRevision) return res.status(404).json({ error: "Revision not found" });
@@ -1718,7 +2148,7 @@ api.post("/dc/documents/:id/checklist", requireDocumentControl, async (req, res,
       "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       "Content-Disposition": `attachment; filename="${filename}"`,
       "Content-Length": String(buffer.length),
-      "X-Contech-Template": buffer.templateName || "",
+      "X-Contech-Template": encodeTemplateHeader(buffer.templateName),
     });
     res.send(buffer);
   } catch (error) { next(error); }
@@ -1955,6 +2385,7 @@ api.get("/engineer/records/page", requireAuth, requireEngineerRecords, (req, res
 
 api.get("/admin/system-info", requireAdmin, (_req, res) => {
   const counts = Object.fromEntries([...allowedCollections].map((collection) => [collection, listItems(collection).length]));
+  const instance = instanceConfig();
   res.json({
     version: "2.0.0",
     database: "SQLite",
@@ -1962,6 +2393,19 @@ api.get("/admin/system-info", requireAdmin, (_req, res) => {
     environment: process.env.NODE_ENV || "development",
     uptime: Math.floor(process.uptime()),
     counts,
+    // Read-only here: identity and feature switches are edited in Admin → Settings
+    // (/admin/office-settings); deployment values come from the environment file.
+    instance: {
+      ...publicInstanceConfig(),
+      sessionCookieName: instance.sessionCookieName,
+      environmentFile: instance.environmentFile,
+      strictPaths: instance.strictPaths,
+      wordTemplateDirectories: wordTemplateDirectories(),
+      checklistTemplateDirectory: isFeatureEnabled("checklist") ? checklistTemplateDirectory() : null,
+      excelDirectories: excelDirectories(),
+      exportSectionOrder: exportSectionOrder({ requestType: "IR", serialNumber: 1, project: "P", department: "ARCH" }),
+      featureDefinitions: Object.fromEntries(Object.entries(FEATURE_DEFINITIONS).map(([name, definition]) => [name, { variable: definition.env, default: definition.default, label: definition.label }])),
+    },
   });
 });
 
@@ -1991,7 +2435,10 @@ if (isMainModule) {
   const port = Number(process.env.PORT || 5055);
   const host = process.env.HOST || "127.0.0.1";
   app.listen(port, host, () => {
+    const instance = instanceConfig();
     console.log(`Contech API ready at http://${host}:${port}/api`);
+    console.log(`Office: ${instance.instanceName} · prefix ${instance.docPrefix} (settings from the database; environment file: ${instance.environmentFile || "none"})`);
     console.log(`SQLite database: ${databasePath}`);
+    console.log(`Features: ${Object.entries(featureFlags()).map(([name, on]) => `${name}=${on}`).join(", ")} · document types: ${Object.entries(enabledDocumentTypes()).map(([type, on]) => `${type}=${on}`).join(", ")}`);
   });
 }

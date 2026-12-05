@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { API_URL } from "../../config";
+import { withBase } from "../../utils/basePath";
+import { setStored, storeUser } from "../../utils/storage";
 
 const HOME_BY_ROLE = {
   admin: "/admin",
@@ -26,11 +28,12 @@ export function useLogin() {
     if (error) setError("");
   };
 
-  const submit = async (event) => {
+  const submit = async (event, credentials) => {
     event?.preventDefault?.();
-    const username = form.username.trim();
+    const username = (credentials?.username ?? form.username).trim();
+    const password = credentials?.password ?? form.password;
 
-    if (!username || !form.password) {
+    if (!username || !password) {
       setError("Enter your username and password to continue.");
       return;
     }
@@ -43,7 +46,7 @@ export function useLogin() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ username, password: form.password }),
+        body: JSON.stringify({ username, password }),
       });
       const raw = await response.text();
       let data = {};
@@ -64,9 +67,9 @@ export function useLogin() {
 
       if (!data.user) throw new Error("The server did not return your account. Try again.");
 
-      localStorage.setItem("user", JSON.stringify(data.user));
-      localStorage.setItem("last_activity", Date.now().toString());
-      window.location.assign(HOME_BY_ROLE[data.user.role] || "/engineer");
+      storeUser(data.user);
+      setStored("last_activity", Date.now().toString());
+      window.location.assign(withBase(HOME_BY_ROLE[data.user.role] || "/engineer"));
     } catch (requestError) {
       setError(requestError.message || "Unable to reach the local server. Try again.");
     } finally {
@@ -81,6 +84,11 @@ export function useLogin() {
     revealed,
     update,
     submit,
+    // Public demo only: fills the form with a demo account and signs in.
+    signInAs: (username, password) => {
+      setForm({ username, password });
+      return submit(null, { username, password });
+    },
     toggleReveal: () => setRevealed((value) => !value),
   };
 }

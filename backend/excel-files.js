@@ -1,20 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
+import { excelDirectories } from "./instance.js";
 import { decodeXml, readZipEntries } from "./office-zip.js";
 
-const backendDirectory = path.dirname(fileURLToPath(import.meta.url));
-const projectDirectory = path.resolve(backendDirectory, "..");
-
-function candidateDirectories() {
-  const configured = String(process.env.EXCEL_FILES_DIR || "").trim();
-  return [
-    configured && (path.isAbsolute(configured) ? configured : path.resolve(projectDirectory, configured)),
-    path.resolve(projectDirectory, "..", "Files", "ExcelFiles"),
-    path.join(projectDirectory, "Files", "ExcelFiles"),
-  ].filter(Boolean);
-}
+// EXCEL_FILES_DIR; non-strict instances also fall back to the original folders (backend/instance.js).
+const candidateDirectories = excelDirectories;
 
 export function getExcelDirectory() {
   const candidates = candidateDirectories();

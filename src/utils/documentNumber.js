@@ -1,8 +1,26 @@
 import { isSerialOrderedRecord, serialRequestType } from "./serialOrdering.js";
 
 // Cover name / document number used on the exported Word cover and in the
-// downloaded file name:  BADYA-CON-{PROJECT}-{TYPE}-{DEPARTMENT}-{NNNN}-{REVISION}
-export const COVER_PREFIX = "BADYA-CON";
+// downloaded file name:  {PREFIX}-{PROJECT}-{TYPE}-{DEPARTMENT}-{NNNN}-{REVISION}
+//
+// The prefix belongs to the instance (DOC_PREFIX in its environment file). The
+// backend sets it at start (backend/instance.js) and the frontend sets it from
+// GET /api/config, so both build the same name from one source.
+export const DEFAULT_COVER_PREFIX = "BADYA-CON";
+/** @deprecated The default only; the active prefix is coverPrefix(). */
+export const COVER_PREFIX = DEFAULT_COVER_PREFIX;
+
+let activeCoverPrefix = DEFAULT_COVER_PREFIX;
+
+export function setCoverPrefix(prefix) {
+  const value = String(prefix || "").trim().toUpperCase();
+  if (!/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(value)) throw new Error(`Invalid document prefix: "${prefix}"`);
+  activeCoverPrefix = value;
+}
+
+export function coverPrefix() {
+  return activeCoverPrefix;
+}
 // Revision written at the end of the cover name when a record has none: 0.
 export const REVISION = 0;
 
@@ -65,13 +83,13 @@ function serialOf(item) {
  * records that do not use this format (shop drawings, revisions, PPIR) or when
  * no serial number can be found, so callers can fall back to the stored number.
  */
-export function coverName(item, revision = revisionOf(item)) {
+export function coverName(item, revision = revisionOf(item), prefix = activeCoverPrefix) {
   if (!item || !isSerialOrderedRecord(item)) return "";
   const type = serialRequestType(item);
   const serial = formatSerialNumber(serialOf(item));
   if (!serial) return "";
   return [
-    COVER_PREFIX,
+    prefix,
     sanitizeNamePart(item.project, "PROJECT"),
     type,
     departmentNameForCover(item.department),

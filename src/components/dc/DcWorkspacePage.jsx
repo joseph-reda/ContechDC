@@ -5,6 +5,7 @@ import { LoadingIndicator, useNotifications } from "../Feedback";
 import { copyRow, displayedDescription } from "../../excelClipboardService";
 import { displayTimestamp } from "../../utils/documentDisplay";
 import { documentFileBase, revisionOf } from "../../utils/documentNumber";
+import { decodeTemplateHeader } from "../../utils/templateHeader";
 import { isCompletedDocument, revisionNumberName } from "../../utils/documentDisplay";
 import AppHeader from "../AppHeader";
 import DcRequestForm from "./DcRequestForm";
@@ -15,6 +16,8 @@ import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/karla/wght.css";
 import "../completed-rows.css";
 import "./dc-workspace-c.css";
+import { readStoredUser } from "../../utils/storage";
+import { useDocumentType, useFeature } from "../instanceContext";
 
 const typeStyles = {
   IR: "border-blue-200 bg-blue-50 text-blue-700",
@@ -54,6 +57,9 @@ function Stat({ label, value, tone = "text-slate-900" }) {
 }
 
 export default function DcWorkspacePage({ fixedType = "", creationType = "", section = "", title = "Document control queue", subtitle = "Review, issue, copy and archive project records, one table per type, department and project." }) {
+  // A type the office turned off keeps its existing records here (read, copy,
+  // export, archive) but offers no creation form.
+  const typeEnabled = useDocumentType(fixedType || "IR");
   const [items, setItems] = useState([]);
   const [summary, setSummary] = useState({ total: 0, pending: 0, completed: 0, downloaded: 0, byType: {} });
   const [filterOptions, setFilterOptions] = useState({ projects: [], departments: [], locations: [], descriptions: [] });
@@ -71,7 +77,9 @@ export default function DcWorkspacePage({ fixedType = "", creationType = "", sec
   const busyOperations = useRef(new Set());
   const { notify } = useNotifications();
 
-  const user = useMemo(() => JSON.parse(localStorage.getItem("user") || "{}"), []);
+  const user = useMemo(() => readStoredUser() || {}, []);
+  // Word checklists are an instance feature (FEATURE_CHECKLIST): off hides every checklist detail and action.
+  const checklistEnabled = useFeature("checklist");
 
   // Grouped tables hold whole groups, so the list is never paged.
   const { busyKey: groupBusyKey, copyAll, requestArchive, dialog: archiveDialog } = useGroupActions({
@@ -149,7 +157,7 @@ export default function DcWorkspacePage({ fixedType = "", creationType = "", sec
       anchor.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
 
-      notify(`Word downloaded using ${response.headers.get("x-contech-template") || "the company template"}`);
+      notify(`Word downloaded using ${decodeTemplateHeader(response.headers.get("x-contech-template")) || "the company template"}`);
       setRefreshToken((value) => value + 1);
     } catch (caught) {
       notify(caught.message, "error");
@@ -175,7 +183,7 @@ export default function DcWorkspacePage({ fixedType = "", creationType = "", sec
       anchor.click();
       anchor.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      notify(`Revision checklist downloaded using ${response.headers.get("x-contech-template") || item.checklistName || "the selected template"}`);
+      notify(`Revision checklist downloaded using ${decodeTemplateHeader(response.headers.get("x-contech-template")) || item.checklistName || "the selected template"}`);
       setRefreshToken((value) => value + 1);
     } catch (caught) {
       notify(caught.message, "error");
@@ -301,8 +309,8 @@ export default function DcWorkspacePage({ fixedType = "", creationType = "", sec
       <td className="max-w-[420px] px-4 py-4">{item.isRevision ? <div className="space-y-2"><div><span className="text-xs font-bold uppercase tracking-wide text-slate-500">{revisionNumberName(item)}</span><div className="font-semibold text-slate-900">{revisionOf(item)}</div></div>{item.revNote && <div><span className="text-xs font-bold uppercase tracking-wide text-slate-500">Notes</span><div className="font-medium text-slate-800">{item.revNote}</div></div>}</div> : <><div className="font-medium text-slate-800">{displayedDescription(item)}</div><div className="mt-1 text-xs text-slate-500">{item.location || item.floor || "No location"}</div></>}</td>
       <td className="dc-attach-cell px-4 py-4"><DocumentReferences item={item} /></td>
       <td className="px-4 py-4"><div>{item.user || "—"}</div><div className="mt-1 text-xs text-slate-500">{submitted.date}</div>{submitted.time && <div className="dc-record-time">{submitted.time}</div>}</td>
-      <td className="px-4 py-4">{item.checklistName && <div className="mb-2 max-w-[190px] text-xs text-slate-500">{item.checklistNumber ? `${item.checklistNumber} — ` : ""}{item.checklistName}</div>}{item.wordDownloads?.document && <div className="mb-2 text-xs text-slate-500">Combined Word ✓</div>}{item.wordDownloads?.checklist && <div className="mb-2 text-xs text-slate-500">Checklist downloaded ✓</div>}<Pill className={item.isDone ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-700"}>{item.isDone ? "Completed" : "Pending"}</Pill>{item.downloadedBy && <div className="mt-2 text-xs text-slate-500">by {item.downloadedBy}</div>}</td>
-      <td className="px-4 py-4"><div className="dc-row-actions"><button disabled={isBusy || item.isRevision || Boolean(archivingScope)} onClick={() => copyOne(item)} className="rounded border border-slate-300 px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Copy</button>{!item.isRevision && type !== "CPR" && <button disabled={isBusy || Boolean(archivingScope)} onClick={() => editReferences(item)} className="rounded border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 disabled:opacity-40">Edit Ref Drawings</button>}{!item.isRevision && <button disabled={isBusy || Boolean(archivingScope)} onClick={() => downloadWord(item)} className="rounded bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">{type === "CPR" ? "Combined Word" : "Word"}</button>}{item.isRevision && item.checklistId && <button disabled={isBusy || Boolean(archivingScope)} onClick={() => downloadRevisionChecklist(item)} className="rounded bg-slate-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">{busyOperation === "checklist" ? <LoadingIndicator label="Downloading…" compact inverse /> : "Download checklist"}</button>}{item.isRevision && !item.isDone && <button disabled={isBusy || Boolean(archivingScope)} onClick={() => markDone(item)} className="rounded bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">Complete</button>}<button disabled={isBusy || Boolean(archivingScope)} onClick={() => archive(item)} className="rounded border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 disabled:opacity-40">Archive</button></div></td>
+      <td className="px-4 py-4">{checklistEnabled && item.checklistName && <div className="mb-2 max-w-[190px] text-xs text-slate-500">{item.checklistNumber ? `${item.checklistNumber} — ` : ""}{item.checklistName}</div>}{item.wordDownloads?.document && <div className="mb-2 text-xs text-slate-500">{checklistEnabled ? "Combined Word ✓" : "Word ✓"}</div>}{checklistEnabled && item.wordDownloads?.checklist && <div className="mb-2 text-xs text-slate-500">Checklist downloaded ✓</div>}<Pill className={item.isDone ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-700"}>{item.isDone ? "Completed" : "Pending"}</Pill>{item.downloadedBy && <div className="mt-2 text-xs text-slate-500">by {item.downloadedBy}</div>}</td>
+      <td className="px-4 py-4"><div className="dc-row-actions"><button disabled={isBusy || item.isRevision || Boolean(archivingScope)} onClick={() => copyOne(item)} className="rounded border border-slate-300 px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Copy</button>{!item.isRevision && type !== "CPR" && <button disabled={isBusy || Boolean(archivingScope)} onClick={() => editReferences(item)} className="rounded border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 disabled:opacity-40">Edit Ref Drawings</button>}{!item.isRevision && <button disabled={isBusy || Boolean(archivingScope)} onClick={() => downloadWord(item)} className="rounded bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">{type === "CPR" && checklistEnabled ? "Combined Word" : "Word"}</button>}{checklistEnabled && item.isRevision && item.checklistId && <button disabled={isBusy || Boolean(archivingScope)} onClick={() => downloadRevisionChecklist(item)} className="rounded bg-slate-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">{busyOperation === "checklist" ? <LoadingIndicator label="Downloading…" compact inverse /> : "Download checklist"}</button>}{item.isRevision && !item.isDone && <button disabled={isBusy || Boolean(archivingScope)} onClick={() => markDone(item)} className="rounded bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">Complete</button>}<button disabled={isBusy || Boolean(archivingScope)} onClick={() => archive(item)} className="rounded border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 disabled:opacity-40">Archive</button></div></td>
     </tr>;
   };
 
@@ -334,7 +342,13 @@ export default function DcWorkspacePage({ fixedType = "", creationType = "", sec
           {!fixedType && <><Stat label="IR" value={summary.byType?.IR} /><Stat label="CPR" value={summary.byType?.CPR} /><Stat label="TR" value={summary.byType?.TR} tone="text-cyan-700" /><Stat label="Revisions" value={summary.byType?.REVISION} tone="text-slate-700" /></>}
         </section>
 
-        {fixedType === "TR" && creationType === "TR" && <DcRequestForm onCreated={() => { setRefreshToken((value) => value + 1); }} />}
+        {fixedType && !typeEnabled && (
+          <p role="status" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            {fixedType} requests are turned off for this office. Existing {fixedType} records stay listed here, in the Archive and in Reports; no new ones can be created. An administrator can turn the type on again in Admin → Settings.
+          </p>
+        )}
+
+        {fixedType === "TR" && creationType === "TR" && typeEnabled && <DcRequestForm onCreated={() => { setRefreshToken((value) => value + 1); }} />}
 
         <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
           {creationType === "TR" && <div className="tr-register-heading"><div><span>02 · Project register</span><h2>Manage test reports</h2><p>Find a report, update its details, copy register rows or download its Word form.</p></div><strong>{total} matching reports</strong></div>}

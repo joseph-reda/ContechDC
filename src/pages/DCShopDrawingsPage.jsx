@@ -16,6 +16,7 @@ import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/karla/wght.css";
 import "../components/dc/dc-workspace-c.css";
 import "./dc-sd.css";
+import { readStoredUser } from "../utils/storage";
 
 const DEPARTMENTS = [
   { value: "ARCH", label: "Architectural" },
@@ -89,7 +90,7 @@ function SheetsCell({ sd }) {
 
 export default function DCShopDrawingsPage() {
   const { notify } = useNotifications();
-  const user = useMemo(() => JSON.parse(localStorage.getItem("user") || "null"), []);
+  const user = useMemo(() => readStoredUser(), []);
   const [shopDrawings, setShopDrawings] = useState([]);
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);

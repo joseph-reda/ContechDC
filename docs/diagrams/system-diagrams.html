@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مخططات نظام كونتك لمراقبة المستندات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Karla:wght@400;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f6f1e7;
+    --card: #fffdf8;
+    --ink: #1d2a22;
+    --muted: #5d6a60;
+    --line: #ddd3c0;
+    --forest: #24382c;
+    --ochre: #b5822b;
+    --code-bg: #efe8da;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #141a16;
+      --card: #1b231e;
+      --ink: #e9e4d8;
+      --muted: #a3ab9f;
+      --line: #2f3a33;
+      --forest: #9cc3a7;
+      --ochre: #d9a650;
+      --code-bg: #222b25;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font-family: "IBM Plex Sans Arabic", "Karla", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.75;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 40px 24px 80px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 24px; margin-bottom: 32px; }
+  .eyebrow { color: var(--ochre); font-weight: 700; font-size: 13px; letter-spacing: .02em; margin: 0 0 6px; }
+  h1 { font-size: clamp(26px, 4vw, 36px); line-height: 1.3; margin: 0 0 12px; color: var(--forest); }
+  h2 { font-size: 22px; margin: 0 0 6px; color: var(--forest); }
+  p { margin: 0 0 10px; }
+  .lead { color: var(--muted); max-width: 72ch; }
+  nav { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+  nav a {
+    color: var(--forest); text-decoration: none; border: 1px solid var(--line);
+    background: var(--card); border-radius: 999px; padding: 4px 14px; font-size: 14px;
+  }
+  nav a:hover { border-color: var(--forest); }
+  .assume {
+    background: var(--card); border: 1px solid var(--line); border-inline-start: 4px solid var(--ochre);
+    border-radius: 10px; padding: 16px 20px; margin-bottom: 36px;
+  }
+  .assume h2 { margin: 0 0 8px; font-size: 16px; color: var(--ink); }
+  .assume ul, .notes ul { margin: 0; padding-inline-start: 20px; }
+  .assume li, .notes li { margin-bottom: 4px; }
+  section { margin-bottom: 48px; scroll-margin-top: 16px; }
+  .sec-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+  .purpose { color: var(--muted); margin: 0; }
+  figure { margin: 0; }
+  .canvas {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 20px; overflow-x: auto; direction: ltr; text-align: center; min-height: 120px;
+  }
+  .canvas svg { max-width: none; height: auto; }
+  .canvas .loading { color: var(--muted); font-size: 14px; direction: rtl; }
+  .canvas .failed { color: var(--ochre); font-size: 14px; direction: rtl; text-align: start; }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  .notes {
+    margin-top: 14px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; padding: 14px 20px; font-size: 15px;
+  }
+  .notes h3 { margin: 0 0 6px; font-size: 15px; }
+  code, pre { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; direction: ltr; unicode-bidi: isolate; }
+  code { background: var(--code-bg); border-radius: 4px; padding: 0 5px; font-size: 13.5px; }
+  .terms { direction: ltr; text-align: left; background: var(--code-bg); border-radius: 8px; padding: 10px 14px; margin: 8px 0 0; font-size: 13px; white-space: pre-wrap; }
+  .tools { display: flex; gap: 8px; }
+  button {
+    font: inherit; font-size: 14px; color: var(--forest); background: var(--card);
+    border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; cursor: pointer;
+  }
+  button:hover { border-color: var(--forest); }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  details pre {
+    background: var(--code-bg); border-radius: 8px; padding: 14px; overflow-x: auto;
+    font-size: 12.5px; line-height: 1.5; text-align: left; margin: 8px 0 0;
+  }
+  footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">توثيق المعمارية</p>
+    <h1>مخططات نظام كونتك لمراقبة المستندات</h1>
+    <p class="lead">ثلاثة مخططات مبنية على الكود الحالي للمشروع: نموذج البيانات، ورحلة طلب الفحص من المهندس حتى الأرشيف، وتسلسل الاستدعاءات بين الواجهة والخادم وقاعدة البيانات.</p>
+    <nav>
+      <a href="#er">نموذج البيانات</a>
+      <a href="#flow">رحلة طلب الفحص</a>
+      <a href="#sequence">تسلسل الاستدعاءات</a>
+    </nav>
+  </header>
+
+  <div class="assume">
+    <h2>افتراضات وملاحظات قبل القراءة</h2>
+    <ul>
+      <li>قاعدة البيانات فيها خمسة جداول فعلية فقط. باقي الكيانات في المخطط الأول منطقية، تعيش داخل أعمدة نصية بصيغة جسون.</li>
+      <li>لا توجد مفاتيح أجنبية حقيقية بين المستندات والمشاريع والمستخدمين. الربط يتم بالاسم داخل حقول الجسون.</li>
+      <li>المخطط الثاني والثالث يتتبعان طلب فحص عاديًا. طلبات الاختبار ورسومات الورشة تتبع المسار نفسه مع قواعد تحقق مختلفة.</li>
+      <li>المسارات وأسماء الدوال مأخوذة من ملف الخادم الرئيسي وملف قاعدة البيانات كما هما الآن.</li>
+    </ul>
+  </div>
+
+  <section id="er">
+    <div class="sec-head">
+      <div>
+        <h2>١. نموذج البيانات</h2>
+        <p class="purpose">الكيانات والعلاقات، مع فصل الجداول الفعلية عن الكيانات المخزنة داخل الجسون.</p>
+      </div>
+      <div class="tools"><button type="button" data-copy="src-er">نسخ المصدر</button></div>
+    </div>
+    <figure>
+      <div class="canvas" id="out-er"><p class="loading">جارٍ رسم المخطط…</p></div>
+      <figcaption>الجداول الفعلية بأسماء بحروف كبيرة. الكيانات المنطقية تحمل اسم العمود الذي يحفظها.</figcaption>
+    </figure>
+    <div class="notes">
+      <h3>كيف تقرأ المخطط</h3>
+      <ul>
+        <li>جدول العناصر يحفظ ثلاث مجموعات معًا: طلبات الفحص، والمراجعات، ورسومات الورشة.</li>
+        <li>نوع المستند لا يُحفظ في عمود مستقل؛ بل يُشتق من حقل نوع الطلب داخل الجسون.</li>
+        <li>المراجعة تشير إلى مستندها الأصل بمعرّفه، فتظهر كعلاقة بين كيانين منطقيين.</li>
+        <li>عدّادات الأرقام التسلسلية محفوظة داخل بيانات المشروع، ومفتاحها حسب النوع والقسم.</li>
+        <li>الحذف المتتالي موجود فعليًا في علاقة الجلسات بالمستخدمين فقط.</li>
+      </ul>
+      <p class="terms">||--o{  one-to-many      ||--o|  one-to-zero-or-one
+PK primary key    FK foreign key (logical unless noted)</p>
+    </div>
+    <details><summary>عرض مصدر المخطط</summary><pre id="src-er"></pre></details>
+  </section>
+
+  <section id="flow">
+    <div class="sec-head">
+      <div>
+        <h2>٢. رحلة طلب الفحص</h2>
+        <p class="purpose">من فتح النموذج عند المهندس إلى تصدير ملف الوورد والأرشفة عند مراقب المستندات.</p>
+      </div>
+      <div class="tools"><button type="button" data-copy="src-flow">نسخ المصدر</button></div>
+    </div>
+    <figure>
+      <div class="canvas" id="out-flow"><p class="loading">جارٍ رسم المخطط…</p></div>
+      <figcaption>الأزرق فعل المستخدم، والأخضر فعل النظام، والأحمر مسار خطأ يعيد رسالة للواجهة.</figcaption>
+    </figure>
+    <div class="notes">
+      <h3>نقاط تستحق الانتباه</h3>
+      <ul>
+        <li>فحص الرقم المتوقع، ورفع العدّاد، والإدراج كلها داخل معاملة كتابة واحدة. هذا يمنع منح الرقم نفسه لطلبين متزامنين.</li>
+        <li>عند تغيّر الرقم المتوقع يرجع الخادم بالرقم الجديد، فيراجعه المستخدم ويعيد الإرسال.</li>
+        <li>الرقم التالي هو أكبر قيمة بين العدّاد المحفوظ وأعلى رقم موجود، مع احتساب المؤرشف، ثم زائد واحد. لا شيء يخفض العدّاد.</li>
+        <li>إذا غاب قالب الوورد من مجلد القوالب، يُستخدم القالب الاحتياطي المدمج. هذا ليس خطأ.</li>
+        <li>الأرشفة الجماعية تقتصر على السجلات التي تتشارك النوع والقسم والمشروع.</li>
+      </ul>
+    </div>
+    <details><summary>عرض مصدر المخطط</summary><pre id="src-flow"></pre></details>
+  </section>
+
+  <section id="sequence">
+    <div class="sec-head">
+      <div>
+        <h2>٣. تسلسل الاستدعاءات</h2>
+        <p class="purpose">تسجيل الدخول، ثم إنشاء طلب فحص، ثم تصدير ملف الوورد من صفحة مراقب المستندات.</p>
+      </div>
+      <div class="tools"><button type="button" data-copy="src-seq">نسخ المصدر</button></div>
+    </div>
+    <figure>
+      <div class="canvas" id="out-seq"><p class="loading">جارٍ رسم المخطط…</p></div>
+      <figcaption>الأسهم المتقطعة ردود. كتل البدائل تُظهر مسارات الخطأ بجانب المسار الناجح.</figcaption>
+    </figure>
+    <div class="notes">
+      <h3>ملاحظات على الأمان والأخطاء</h3>
+      <ul>
+        <li>رمز الجلسة عشوائي ويُرسل في ملف تعريف ارتباط غير مقروء من السكربت، ومدته سبعة أيام.</li>
+        <li>قاعدة البيانات تحفظ بصمة الرمز فقط، وليس الرمز نفسه.</li>
+        <li>كل مسار بعد تسجيل الدخول يمر بفحص الجلسة أولًا، ثم بفحص الدور إن لزم.</li>
+        <li>نوع مستند معطّل من الإعدادات يرفض الإنشاء برمز ممنوع، لكن سجلاته القديمة تبقى معروضة وقابلة للتصدير.</li>
+        <li>لا يوجد طابور رسائل ولا خدمة خارجية. كل شيء يعمل داخل عملية واحدة دون اتصال بالإنترنت.</li>
+      </ul>
+    </div>
+    <details><summary>عرض مصدر المخطط</summary><pre id="src-seq"></pre></details>
+  </section>
+
+  <footer>
+    <p>المصدر: الكود على فرع العرض الحالي. المخططات مكتوبة بصيغة ميرميد، وتعمل أيضًا في جيت هب ونوشن.</p>
+  </footer>
+</div>
+
+<script type="text/plain" id="def-er">
+erDiagram
+    USERS ||--o{ SESSIONS : "holds (ON DELETE CASCADE)"
+    USERS ||--o{ INSPECTION_DOC : "submits (data.user)"
+    USERS ||--o{ REVISION : "submits (data.user)"
+    USERS ||--o{ SHOP_DRAWING : "submits (data.user)"
+    PROJECTS ||--o{ PROJECT_COUNTER : "keeps (data.counters)"
+    PROJECTS ||--o{ PROJECT_LOCATION : "configures (data.locations)"
+    PROJECTS ||--o{ INSPECTION_DOC : "scopes (data.project)"
+    PROJECTS ||--o{ SHOP_DRAWING : "scopes (data.project)"
+    INSPECTION_DOC ||--o{ REVISION : "is parent of"
+    ITEMS ||--o| INSPECTION_DOC : "stores (collection = irs)"
+    ITEMS ||--o| REVISION : "stores (collection = revs)"
+    ITEMS ||--o| SHOP_DRAWING : "stores (collection = shopdrawings)"
+    SETTINGS ||--o{ CHECKLIST : "holds (checklist config)"
+    CHECKLIST ||--o{ INSPECTION_DOC : "attached to"
+
+    USERS {
+        string username PK "COLLATE NOCASE"
+        string password_hash "scrypt hash"
+        string fullname
+        string phone
+        enum department "ARCH, Civil, ELECT, MECH, SURV, N/A"
+        enum role "admin, dc, engineer, head"
+        text allowed_request_types "JSON array: ir, cpr, sd"
+        datetime created_at
+        datetime updated_at
+    }
+    SESSIONS {
+        string token_hash PK "hash of cookie token"
+        string username FK "real FK to USERS"
+        datetime expires_at "now + 7 days"
+        datetime created_at
+    }
+    PROJECTS {
+        string name PK "COLLATE NOCASE"
+        text data "JSON: locations, counters, description"
+        datetime created_at
+        datetime updated_at
+    }
+    PROJECT_COUNTER {
+        string project_name FK
+        string counter_key PK "ARCH, CPR, TR_Civil, SD_MECH"
+        int value "only ever raised"
+    }
+    PROJECT_LOCATION {
+        string project_name FK
+        string location PK
+        string location_type
+    }
+    SETTINGS {
+        string key PK "office_settings, location_rules, general_descriptions_tr"
+        text data "JSON"
+        datetime updated_at
+    }
+    ITEMS {
+        uuid id PK
+        enum collection "irs, revs, shopdrawings"
+        text data "JSON document"
+        datetime created_at "indexed with collection"
+        datetime updated_at
+    }
+    INSPECTION_DOC {
+        uuid id PK
+        string project FK
+        string user FK
+        enum requestType "IR, CPR, TR, PPIR"
+        enum department
+        int serialNumber "unique per project and counter key"
+        string irNo "PREFIX-PROJECT-IR-DEPT-NNN (cover name: NNNN-REV)"
+        int revision "entered by engineer, 0 or more"
+        string location
+        string checklistId FK
+        boolean isDone "set on Word export"
+        boolean isArchived "flag, no separate table"
+        datetime createdAt
+    }
+    REVISION {
+        uuid id PK
+        uuid parentDocumentId FK "IR or CPR in irs"
+        string project FK "must equal parent project"
+        string user FK
+        int revisionNumber
+        boolean isDone
+        boolean isArchived
+    }
+    SHOP_DRAWING {
+        uuid id PK
+        string project FK
+        string user FK
+        enum department
+        int serialNumber "counter key SD_dept"
+        string sdNo "PROJECT-SD-DEPT-NNN"
+        boolean isDone
+        boolean isArchived
+    }
+    CHECKLIST {
+        string id PK
+        string name
+        enum requestType
+        enum department
+        string templateVersionId FK "approved Word template"
+    }
+</script>
+
+<script type="text/plain" id="def-flow">
+flowchart TD
+    start([Engineer opens /engineer]) --> form[/Fill IR form: project, location, description, revision, checklist/]
+    form --> preview["GET /api/irs/next-number shows the expected irNo"]
+    preview --> submit[/Click Submit/]
+    submit --> auth{"Session cookie valid?"}
+    auth -- no --> e401["401 Authentication required, back to login"]:::error
+    auth -- yes --> proj{"Project exists and document type switched on?"}
+    proj -- no --> e403a["400 Select an existing project, or 403 DOCUMENT_TYPE_DISABLED"]:::error
+    proj -- yes --> perm{"Type in user allowedRequestTypes?"}
+    perm -- no --> e403b["403 You are not allowed to create IR requests"]:::error
+    perm -- yes --> valid{"Location configured, revision 0 or more, checklist matches dept?"}
+    valid -- no --> e400["400 with the validation message"]:::error
+    valid -- yes --> tx[["withTransaction: BEGIN"]]
+    tx --> same{"Expected irNo still the next number?"}
+    same -- no --> e409["409 number changed, fresh preview returned"]:::error
+    e409 -.-> preview
+    same -- yes --> serial["serial = MAX of stored counter and highest serial incl. archived, plus 1"]
+    serial --> save[("UPDATE projects counters, INSERT items collection irs, COMMIT")]
+    save --> created["201 Created, plus duplicateSerialRequests warning"]
+    created --> queue["Record shows in DC queue, grouped type, department, project"]
+    queue --> export[/DC clicks Word export/]
+    export --> role{"Role is admin or dc?"}
+    role -- no --> e403c["403 Document Controller access required"]:::error
+    role -- yes --> tpl{"Template found in WORD_TEMPLATE_DIR?"}
+    tpl -- no --> builtin["Use built-in template from backend/templates"]
+    tpl -- yes --> fill
+    builtin --> fill["word.js fills placeholders: cover, cover, checklist"]
+    fill --> done[("Save isDone = true and wordDownloads")]
+    done --> arch[/DC archives the group/]
+    arch --> scope{"All records share type, department and project?"}
+    scope -- no --> e400b["Rejected: group action out of scope"]:::error
+    scope -- yes --> finish([Archived, serial stays reserved])
+
+    classDef user fill:#dbeafe,stroke:#3b82f6,color:#0f172a
+    classDef system fill:#dcfce7,stroke:#22c55e,color:#0f172a
+    classDef error fill:#fee2e2,stroke:#ef4444,color:#450a0a
+    classDef terminal fill:#24382c,stroke:#24382c,color:#f6f1e7
+    class form,submit,export,arch user
+    class preview,serial,created,queue,builtin,fill,tx,save,done system
+    class start,finish terminal
+</script>
+
+<script type="text/plain" id="def-seq">
+sequenceDiagram
+    autonumber
+    actor Eng as Engineer
+    participant SPA as React SPA
+    participant API as http-app Router
+    participant Srv as server.js handlers
+    participant DB as SQLite (node:sqlite)
+    participant Word as word.js + office-zip.js
+    actor DC as Document Controller
+
+    Eng->>SPA: Sign in with username and password
+    SPA->>API: POST /api/login
+    API->>Srv: login handler
+    Srv->>DB: SELECT * FROM users WHERE username = ?
+    alt unknown user or wrong password
+        Srv-->>SPA: 401 Invalid username or password
+    else verifyPassword() passes
+        Srv->>DB: INSERT INTO sessions (token_hash, username, expires_at)
+        Srv-->>SPA: 200 user, Set-Cookie contech_session (httpOnly, sameSite lax)
+    end
+
+    Eng->>SPA: Open the IR form
+    SPA->>API: GET /api/irs/next-number?project=...&department=...
+    API->>Srv: requireAuth then currentUser()
+    Srv->>DB: SELECT u.* FROM sessions JOIN users WHERE token_hash = ? AND expires_at > now
+    Srv-->>SPA: expected irNo preview
+
+    Eng->>SPA: Submit the form
+    SPA->>API: POST /api/irs with project, location, desc, revision, checklistId, expectedIrNo
+    API->>Srv: requireAuth, then route handler
+    activate Srv
+    Srv->>Srv: assertDocumentTypeEnabled(), allowedRequestTypes, validateChecklistSelection()
+    alt checks fail
+        Srv-->>SPA: 400 or 403 with error message
+    else checks pass
+        Srv->>DB: BEGIN (withTransaction)
+        Srv->>DB: read projects.data counters and highest serial in scope
+        alt expectedIrNo no longer next
+            Srv->>DB: ROLLBACK
+            Srv-->>SPA: 409 next number changed, with fresh preview
+        else number still free
+            Srv->>DB: UPDATE projects SET data (counters[key] = serial)
+            Srv->>DB: INSERT INTO items (id, collection irs, data)
+            Srv->>DB: COMMIT
+            Srv-->>SPA: 201 item and duplicateSerialRequests
+        end
+    end
+    deactivate Srv
+    SPA-->>Eng: Show the new irNo
+
+    DC->>API: POST /api/dc/documents/:id/word
+    API->>Srv: requireAuth, requireDocumentControl
+    alt role is not admin or dc
+        Srv-->>DC: 403 Document Controller access required
+    else record missing
+        Srv-->>DC: 404 Document not found
+    else allowed
+        Srv->>Word: createWordDocument(item)
+        activate Word
+        Note over Word: Template from WORD_TEMPLATE_DIR, falls back to backend/templates
+        Word->>Word: unzip .docx, replace placeholders in word/document.xml
+        Word-->>Srv: .docx buffer and templateName
+        deactivate Word
+        Srv->>DB: UPDATE items SET data (isDone, wordDownloads, downloadedBy)
+        Srv-->>DC: 200 .docx with Content-Disposition and X-Contech-Template
+    end
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+(function () {
+  var diagrams = [
+    { def: "def-er", out: "out-er", src: "src-er" },
+    { def: "def-flow", out: "out-flow", src: "src-flow" },
+    { def: "def-seq", out: "out-seq", src: "src-seq" }
+  ];
+
+  diagrams.forEach(function (d) {
+    document.getElementById(d.src).textContent = document.getElementById(d.def).textContent.trim();
+  });
+
+  document.querySelectorAll("button[data-copy]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var text = document.getElementById(btn.getAttribute("data-copy")).textContent;
+      var label = btn.textContent;
+      try {
+        navigator.clipboard.writeText(text).then(function () {
+          btn.textContent = "تم النسخ";
+          setTimeout(function () { btn.textContent = label; }, 1500);
+        }, function () {
+          btn.textContent = "تعذّر النسخ";
+          setTimeout(function () { btn.textContent = label; }, 1500);
+        });
+      } catch (e) {
+        btn.textContent = "تعذّر النسخ";
+      }
+    });
+  });
+
+  function showFailure(message) {
+    diagrams.forEach(function (d) {
+      document.getElementById(d.out).innerHTML = '<p class="failed">' + message + '</p>';
+    });
+  }
+
+  if (!window.mermaid) {
+    showFailure("تعذّر تحميل مكتبة الرسم. المصدر متاح أسفل كل مخطط.");
+    return;
+  }
+
+  var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "strict",
+    theme: "base",
+    fontFamily: "Karla, system-ui, sans-serif",
+    themeVariables: dark ? {
+      background: "#1b231e",
+      primaryColor: "#24382c",
+      primaryTextColor: "#e9e4d8",
+      primaryBorderColor: "#9cc3a7",
+      lineColor: "#a3ab9f",
+      secondaryColor: "#2a3520",
+      tertiaryColor: "#222b25",
+      textColor: "#e9e4d8",
+      noteBkgColor: "#3a3020",
+      noteTextColor: "#e9e4d8",
+      noteBorderColor: "#d9a650",
+      actorBkg: "#24382c",
+      actorTextColor: "#e9e4d8",
+      actorBorder: "#9cc3a7",
+      signalColor: "#e9e4d8",
+      signalTextColor: "#e9e4d8",
+      labelBoxBkgColor: "#24382c",
+      labelTextColor: "#e9e4d8",
+      loopTextColor: "#e9e4d8",
+      attributeBackgroundColorOdd: "#1f2822",
+      attributeBackgroundColorEven: "#222b25"
+    } : {
+      background: "#fffdf8",
+      primaryColor: "#eef3ec",
+      primaryTextColor: "#1d2a22",
+      primaryBorderColor: "#24382c",
+      lineColor: "#5d6a60",
+      secondaryColor: "#f6efe0",
+      tertiaryColor: "#f6f1e7",
+      textColor: "#1d2a22",
+      noteBkgColor: "#fbf0d9",
+      noteTextColor: "#1d2a22",
+      noteBorderColor: "#b5822b",
+      actorBkg: "#eef3ec",
+      actorTextColor: "#1d2a22",
+      actorBorder: "#24382c",
+      signalColor: "#1d2a22",
+      signalTextColor: "#1d2a22",
+      labelBoxBkgColor: "#24382c",
+      labelTextColor: "#f6f1e7",
+      loopTextColor: "#1d2a22",
+      attributeBackgroundColorOdd: "#fffdf8",
+      attributeBackgroundColorEven: "#f6f1e7"
+    },
+    er: { useMaxWidth: false },
+    flowchart: { useMaxWidth: false, curve: "basis" },
+    sequence: { useMaxWidth: false, mirrorActors: false, showSequenceNumbers: true }
+  });
+
+  diagrams.reduce(function (chain, d, i) {
+    return chain.then(function () {
+      var text = document.getElementById(d.def).textContent.trim();
+      return mermaid.render("diagram-" + i, text).then(function (result) {
+        document.getElementById(d.out).innerHTML = result.svg;
+      }, function (err) {
+        document.getElementById(d.out).innerHTML =
+          '<p class="failed">تعذّر رسم هذا المخطط. المصدر متاح أدناه.</p>';
+        console.error(err);
+      });
+    });
+  }, Promise.resolve());
+})();
+</script>
+</body>
+</html>

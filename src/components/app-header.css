@@ -59,6 +59,11 @@ html {
   letter-spacing: -0.01em;
 }
 
+/* The instance (office) badge sits right after the mark, closer than the nav gap. */
+.app-header__instance {
+  margin-left: -0.75rem;
+}
+
 .app-header__nav {
   flex: 1 1 auto;
   min-width: 0;

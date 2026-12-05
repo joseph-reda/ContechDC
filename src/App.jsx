@@ -8,6 +8,7 @@ import { FeedbackProvider } from "./components/Feedback.jsx";
 import AppLoading from "./components/AppLoading.jsx";
 import { RouteTransitionProvider } from "./components/RouteTransition.jsx";
 import { logout as endSession } from "./utils/session";
+import { getStored, readStoredUser, removeStored, setStored, storeUser } from "./utils/storage.js";
 
 // Pages
 const LoginPage = lazy(() => import("./pages/LoginPage.jsx"));
@@ -46,10 +47,10 @@ export default function App() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        if (!localStorage.getItem("system_start_time")) {
-            localStorage.setItem("system_start_time", Date.now().toString());
+        if (!getStored("system_start_time")) {
+            setStored("system_start_time", Date.now().toString());
         }
-        const saved = JSON.parse(localStorage.getItem("user") || "null");
+        const saved = readStoredUser();
         if (!saved) {
             setUser(null);
             setLoading(false);
@@ -60,11 +61,11 @@ export default function App() {
             .then(async (response) => {
                 if (!response.ok) throw new Error("Session expired");
                 const data = await response.json();
-                localStorage.setItem("user", JSON.stringify(data.user));
+                storeUser(data.user);
                 setUser(data.user);
             })
             .catch(() => {
-                localStorage.removeItem("user");
+                removeStored("user");
                 setUser(null);
             })
             .finally(() => setLoading(false));
@@ -82,7 +83,7 @@ export default function App() {
 
     // Handle login
     const handleLogin = (userData) => {
-        localStorage.setItem("user", JSON.stringify(userData));
+        storeUser(userData);
         setUser(userData);
     };
 

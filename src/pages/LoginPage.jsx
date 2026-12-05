@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_URL } from "../config";
 import BrandMark from "../components/BrandMark";
+import { storeUser } from "../utils/storage";
 
 export default function LoginPage({ setUser }) {
   const navigate = useNavigate();
@@ -55,7 +56,7 @@ export default function LoginPage({ setUser }) {
 
       if (!data.user) throw new Error("The local server did not return your account details.");
 
-      localStorage.setItem("user", JSON.stringify(data.user));
+      storeUser(data.user);
       setUser(data.user);
       goToDashboard(data.user);
     } catch (requestError) {

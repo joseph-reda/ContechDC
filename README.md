@@ -75,6 +75,12 @@ Set-Location 'D:\DC\ContecDC\source'
 `logs\site.log`. للتحقق: `http://127.0.0.1:5173/api/health` على الخادم.
 قبل تحديث الواجهة، نفّذ `npm run build` أو انشر مجلد `dist` المبني.
 
+### أكثر من نسخة (أكثر من مكتب)
+
+يعمل الكود نفسه كنسخ منفصلة، لكل مكتب ملف بيئة وقاعدة بيانات وقوالب خاصة به.
+الخطوات الكاملة، والمتغيرات، وطريقة إضافة ميزة اختيارية موجودة في الدليل:
+[docs/multi-instance-deployment.md](docs/multi-instance-deployment.md)
+
 ## الاختبارات
 
 ```powershell

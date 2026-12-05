@@ -24,8 +24,20 @@ export const DC_HOME = "/dc/all";
 export const ENGINEER_HOME = "/engineer";
 export const ADMIN_HOME = "/admin";
 
-export function dcNavItems(currentKey = "") {
-  return DC_NAV.map((item) => ({ ...item, current: item.key === currentKey }));
+// Navigation entries that belong to one document type the office can turn off.
+const TYPE_OF_NAV_KEY = { ir: "IR", cpr: "CPR", tr: "TR" };
+
+/**
+ * The DC navigation. `documentTypes` ({ IR, CPR, TR } → true/false, from the
+ * office settings) hides the page of a type that is turned off, and Revision
+ * when both IR and CPR are off (revisions exist only for those two).
+ */
+export function dcNavItems(currentKey = "", documentTypes = null) {
+  const on = (type) => !documentTypes || documentTypes[type] !== false;
+  return DC_NAV
+    .filter((item) => !TYPE_OF_NAV_KEY[item.key] || on(TYPE_OF_NAV_KEY[item.key]))
+    .filter((item) => item.key !== "revision" || on("IR") || on("CPR"))
+    .map((item) => ({ ...item, current: item.key === currentKey }));
 }
 
 export function engineerNavItems(currentKey = "") {

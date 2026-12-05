@@ -181,10 +181,80 @@ function runHandlers(handlers, req, res, done) {
 export const createApp = createRouter;
 export const Router = createRouter;
 
+// Binary uploads (a Word template, the office logo) are sent as the raw request
+// body with one of these content types. The global JSON middleware never reads
+// such a body: only a route that takes an upload reads it, after its permission
+// check, through rawBodyMiddleware() with that route's own size limit. So an
+// anonymous client cannot make the server hold a large body in memory.
+const RAW_CONTENT_TYPES = new Set([
+  "application/octet-stream",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+]);
+
+// After refusing a body that is too large, the server still reads (and drops)
+// up to this much of it, so the browser can read the 413 answer; past it the
+// connection is closed.
+const RAW_DRAIN_BYTES = 16 * 1024 * 1024;
+
+function requestContentType(req) {
+  return String(req.headers["content-type"] || "").split(";", 1)[0].trim().toLowerCase();
+}
+
+function sizeLabel(bytes) {
+  const megabytes = bytes / (1024 * 1024);
+  return Number.isInteger(megabytes) ? `${megabytes} MB` : `${Math.round(bytes / 1024)} KB`;
+}
+
+/**
+ * Reads a raw upload body into `req.rawBody`, at most `limit` bytes. Mount it on
+ * an upload route after the permission check. A larger body is answered with
+ * 413 as soon as it is known to be too large (from Content-Length, or while
+ * reading); nothing past the limit is kept in memory. A request with another
+ * content type passes through with no `req.rawBody`.
+ */
+export function rawBodyMiddleware({ limit, error, code = "UPLOAD_TOO_LARGE" }) {
+  if (!Number.isFinite(limit) || limit <= 0) throw new Error("rawBodyMiddleware needs a positive limit");
+  const message = error || `The file is larger than ${sizeLabel(limit)}`;
+  return (req, res, next) => {
+    if (!RAW_CONTENT_TYPES.has(requestContentType(req))) return next();
+    let size = 0;
+    let finished = false;
+    const chunks = [];
+    const refuse = () => {
+      finished = true;
+      req.off("data", onData);
+      req.off("end", onEnd);
+      let drained = 0;
+      req.on("data", (chunk) => {
+        drained += chunk.length;
+        if (drained > RAW_DRAIN_BYTES) req.destroy();
+      });
+      req.resume();
+      res.status(413).json({ error: message, code });
+    };
+    const onData = (chunk) => {
+      size += chunk.length;
+      if (size > limit) refuse();
+      else chunks.push(chunk);
+    };
+    const onEnd = () => {
+      finished = true;
+      req.rawBody = Buffer.concat(chunks, size);
+      next();
+    };
+    const declared = Number(req.headers["content-length"]);
+    if (Number.isFinite(declared) && declared > limit) return refuse();
+    req.on("data", onData);
+    req.on("end", onEnd);
+    req.on("error", (caught) => { if (!finished) { finished = true; next(caught); } });
+  };
+}
+
 export function jsonMiddleware({ limit = 2 * 1024 * 1024 } = {}) {
   const maxBytes = typeof limit === "number" ? limit : 2 * 1024 * 1024;
   return (req, res, next) => {
     if (!["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) { req.body = {}; return next(); }
+    if (RAW_CONTENT_TYPES.has(requestContentType(req))) { req.body = {}; return next(); }
     let size = 0;
     const chunks = [];
     req.on("data", (chunk) => {
@@ -222,9 +292,11 @@ export function corsMiddleware(origins) {
       res.setHeader("Access-Control-Allow-Origin", origin);
       res.setHeader("Access-Control-Allow-Credentials", "true");
       res.setHeader("Vary", "Origin");
+      // Lets a frontend on another origin read which Word template a download used.
+      res.setHeader("Access-Control-Expose-Headers", "X-Contech-Template, Content-Disposition");
     }
     if (req.method === "OPTIONS") {
-      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-File-Name");
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
       res.statusCode = 204;
       res.end();

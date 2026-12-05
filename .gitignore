@@ -3,6 +3,11 @@ dist/
 
 .env
 *.env
+# One environment file per instance (.env.sodic ...); only the example is tracked.
+.env.*
+!.env.example
+# Per-instance data (database, templates, Excel files) kept inside the checkout.
+/instances/
 *.key
 *.pem
 
@@ -38,3 +43,7 @@ Files/profile.txt
 Files/pythonstartup.py
 Files/vimrc.txt
 Files/gitconfig.txt
+
+# Word templates uploaded from the Admin page (stored under WORD_TEMPLATE_DIR,
+# or Files/ when it is not set). Office data: never commit.
+managed-templates/

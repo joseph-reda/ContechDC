@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Combobox } from "./combobox";
 import { API_URL } from "../config";
+import { withBase } from "../utils/basePath";
 import { copyAllRows, copyRow } from "../excelClipboardService";
 import { documentFileBase } from "../utils/documentNumber";
+import { decodeTemplateHeader } from "../utils/templateHeader";
 import { DEFAULT_SORT_ORDER, SORT_NEWEST, SORT_OLDEST } from "../utils/serialOrdering";
 import { isCompletedDocument, revisionLabel, revisionNumberName } from "../utils/documentDisplay";
 import DocumentReferences from "../components/dc/DocumentReferences";
@@ -304,7 +306,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
     toastTimer.current = window.setTimeout(() => setToast((current) => ({ ...current, show: false })), 4200);
   };
 
-  // One document: cover, the same cover again, then the checklist (server side).
+  // One document: cover, the same cover again, then the checklist when the instance has it (server side).
   const downloadWord = async (item) => {
     const id = item.uniqueId || item.id;
     setSavingId(id);
@@ -329,7 +331,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      notify(`Word downloaded with ${response.headers.get("x-contech-template") || "the company template"}.`);
+      notify(`Word downloaded with ${decodeTemplateHeader(response.headers.get("x-contech-template")) || "the company template"}.`);
       await load();
     } catch (wordError) {
       notify(wordError.message, "error");
@@ -792,7 +794,7 @@ export default function RecordsWorkspace({ mode = "mine" }) {
               This screen reads live records, so it needs a signed-in session with the right role
               {mode === "mine" ? " (engineer or department head)." : " (document control or administrator)."}
             </p>
-            <a href="/login">Sign in</a>
+            <a href={withBase("/login")}>Sign in</a>
           </div>
         ) : error ? (
           <div className="rc__notice rc__notice--error" role="alert">
