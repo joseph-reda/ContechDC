@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Login Screens</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-frontend">
+  <p class="eyebrow">Frontend</p>
+  <h1>Login Screens</h1>
+  <p class="summary">The live direction-C sign-in screen at /login with its shared useLogin hook and public-demo accounts, and the older LoginPage that App still renders as a fallback at / and *.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 4 files</span></div>
+</header>
+<main>
+<h2 id="at-a-glance">At a glance</h2>
+<table><thead><tr><th>Route(s)</th><th>Who uses it</th><th>Main file</th><th>Lines</th><th>API endpoints called</th></tr></thead><tbody><tr><td><code>/login</code> (live), <code>/design/c</code> (design preview)</td><td>everyone who signs in</td><td><code>src/pages/login-variants/LoginVariantC.jsx</code></td><td>170</td><td><code>POST /api/login</code> (through <code>useLogin</code>)</td></tr><tr><td>(hook)</td><td><code>LoginVariantC</code>, and the design variants A, B, D</td><td><code>src/pages/login-variants/use-login.js</code></td><td>94</td><td><code>POST /api/login</code></td></tr><tr><td>(data)</td><td><code>LoginVariantC</code> in demo builds</td><td><code>src/pages/login-variants/demo-accounts.js</code></td><td>10</td><td>none</td></tr><tr><td><code>/</code> and <code>*</code> (fallback only)</td><td>a browser with a stored user that <code>App</code> does not recognise</td><td><code>src/pages/LoginPage.jsx</code></td><td>137</td><td><code>POST /api/login</code></td></tr></tbody></table>
+<p><strong>Which route shows which screen:</strong></p>
+<ul><li><strong><code>/login</code> shows <code>LoginVariantC</code></strong> (<code>src/App.jsx:99-102</code>). This is the sign-in screen every user sees: every protected route redirects a signed-out visitor here, and <code>logout()</code> sends people here. It is also shown at <code>/design/c</code> as one of the design directions.</li><li><strong><code>/</code> and <code>*</code> can show <code>LoginPage</code></strong> (<code>src/App.jsx:284-322</code>), but only inside <code>ProtectedRoute</code>, which first redirects a signed-out visitor to <code>/login</code>. So <code>LoginPage</code> is a rarely reached fallback (see &quot;When is LoginPage rendered?&quot;).</li></ul>
+<p>The live screen sits in <code>src/pages/login-variants/</code> because it began as one of four
+design directions (A to D). Variants A, B and D remain design-only previews under
+<code>/design/*</code> and are not covered here; they share the same <code>useLogin</code> hook.</p>
+<h2 id="what-the-user-sees-and-does">What the user sees and does</h2>
+<h3 id="the-live-sign-in-loginvariantc-direction-c-field-manual">The live sign-in (<code>LoginVariantC</code>, direction C &quot;Field manual&quot;)</h3>
+<p>A sand-and-forest page in the direction-C look (Newsreader headings, Karla text):</p>
+<ul><li><strong>Header:</strong> the office logo (<code>BrandLogo</code>) and &quot;Contech&quot; linking to <code>/</code>, plus a tag with the office name (<code>InstanceBadge</code>) and &quot;Document control&quot;.</li><li><strong>Intro column:</strong> the headline &quot;The site register, kept in order.&quot;, a sentence on what the register holds, and three lines saying what engineers, document controllers and administrators do.</li><li><strong>Sign-in panel:</strong> Username and Password fields, a show/hide password toggle (<code>aria-pressed</code>), and the <strong>Sign in</strong> button (&quot;Signing in…&quot; while busy; the form has <code>aria-busy</code>).</li><li><strong>Footer note:</strong> &quot;No account yet? An administrator creates one from Admin Mode.&quot;</li><li><strong>Demo builds only</strong> (<code>VITE_DEMO</code> set): instead of the note, a &quot;Public demo&quot; box lists three accounts (Administrator, Document controller, Engineer) as one-click sign-in buttons and shows their shared password. Opening <code>/login?as=dc</code> (or <code>admin</code>, <code>engineer</code>) signs in straight away.</li></ul>
+<p>States:</p>
+<table><thead><tr><th>State</th><th>What is shown</th></tr></thead><tbody><tr><td>idle</td><td>empty form, username focused</td></tr><tr><td>validation error</td><td>&quot;Enter your username and password to continue.&quot;</td></tr><tr><td>loading</td><td>disabled Sign in and demo buttons, &quot;Signing in…&quot;</td></tr><tr><td>wrong credentials (401)</td><td>&quot;That username and password do not match an account.&quot;</td></tr><tr><td>other server error</td><td>the server's <code>error</code> text, or &quot;Sign-in failed. Check the local server and try again.&quot;</td></tr><tr><td>unreadable reply</td><td>&quot;The local server returned an unreadable response. Try again.&quot;</td></tr><tr><td>success</td><td>full page load of the role's home</td></tr></tbody></table>
+<p>Typing in either field clears a shown error.</p>
+<h3 id="the-fallback-loginpage">The fallback (<code>LoginPage</code>)</h3>
+<p>An older two-column page in the earlier navy/cyan style (<code>login-*</code> classes in
+<code>src/main.css</code> from line 264): a dark intro column with the Contech mark, the headline
+&quot;Clear control for every site document.&quot; and three numbered capability lines, and a
+sign-in card with Username, Password, <strong>Sign in</strong>, an error box and an account note. It
+has no password toggle and no demo box.</p>
+<h2 id="diagrams">Diagrams</h2>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  visit[&quot;Visitor opens a URL&quot;] --&gt; stored{&quot;stored user?&quot;}
+  stored -- no --&gt; toLogin[&quot;ProtectedRoute redirects to /login&quot;]
+  toLogin --&gt; variantC[&quot;LoginVariantC with useLogin&quot;]
+  stored -- yes --&gt; path{&quot;path is / or unknown?&quot;}
+  path -- no --&gt; page[&quot;the requested page&quot;]
+  path -- yes --&gt; appUser{&quot;App user state set&lt;br/&gt;with a known role?&quot;}
+  appUser -- yes --&gt; home[&quot;role home page&quot;]
+  appUser -- no --&gt; loginPage[&quot;LoginPage fallback&quot;]</pre><figcaption>Which sign-in component a visitor meets</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  route[&quot;Route /login&quot;] --&gt; c[&quot;LoginVariantC&quot;]
+  c --&gt; hook[&quot;useLogin hook&quot;]
+  c --&gt; logo[&quot;BrandLogo&quot;]
+  c --&gt; badge[&quot;InstanceBadge&quot;]
+  c --&gt; form[&quot;form lgc__form&quot;]
+  form --&gt; fields[&quot;Username, Password, reveal toggle&quot;]
+  form --&gt; submit[&quot;Sign in button&quot;]
+  form --&gt; demo[&quot;Public demo box (IS_DEMO only)&quot;]
+  demo --&gt; accounts[&quot;DEMO_ACCOUNTS&quot;]
+  logo --&gt; mark[&quot;BrandMark fallback&quot;]</pre><figcaption>Component tree of the live sign-in</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+  participant U as User
+  participant C as LoginVariantC
+  participant H as useLogin
+  participant S as Server
+  participant B as Browser
+  U-&gt;&gt;C: submit form or click a demo account
+  C-&gt;&gt;H: submit(event) or signInAs(username, password)
+  H-&gt;&gt;H: trim username, check both fields
+  H-&gt;&gt;S: POST /api/login with username and password
+  S--&gt;&gt;H: 200 user and HttpOnly session cookie, or 401
+  alt success
+    H-&gt;&gt;H: storeUser(user), setStored last_activity
+    H-&gt;&gt;B: window.location.assign(withBase(role home))
+    B-&gt;&gt;B: full reload, App checks GET /api/session
+  else failure
+    H-&gt;&gt;H: setError(message)
+  end</pre><figcaption>Signing in on /login</figcaption></figure>
+<h2 id="how-it-works">How it works</h2>
+<h3 id="live-sign-in-loginvariantc-uselogin">Live sign-in (<code>LoginVariantC</code> + <code>useLogin</code>)</h3>
+<ol><li><strong>State lives in the hook.</strong> <code>useLogin()</code> holds <code>form</code> (<code>username</code>, <code>password</code>), <code>error</code>, <code>loading</code> and <code>revealed</code> (password visible), and returns them with the actions <code>update</code>, <code>submit</code>, <code>signInAs</code> and <code>toggleReveal</code>. The component only renders.</li><li><strong>Typing</strong> uses <code>update(&quot;username&quot;)</code> / <code>update(&quot;password&quot;)</code>, curried change handlers that set one field and clear any error.</li><li><strong>Submit</strong> prevents the browser submit, trims the username and refuses empty values (the form has <code>noValidate</code>, so the browser's own bubbles do not appear).</li><li><strong>Request.</strong> <code>POST /api/login</code> with JSON and <code>credentials: &quot;include&quot;</code>, so the browser keeps the session cookie the server sets. The body is read as text and then parsed, so an empty or HTML reply (for example a proxy error page while the API is down) becomes a readable message instead of a JSON exception.</li><li><strong>Success.</strong> The returned user is stored (<code>storeUser</code>), <code>last_activity</code> is set to now, and the browser does a <strong>full page load</strong> of the role's home: admin <code>/admin</code>, dc <code>/dc</code> (which redirects to <code>/dc/all</code>), engineer and head <code>/engineer</code>; an unknown role goes to <code>/engineer</code>. <code>withBase</code> keeps the address inside a sub-path build. The full load makes <code>App</code> run its start-up session check again, so <code>App</code>'s state and localStorage agree.</li><li><strong>Demo auto sign-in.</strong> In a demo build an effect reads <code>?as=</code> from the address once (guarded by the <code>autoSignIn</code> ref) and calls <code>signInAs</code> for the matching account.</li></ol>
+<p>The server side (<code>backend/server.js:782-790</code>) looks the user up by cleaned username,
+verifies the password hash, creates a session row and an HttpOnly cookie, and answers
+<code>{ user: publicUser(row) }</code>, or 401 <code>{ error: &quot;Invalid username or password&quot; }</code>.</p>
+<h3 id="fallback-sign-in-loginpage">Fallback sign-in (<code>LoginPage</code>)</h3>
+<p><code>LoginPage</code> keeps the same validation and request code in the component itself, but on
+success it calls the <code>setUser</code> prop (<code>App</code>'s <code>handleLogin</code>) and moves on with a
+client-side <code>navigate</code> instead of a full page load.</p>
+<h3 id="when-is-loginpage-rendered">When is <code>LoginPage</code> rendered?</h3>
+<p><code>App</code> renders <code>LoginPage</code> in only two places, the <code>/</code> and <code>*</code> routes. Both are wrapped in
+<code>ProtectedRoute</code> with no role list, so a stored user must already exist, otherwise the
+guard redirects to <code>/login</code>. Inside, <code>LoginPage</code> is shown when:</p>
+<ol><li><code>App</code>'s own <code>user</code> state is empty although localStorage holds a user. This appears to happen only when a user was stored after <code>App</code> mounted without a full reload, for example a sign-in in another tab followed by an in-app link to <code>/</code>.</li><li>The stored user has a role other than <code>admin</code>, <code>dc</code>, <code>engineer</code> or <code>head</code>.</li></ol>
+<h2 id="api-calls">API calls</h2>
+<table><thead><tr><th>Method + path</th><th>Called from</th><th>Purpose</th><th>Request body</th><th>Response used for</th></tr></thead><tbody><tr><td><code>POST /api/login</code></td><td><code>submit</code> in <code>useLogin</code> (live)</td><td>sign in and receive the session cookie</td><td><code>{ username, password }</code></td><td><code>data.user</code> stored; role picks the home page; <code>data.error</code> shown on non-401 failures</td></tr><tr><td><code>POST /api/login</code></td><td><code>handleSubmit</code> in <code>LoginPage</code> (fallback)</td><td>same</td><td><code>{ username, password }</code></td><td><code>data.user</code> stored and passed to <code>App</code>; <code>data.error</code> shown on failure</td></tr></tbody></table>
+<h2 id="files">Files</h2>
+<table><thead><tr><th>File</th><th>Lines</th><th>Role</th></tr></thead><tbody><tr><td><code>src/pages/login-variants/LoginVariantC.jsx</code></td><td>170</td><td>Live sign-in screen at <code>/login</code> (direction C), with demo accounts in demo builds.</td></tr><tr><td><code>src/pages/login-variants/use-login.js</code></td><td>94</td><td>Shared sign-in state and <code>POST /api/login</code> call for every login direction.</td></tr><tr><td><code>src/pages/login-variants/demo-accounts.js</code></td><td>10</td><td>The three public-demo accounts and their shared password.</td></tr><tr><td><code>src/pages/LoginPage.jsx</code></td><td>137</td><td>Older fallback sign-in page used by the <code>/</code> and <code>*</code> routes.</td></tr></tbody></table>
+<p>Styles: <code>src/pages/login-variants/variant-c.css</code> (<code>lgc__*</code> classes) for the live screen,
+<code>src/main.css</code> (<code>login-*</code>) for the fallback.</p>
+<h2 id="functions-reference" class="page-break">Functions reference</h2>
+<h4 id="srcpageslogin-variantsloginvariantcjsx">src/pages/login-variants/LoginVariantC.jsx</h4>
+<h3 id="loginvariantc" class="fn"><code>LoginVariantC()</code></h3>
+<p><code>src/pages/login-variants/LoginVariantC.jsx:14</code> · React component · default export · uses <code>useLogin</code>, calls <code>POST /api/login</code> through it</p>
+<p>No props. Renders the direction-C sign-in page described above and wires every control
+to the <code>useLogin</code> hook. When <code>IS_DEMO</code> is true it replaces the account note with the
+demo box and, on mount, signs in automatically for <code>?as=admin|dc|engineer</code>.</p>
+<div class="codeblock"><div class="caption">src/pages/login-variants/LoginVariantC.jsx:19-26</div><pre><code>useEffect(() =&gt; {
+  <span class="tok-k">if</span> (!IS_DEMO || autoSignIn.current) <span class="tok-k">return</span>;
+  <span class="tok-k">const</span> key = <span class="tok-k">new</span> URLSearchParams(window.location.search).get(<span class="tok-s">&quot;as&quot;</span>);
+  <span class="tok-k">const</span> account = DEMO_ACCOUNTS.find((entry) =&gt; entry.key === key);
+  <span class="tok-k">if</span> (!account) <span class="tok-k">return</span>;
+  autoSignIn.current = <span class="tok-k">true</span>;
+  signInAs(account.username, DEMO_PASSWORD);
+}, [signInAs]);</code></pre></div>
+<p><code>signInAs</code> is a new function on every render, so this effect runs after every render;
+the <code>autoSignIn</code> ref is what makes the automatic sign-in happen only once (it also
+protects against StrictMode's double mount in development).</p>
+<p><strong>Returns:</strong> the page markup.
+<strong>Side effects:</strong> through the hook: network call, localStorage writes, full page load.
+<strong>Called by:</strong> <code>App</code> routes <code>/login</code> and <code>/design/c</code>. <strong>Calls:</strong> <code>useLogin</code>,
+<code>BrandLogo</code>, <code>InstanceBadge</code>, <code>withBase</code>.</p>
+<p>The demo buttons use unnamed inline handlers (<code>onClick={() =&gt; signInAs(...)}</code>,
+line 144).</p>
+<h4 id="srcpageslogin-variantsuse-loginjs">src/pages/login-variants/use-login.js</h4>
+<p><code>HOME_BY_ROLE</code> (line 6) maps <code>admin</code> to <code>/admin</code>, <code>dc</code> to <code>/dc</code>, <code>engineer</code> and <code>head</code>
+to <code>/engineer</code>.</p>
+<h3 id="uselogin" class="fn"><code>useLogin()</code></h3>
+<p><code>src/pages/login-variants/use-login.js:19</code> · hook · exported · calls <code>POST /api/login</code></p>
+<p>Shared sign-in behaviour for every login direction, so each variant is a real, working
+screen rather than a mock. Returns
+<code>{ form, error, loading, revealed, update, submit, signInAs, toggleReveal }</code>.</p>
+<div class="codeblock"><div class="caption">src/pages/login-variants/use-login.js:60-72</div><pre><code><span class="tok-k">if</span> (!response.ok) {
+  <span class="tok-k">throw</span> <span class="tok-k">new</span> Error(
+    response.status === <span class="tok-n">401</span>
+      ? <span class="tok-s">&quot;That username and password do not match an account.&quot;</span>
+      : data.error || <span class="tok-s">&quot;Sign-in failed. Check the local server and try again.&quot;</span>
+  );
+}
+
+<span class="tok-k">if</span> (!data.user) <span class="tok-k">throw</span> <span class="tok-k">new</span> Error(<span class="tok-s">&quot;The server did not return your account. Try again.&quot;</span>);
+
+storeUser(data.user);
+setStored(<span class="tok-s">&quot;last_activity&quot;</span>, Date.now().toString());
+window.location.assign(withBase(HOME_BY_ROLE[data.user.role] || <span class="tok-s">&quot;/engineer&quot;</span>));</code></pre></div>
+<p>A full navigation is used on success so the session cookie and the stored user are
+picked up by a fresh <code>App</code>, which re-checks the session with <code>GET /api/session</code>.</p>
+<p><strong>Side effects:</strong> network call, writes the namespaced <code>user</code> and <code>last_activity</code> keys,
+full page load. <strong>Called by:</strong> <code>LoginVariantC</code> (and the design variants A, B, D).
+<strong>Calls:</strong> <code>storeUser</code>, <code>setStored</code>, <code>withBase</code>.</p>
+<p><strong>Inner functions of <code>useLogin</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>update</code></td><td>25</td><td>Curried change handler: <code>update(field)</code> returns an <code>onChange</code> that sets that field and clears a shown error.</td></tr><tr><td><code>submit</code></td><td>31</td><td><code>submit(event, credentials)</code>: prevents the default submit if there is an event, uses <code>credentials</code> when given (demo buttons) or the form values, validates, posts <code>/api/login</code>, stores the user and loads the role home, or sets the error. Clears <code>loading</code> in <code>finally</code>.</td></tr><tr><td><code>signInAs</code></td><td>88</td><td>Fills the form with a demo account and calls <code>submit(null, { username, password })</code>. Returned inline from the hook.</td></tr><tr><td><code>toggleReveal</code></td><td>92</td><td>Flips <code>revealed</code>, which switches the password input between <code>password</code> and <code>text</code>. Returned inline from the hook.</td></tr></tbody></table>
+<h4 id="srcpageslogin-variantsdemo-accountsjs">src/pages/login-variants/demo-accounts.js</h4>
+<p>No functions. <code>DEMO_PASSWORD</code> (line 4) is the shared password of the three accounts that
+exist only in the public demo database, and <code>DEMO_ACCOUNTS</code> (line 6) lists them as
+<code>{ key, role, username }</code>: <code>admin</code> / <code>admin.demo</code>, <code>dc</code> / <code>dc.demo</code>, <code>engineer</code> /
+<code>engineer.demo</code>. The <code>key</code> is the value of <code>?as=</code> for automatic sign-in. The real
+deployment has no such accounts.</p>
+<h4 id="srcpagesloginpagejsx">src/pages/LoginPage.jsx</h4>
+<h3 id="loginpage-setuser" class="fn"><code>LoginPage({ setUser })</code></h3>
+<p><code>src/pages/LoginPage.jsx:7</code> · React component · default export · calls <code>POST /api/login</code></p>
+<table><thead><tr><th>Prop</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>setUser</code></td><td>function</td><td>receives the signed-in user; <code>App</code> passes <code>handleLogin</code>, which stores it and updates <code>App</code>'s state</td></tr></tbody></table>
+<p>Renders the fallback sign-in page and handles the submit with the same text-then-JSON
+parsing as <code>useLogin</code>:</p>
+<div class="codeblock"><div class="caption">src/pages/LoginPage.jsx:44-57</div><pre><code><span class="tok-k">const</span> raw = <span class="tok-k">await</span> response.text();
+<span class="tok-k">let</span> data = {};
+
+<span class="tok-k">try</span> {
+  data = raw ? JSON.parse(raw) : {};
+} <span class="tok-k">catch</span> {
+  <span class="tok-k">throw</span> <span class="tok-k">new</span> Error(<span class="tok-s">&quot;The local server returned an invalid response. Please try again.&quot;</span>);
+}
+
+<span class="tok-k">if</span> (!response.ok) {
+  <span class="tok-k">throw</span> <span class="tok-k">new</span> Error(data.error || (raw ? <span class="tok-s">&quot;Unable to sign in.&quot;</span> : <span class="tok-s">&quot;The local API did not return a response. Please check that the server is running and try again.&quot;</span>));
+}
+
+<span class="tok-k">if</span> (!data.user) <span class="tok-k">throw</span> <span class="tok-k">new</span> Error(<span class="tok-s">&quot;The local server did not return your account details.&quot;</span>);</code></pre></div>
+<p>Reading the body as text first separates three failure kinds: the server's own error
+message, a non-JSON body, and an empty body (API not running behind the proxy).</p>
+<p><strong>Returns:</strong> the page markup.
+<strong>Side effects:</strong> network call, writes the namespaced <code>user</code> key, SPA navigation.
+<strong>Called by:</strong> <code>App</code> (<code>/</code> and <code>*</code> routes). <strong>Calls:</strong> <code>storeUser</code>, <code>setUser</code>,
+<code>useNavigate</code>, <code>BrandMark</code>.</p>
+<p><strong>Inner functions of <code>LoginPage</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>updateField</code></td><td>13</td><td>Sets one form field and clears a visible error.</td></tr><tr><td><code>goToDashboard</code></td><td>18</td><td>Navigates by role: admin <code>/admin</code>, dc <code>/dc/all</code>, head <code>/head</code>, anyone else <code>/engineer</code>.</td></tr><tr><td><code>handleSubmit</code></td><td>25</td><td>Validates, posts <code>/api/login</code>, interprets the reply, stores the user and redirects, or shows the error.</td></tr></tbody></table>
+<h2 id="notes-and-gotchas">Notes and gotchas</h2>
+<ul><li><strong>Two implementations of one task.</strong> The differences matter when debugging a sign-in report:</li></ul>
+<table><thead><tr><th>Aspect</th><th><code>useLogin</code> (live, <code>/login</code>)</th><th><code>LoginPage</code> (fallback)</th></tr></thead><tbody><tr><td>After success</td><td>full page load <code>window.location.assign(withBase(...))</code></td><td>SPA <code>navigate</code></td></tr><tr><td><code>last_activity</code></td><td>written at sign-in</td><td>not written (<code>ProtectedRoute</code> writes it on the next render)</td></tr><tr><td>401 message</td><td>fixed &quot;That username and password do not match an account.&quot;</td><td>server text &quot;Invalid username or password&quot;</td></tr><tr><td>DC home</td><td><code>/dc</code> (redirects to <code>/dc/all</code>)</td><td><code>/dc/all</code></td></tr><tr><td>Head's home</td><td><code>/engineer</code></td><td><code>/head</code>, which is not a route; <code>*</code> then renders <code>EngineerPage</code></td></tr><tr><td>Password toggle, demo accounts</td><td>yes</td><td>no</td></tr></tbody></table>
+<ul><li><strong>Credentials</strong> never touch localStorage; only the user object returned by the server is stored. The session itself is the HttpOnly cookie set by the server (<code>backend/server.js:645</code>).</li><li><strong>Demo builds.</strong> <code>IS_DEMO</code> comes from <code>VITE_DEMO</code> at build time (<code>src/utils/basePath.js:20</code>). The demo password is in the source and therefore in the JavaScript bundle; that is intended for the public demo, whose accounts exist only in its synthetic database.</li><li><strong>Brand link</strong> on the live page points to <code>withBase(&quot;/&quot;)</code>; for a signed-out visitor that route redirects straight back to <code>/login</code>.</li><li><strong>Accessibility:</strong> errors use <code>role=&quot;alert&quot;</code>; the reveal button has an <code>aria-label</code> that changes with its state and <code>aria-pressed</code>; decorative SVGs are <code>aria-hidden</code>.</li></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          const node = holder.firstElementChild || holder;
+          pre.replaceWith(node);
+          // A wide left-to-right flowchart shrinks until its text is unreadable.
+          // Try it top-to-bottom and keep whichever version prints larger.
+          const scaleOf = (el) => { const vb = el.viewBox && el.viewBox.baseVal; const w = el.getBoundingClientRect().width; return vb && vb.width && w ? w / vb.width : 1; };
+          const lr = /^(s*(?:%%[^
+]*
+s*)*)(flowchart|graph)s+(LR|RL)/;
+          if (lr.test(src) && scaleOf(node) < 0.55) {
+            try {
+              const alt = await mermaid.render('mmdtd' + i, src.replace(lr, '$1$2 TD'));
+              const h2 = document.createElement('div');
+              h2.innerHTML = alt.svg;
+              const node2 = h2.firstElementChild || h2;
+              node.replaceWith(node2);
+              if (scaleOf(node2) <= scaleOf(node)) node2.replaceWith(node);
+            } catch { /* keep the LR version */ }
+          }
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "11-frontend-login:1796490116032", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>

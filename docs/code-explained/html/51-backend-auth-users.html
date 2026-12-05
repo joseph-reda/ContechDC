@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Authentication, Sessions and Users</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-backend">
+  <p class="eyebrow">Backend</p>
+  <h1>Authentication, Sessions and Users</h1>
+  <p class="summary">How users log in, how the session cookie is created and checked on every request, what each role may do, and how administrators manage accounts.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 1 file</span></div>
+</header>
+<main>
+<h2 id="at-a-glance">At a glance</h2>
+<table><thead><tr><th>Responsibility</th><th>Main file(s)</th><th>Lines</th><th>Depends on</th><th>Used by</th></tr></thead><tbody><tr><td>Username cleaning</td><td><code>backend/server.js</code></td><td>571–574</td><td>none</td><td>login, user routes</td></tr><tr><td>Sessions, identity, role guards</td><td><code>backend/server.js</code></td><td>630–683</td><td><code>node:crypto</code>, <code>db</code> (<code>sessions</code>, <code>users</code>)</td><td>every protected route</td></tr><tr><td>Account validation and insertion</td><td><code>backend/server.js</code></td><td>685–738</td><td><code>hashPassword</code> from <code>db.js</code></td><td><code>POST /users</code></td></tr><tr><td>Login, logout, session and user routes</td><td><code>backend/server.js</code></td><td>782–857</td><td><code>verifyPassword</code>, <code>publicUser</code> from <code>db.js</code></td><td><code>LoginPage.jsx</code>, <code>src/utils/session.js</code>, Admin users tab</td></tr></tbody></table>
+<p>Password hashing (<code>hashPassword</code>, <code>verifyPassword</code>), the shape returned to the browser (<code>publicUser</code>) and the first admin account (<code>ensureInitialAdmin</code>) live in <code>backend/db.js</code>. They are explained in <em>52 Database</em>. The HTTP layer (cookies, <code>req.get</code>) is in <em>50 Server Foundation</em>.</p>
+<h2 id="responsibilities">Responsibilities</h2>
+<p>This part of <code>server.js</code> owns:</p>
+<ul><li><strong>Identity.</strong> It checks a username and password, issues a random session token, and stores only its SHA-256 hash in the <code>sessions</code> table.</li><li><strong>Authentication on every request.</strong> <code>requireAuth</code> finds the user behind the cookie, or behind an <code>Authorization: Bearer</code> header, and puts the current database row on <code>req.user</code>.</li><li><strong>Coarse authorisation.</strong> The <code>requireAdmin</code> and <code>requireDocumentControl</code> guards. Finer rules (engineer request types, department scoping) are checked inside the document and report routes (PDFs 54 and 56).</li><li><strong>User administration.</strong> List, create or update (one upsert route), and delete accounts.</li></ul>
+<p>It does not own password storage details (<code>db.js</code>) or the frontend's local copy of the user (<code>src/utils/session.js</code>).</p>
+<h2 id="diagrams">Diagrams</h2>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+participant L as LoginPage.jsx
+participant A as POST /api/login
+participant D as SQLite
+participant P as protected route
+L-&gt;&gt;A: username and password as JSON
+A-&gt;&gt;A: cleanUsername (trim, lower-case)
+A-&gt;&gt;D: SELECT user by username
+A-&gt;&gt;A: verifyPassword (scrypt, timing-safe)
+alt unknown user or wrong password
+A--&gt;&gt;L: 401 Invalid username or password
+else valid
+A-&gt;&gt;D: delete expired sessions, insert token hash
+A--&gt;&gt;L: Set-Cookie session token (HttpOnly, SameSite Lax, 7 days) and user JSON
+L-&gt;&gt;L: store user in localStorage, go to the role home page
+end
+L-&gt;&gt;P: later request with the cookie
+P-&gt;&gt;D: requireAuth - currentUser joins sessions and users
+P--&gt;&gt;L: 401 when the session is missing or expired, else the answer
+L-&gt;&gt;A: POST /api/logout
+A-&gt;&gt;D: delete the session row
+A--&gt;&gt;L: clear cookie, success</pre><figcaption>Login, an authenticated request, and logout</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+req[&quot;Request to /api/...&quot;] --&gt; pub{&quot;Registered before&lt;br/&gt;api.use(requireAuth)?&quot;}
+pub -- &quot;yes: health, config, login, logout&quot; --&gt; handler[&quot;Route handler&quot;]
+pub -- &quot;no&quot; --&gt; auth[&quot;requireAuth&lt;br/&gt;cookie or Bearer token&quot;]
+auth -- &quot;no valid session&quot; --&gt; r401[&quot;401 Authentication required&quot;]
+auth -- &quot;ok, req.user set&quot; --&gt; guard{&quot;Route guard&quot;}
+guard -- &quot;requireAdmin, role is not admin&quot; --&gt; r403a[&quot;403 Administrator access required&quot;]
+guard -- &quot;requireDocumentControl, not admin or dc&quot; --&gt; r403b[&quot;403 Document Controller access required&quot;]
+guard -- &quot;passes&quot; --&gt; inner[&quot;Handler-level checks&lt;br/&gt;(request types, department scope)&quot;]
+inner --&gt; handler</pre><figcaption>How a request is checked before it reaches a handler</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">erDiagram
+users ||--o{ sessions : &quot;has&quot;
+users {
+  string username PK
+  string password_hash
+  string fullname
+  string phone
+  string department
+  string role
+  json allowed_request_types
+  string created_at
+  string updated_at
+}
+sessions {
+  string token_hash PK
+  string username FK
+  string expires_at
+  string created_at
+}</pre><figcaption>Tables this module reads and writes</figcaption></figure>
+<h2 id="endpoints">Endpoints</h2>
+<table><thead><tr><th>Method</th><th>Path</th><th>Roles allowed</th><th>What it does</th><th>Main validation / errors</th></tr></thead><tbody><tr><td>POST</td><td><code>/api/login</code> (<code>/login</code>)</td><td>public</td><td>Checks credentials, creates a session, sets the cookie, returns <code>{ user }</code>.</td><td>401 <code>Invalid username or password</code> for an unknown user or a wrong password (same message for both)</td></tr><tr><td>POST</td><td><code>/api/logout</code> (<code>/logout</code>)</td><td>public</td><td>Deletes the session row for the cookie (or Bearer token) and clears the cookie.</td><td>Always 200 <code>{ success: true }</code></td></tr><tr><td>GET</td><td><code>/api/session</code> (<code>/session</code>)</td><td>any signed-in user</td><td>Returns <code>{ user: publicUser(req.user) }</code>. The frontend uses it to confirm that the stored login is still valid.</td><td>401 without a valid session</td></tr><tr><td>GET</td><td><code>/api/users</code> (<code>/users</code>)</td><td>admin</td><td>All users, sorted by username (case-insensitive), as <code>publicUser</code> objects.</td><td>401, 403</td></tr><tr><td>POST</td><td><code>/api/users</code> (<code>/users</code>)</td><td>admin</td><td><strong>Upsert.</strong> Updates the account when the username exists, creates it otherwise (201).</td><td>400 with the <code>validateAccount</code> message; 400 for a role outside <code>admin, dc, engineer, head</code></td></tr><tr><td>DELETE</td><td><code>/api/users/:username</code> (<code>/users/:username</code>)</td><td>admin</td><td>Deletes the account. Its sessions go with it (<code>ON DELETE CASCADE</code>).</td><td>400 when deleting yourself; 404 when not found</td></tr></tbody></table>
+<h3 id="role-permissions">Role permissions</h3>
+<p>The four roles are stored in <code>users.role</code>. A <code>CHECK</code> constraint in <code>db.js</code> limits it to these values. The table shows which guard lets each role through. Guards defined outside this section are named with the PDF that explains them.</p>
+<table><thead><tr><th>Capability (guard)</th><th>admin</th><th>dc</th><th>engineer</th><th>head</th></tr></thead><tbody><tr><td>Public routes (health, config, logo, login, logout)</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr><tr><td>Any signed-in route (<code>requireAuth</code>): session, projects, locations, catalogs, own records</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr><tr><td>User, project, catalog, template, checklist and office-settings administration, system info (<code>requireAdmin</code>)</td><td>yes</td><td>no</td><td>no</td><td>no</td></tr><tr><td>DC queue, archive, copy, mark done, Word export, Excel files (<code>requireDocumentControl</code>)</td><td>yes</td><td>yes</td><td>no</td><td>no</td></tr><tr><td>Reports (<code>requireReportsAccess</code>, PDF 56)</td><td>yes, all records</td><td>yes, all records</td><td>own department only</td><td>own department only</td></tr><tr><td>Engineer records pages (<code>requireEngineerRecords</code>, PDF 56)</td><td>no</td><td>no</td><td>yes</td><td>yes</td></tr><tr><td>Create IR / CPR / SD / revision (<code>POST /irs</code> etc., PDF 54)</td><td>yes</td><td>yes</td><td>only types in <code>allowedRequestTypes</code></td><td>yes</td></tr><tr><td>Create TR (PDF 54)</td><td>yes</td><td>yes</td><td>no</td><td>no</td></tr></tbody></table>
+<p><code>allowedRequestTypes</code> (<code>ir</code>, <code>cpr</code>, <code>sd</code>) is set only for engineers. For every other role it is stored as <code>[]</code> and ignored.</p>
+<h2 id="how-it-works">How it works</h2>
+<ol><li><strong>Login</strong> (<code>server.js:782</code>). The username is cleaned (trimmed, lower-cased) and looked up. The <code>users.username</code> column is <code>COLLATE NOCASE</code> anyway. The password is checked with <code>verifyPassword</code> (scrypt with a random salt and a timing-safe compare, in <code>db.js</code>). An unknown user and a wrong password get the same 401 message.</li><li><strong>Session creation</strong> (<code>createSession</code>, line 638). 32 random bytes become a base64url token. Only its SHA-256 hash is stored, with an expiry seven days ahead. Expired sessions of all users are deleted first. The raw token goes to the browser as an <code>HttpOnly</code>, <code>SameSite=Lax</code>, <code>Path=/</code> cookie named after the instance (<code>sessionCookieName()</code>). The cookie is <code>Secure</code> when the socket is TLS or <code>X-Forwarded-Proto</code> is <code>https</code>.</li><li><strong>Each request</strong> (<code>requireAuth</code>, line 666). The token comes from <code>Authorization: Bearer ...</code> if present, otherwise from the cookie. It is hashed and joined to <code>users</code> while it has not expired. The <strong>current</strong> user row is put on <code>req.user</code>, so a role or department change takes effect on the user's next request, without a new login.</li><li><strong>Guards.</strong> <code>requireAdmin</code> and <code>requireDocumentControl</code> look only at <code>req.user.role</code>. They rely on <code>requireAuth</code> having run first, which <code>api.use(requireAuth)</code> at line 801 guarantees for every route registered after it.</li><li><strong>Logout</strong> (line 792). The session row is deleted, using the cookie token first and the Bearer token second. Then the cookie is cleared. The frontend (<code>src/utils/session.js</code>) clears its local copy first and replaces the history entry with <code>/login</code>.</li><li><strong>User upsert</strong> (line 808). When the username exists, the stored values are merged with the request body, validated without requiring a password, and written back. A blank password keeps the old hash. When it does not exist, the body is validated with a role required, and <code>insertUser</code> creates the account.</li></ol>
+<h2 id="functions-reference" class="page-break">Functions reference</h2>
+<h4 id="backendserverjs">backend/server.js</h4>
+<h3 id="cleanusernamevalue" class="fn"><code>cleanUsername(value)</code></h3>
+<p><code>backend/server.js:571</code> · function · internal</p>
+<p>Turns any value into a trimmed, lower-case string (<code>&quot;&quot;</code> for null). Every username that comes from a request goes through it: login, user validation, insertion and the delete route. So <code>Ahmed </code> and <code>ahmed</code> are the same account.</p>
+<h3 id="getinitialsvalue" class="fn"><code>getInitials(value)</code></h3>
+<p><code>backend/server.js:630</code> · function · internal</p>
+<p>Builds an abbreviation from the first letter of each word, upper-cased and cut to 20 characters. It returns <code>X</code> when nothing is left. Despite its place among the account helpers, its only caller is <code>normalizeStringCatalog</code> (line 624). There it fills in a missing <code>abbr</code> for catalog entries with a title.</p>
+<h3 id="tokenhashtoken" class="fn"><code>tokenHash(token)</code></h3>
+<p><code>backend/server.js:634</code> · function · internal</p>
+<p>SHA-256 of the session token, as hex. Only this hash is stored. A leaked copy of the database does not give usable session cookies. The tokens are 256 bits of randomness, so a fast unsalted hash is appropriate here, unlike passwords.</p>
+<h3 id="createsessionusername-req-res" class="fn"><code>createSession(username, req, res)</code></h3>
+<p><code>backend/server.js:638</code> · function · internal · writes <code>sessions</code></p>
+<p>Creates a seven-day session and sets the cookie.</p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>username</code></td><td>string</td><td>The stored username of the user who logged in.</td></tr><tr><td><code>req</code></td><td>request</td><td>Used to decide whether the cookie is <code>Secure</code>.</td></tr><tr><td><code>res</code></td><td>response</td><td>The <code>Set-Cookie</code> header is added to it.</td></tr></tbody></table>
+<p><strong>Returns:</strong> the raw token. The login route ignores it, because the cookie carries it.</p>
+<p><strong>Side effects:</strong></p>
+<ul><li>deletes every expired session, for all users;</li><li>inserts the new session row;</li><li>sets the cookie.</li></ul>
+<p><strong>Called by:</strong> <code>POST /login</code>.</p>
+<div class="codeblock"><div class="caption">backend/server.js:639-650</div><pre><code><span class="tok-k">const</span> token = crypto.randomBytes(<span class="tok-n">32</span>).toString(<span class="tok-s">&quot;base64url&quot;</span>);
+<span class="tok-k">const</span> expires = <span class="tok-k">new</span> Date(Date.now() + <span class="tok-n">7</span> * <span class="tok-n">24</span> * <span class="tok-n">60</span> * <span class="tok-n">60</span> * <span class="tok-n">1000</span>);
+db.prepare(<span class="tok-s">&quot;DELETE FROM sessions WHERE expires_at &lt;= ?&quot;</span>).run(timestamp());
+db.prepare(<span class="tok-s">&quot;INSERT INTO sessions (token_hash, username, expires_at, created_at) VALUES (?, ?, ?, ?)&quot;</span>)
+  .run(tokenHash(token), username, expires.toISOString(), timestamp());
+res.cookie(sessionCookieName(), token, {
+  httpOnly: <span class="tok-k">true</span>,
+  sameSite: <span class="tok-s">&quot;lax&quot;</span>,
+  secure: Boolean(req.socket.encrypted || req.headers[<span class="tok-s">&quot;x-forwarded-proto&quot;</span>] === <span class="tok-s">&quot;https&quot;</span>),
+  expires,
+  path: <span class="tok-s">&quot;/&quot;</span>,
+});</code></pre></div>
+<p>Things to notice:</p>
+<ul><li>The expiry is fixed. It does not slide with activity.</li><li><code>expires_at</code> is compared as an ISO string, which sorts correctly because every timestamp is UTC with the same format.</li></ul>
+<h3 id="currentuserreq" class="fn"><code>currentUser(req)</code></h3>
+<p><code>backend/server.js:654</code> · function · internal · reads <code>sessions</code>, <code>users</code></p>
+<p>Finds the signed-in user. A Bearer token takes priority over the cookie. Returns the full <code>users</code> row, including <code>password_hash</code>, or <code>null</code>. Callers send only <code>publicUser(row)</code> to the browser. <strong>Called by:</strong> <code>requireAuth</code>.</p>
+<h3 id="requireauthreq-res-next" class="fn"><code>requireAuth(req, res, next)</code></h3>
+<p><code>backend/server.js:666</code> · middleware</p>
+<p>Answers <code>401 { error: &quot;Authentication required&quot; }</code> when there is no valid session. Otherwise it sets <code>req.user</code> and continues. It is mounted globally at line 801 and also listed explicitly on a few routes (<code>GET /session</code>, and the engineer routes at line 2352 onwards, where it runs twice, harmlessly).</p>
+<h3 id="requireadminreq-res-next" class="fn"><code>requireAdmin(req, res, next)</code></h3>
+<p><code>backend/server.js:673</code> · middleware</p>
+<p><code>403 { error: &quot;Administrator access required&quot; }</code> unless <code>req.user.role === &quot;admin&quot;</code>. It guards every <code>/admin/*</code> route, the user routes, project changes, location rules and catalogs.</p>
+<h3 id="requiredocumentcontrolreq-res-next" class="fn"><code>requireDocumentControl(req, res, next)</code></h3>
+<p><code>backend/server.js:678</code> · middleware</p>
+<p><code>403 { error: &quot;Document Controller access required&quot; }</code> unless the role is <code>admin</code> or <code>dc</code>. It guards the DC queue, <code>/{collection}/all</code>, mark-done, delete, archive, copy, the Word, checklist and reference exports, and the Excel files routes.</p>
+<h3 id="normalizephonevalue" class="fn"><code>normalizePhone(value)</code></h3>
+<p><code>backend/server.js:685</code> · function · internal</p>
+<p>Trims the phone number. The allowed characters are checked by <code>validateAccount</code>. No other normalisation is done (spaces and dashes are kept).</p>
+<h3 id="validateaccountbody-passwordrequired-rolerequired" class="fn"><code>validateAccount(body, { passwordRequired, roleRequired })</code></h3>
+<p><code>backend/server.js:689</code> · function · internal</p>
+<p>Checks an account payload. It returns an error message, or <code>null</code> when the payload is valid. It does not throw.</p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>body</code></td><td>object</td><td><code>username</code>, <code>password</code>, <code>phone</code>, <code>role</code>, <code>department</code>, <code>allowedRequestTypes</code></td></tr><tr><td><code>passwordRequired</code></td><td>boolean</td><td>Default <code>true</code>. <code>false</code> for updates.</td></tr><tr><td><code>roleRequired</code></td><td>boolean</td><td>Default <code>false</code>. <code>true</code> for creation.</td></tr></tbody></table>
+<p>Rules, in order:</p>
+<table><thead><tr><th>Field</th><th>Rule</th><th>Message</th></tr></thead><tbody><tr><td>username</td><td><code>^[a-z0-9._-]{3,40}$</code> after cleaning</td><td>Username must be 3-40 letters, numbers, dots, dashes or underscores</td></tr><tr><td>password</td><td>at least 6 characters when required, or whenever given</td><td>Password must be at least 6 characters</td></tr><tr><td>phone</td><td>at most 30 characters; digits, <code>+</code>, <code>(</code>, <code>)</code>, <code>-</code>, spaces</td><td>Phone number may contain only digits, spaces, +, -, and parentheses</td></tr><tr><td>role</td><td>required when <code>roleRequired</code>; one of <code>admin dc engineer head</code></td><td>Role is required / Invalid role</td></tr><tr><td>department (engineers)</td><td><code>canonicalDepartment(...)</code> must be in <code>ARCH Civil ELECT MECH SURV</code></td><td>A valid department is required for engineers</td></tr><tr><td>request types (engineers)</td><td>at least one of <code>ir cpr sd</code></td><td>At least one request type is required for engineers</td></tr></tbody></table>
+<p><strong>Called by:</strong> <code>POST /users</code> (both branches).</p>
+<h3 id="insertuserbody-forcedrole" class="fn"><code>insertUser(body, forcedRole)</code></h3>
+<p><code>backend/server.js:713</code> · function · internal · writes <code>users</code></p>
+<p>Inserts a new account and returns the stored row.</p>
+<ul><li><code>fullname</code> is set to the username. The Admin form has no separate full name.</li><li>The password is hashed with <code>hashPassword</code>.</li><li>Engineers keep their department, upper-cased, and their filtered request types.</li><li>Other roles get department <code>N/A</code> and <code>[]</code>.</li><li><code>forcedRole</code> overrides <code>body.role</code>. No caller in the current code passes it.</li></ul>
+<blockquote class="note"><p><strong>Note:</strong> the department is stored as <code>String(body.department).trim().toUpperCase()</code>, not through <code>canonicalDepartment</code>. An engineer created with <code>ST</code> or <code>Civil</code> is stored as <code>ST</code> or <code>CIVIL</code>. <code>publicUser</code> canonicalises it to <code>Civil</code> when reading, so the API is consistent, but the raw column is not.</p></blockquote>
+<h3 id="post-login" class="fn"><code>POST /login</code></h3>
+<p><code>backend/server.js:782</code> · route · public</p>
+<p>Looks the user up by the cleaned username and verifies the password. On success it calls <code>createSession</code> and returns <code>{ user: publicUser(row) }</code>. The frontend (<code>src/pages/LoginPage.jsx</code>) stores that user and navigates by role: <code>/admin</code>, <code>/dc/all</code>, <code>/head</code> or <code>/engineer</code>.</p>
+<h3 id="post-logout" class="fn"><code>POST /logout</code></h3>
+<p><code>backend/server.js:792</code> · route · public</p>
+<p>Deletes the session matching the cookie or the Bearer token, clears the cookie with <code>Path=/</code>, and returns <code>{ success: true }</code>. It is public on purpose: an expired session can still log out cleanly.</p>
+<h3 id="get-session" class="fn"><code>GET /session</code></h3>
+<p><code>backend/server.js:799</code> · route · signed in</p>
+<p>Returns the current user in its public shape. A 401 tells the frontend that the stored local user is stale.</p>
+<h3 id="get-users" class="fn"><code>GET /users</code></h3>
+<p><code>backend/server.js:803</code> · route · admin</p>
+<p>Every account, sorted with <code>ORDER BY username COLLATE NOCASE</code>, mapped through <code>publicUser</code>. No password hashes are sent.</p>
+<h3 id="post-users" class="fn"><code>POST /users</code></h3>
+<p><code>backend/server.js:808</code> · route · admin · writes <code>users</code></p>
+<p>One route both creates and updates accounts.</p>
+<ul><li><strong>Existing username:</strong> builds <code>merged</code> from the public user, the request body and the requested role. Non-engineers get department <code>N/A</code> and no request types. It validates with <code>passwordRequired: false</code> and updates every column. The password hash changes only when a non-empty <code>password</code> is sent. Returns 200 <code>{ user }</code>.</li><li><strong>New username:</strong> validates with <code>roleRequired: true</code>, checks the role against <code>creatableRoles</code>, inserts through <code>insertUser</code>, and returns 201 <code>{ user }</code>.</li></ul>
+<div class="codeblock"><div class="caption">backend/server.js:811-822</div><pre><code><span class="tok-k">if</span> (existing) {
+  <span class="tok-k">const</span> requestedRole = String(req.body.role ?? existing.role).toLowerCase();
+  <span class="tok-k">const</span> isEngineer = requestedRole === <span class="tok-s">&quot;engineer&quot;</span>;
+  <span class="tok-k">const</span> merged = {
+    ...publicUser(existing),
+    ...req.body,
+    role: requestedRole,
+    department: isEngineer ? (req.body.department ?? existing.department) : <span class="tok-s">&quot;N/A&quot;</span>,
+    allowedRequestTypes: isEngineer
+      ? (req.body.allowedRequestTypes ?? publicUser(existing).allowedRequestTypes)
+      : [],
+  };</code></pre></div>
+<p>There are consequences worth knowing:</p>
+<ul><li>A &quot;create&quot; with a username that already exists silently edits that account instead of failing.</li><li>Changing a password or role does <strong>not</strong> end the user's existing sessions. A role change still takes effect at once, because <code>requireAuth</code> re-reads the row. A password reset after a suspected compromise leaves the old sessions valid for up to seven days.</li><li>An admin can demote their own account, or the last remaining admin. Nothing prevents it.</li></ul>
+<h3 id="delete-usersusername" class="fn"><code>DELETE /users/:username</code></h3>
+<p><code>backend/server.js:850</code> · route · admin · writes <code>users</code></p>
+<p>Refuses to delete the signed-in admin's own account (400). Otherwise it deletes the row (404 when there is none). <code>PRAGMA foreign_keys = ON</code> and <code>ON DELETE CASCADE</code> remove the user's sessions. Records the user created keep the username in their JSON <code>user</code> field.</p>
+<h2 id="notes-and-gotchas">Notes and gotchas</h2>
+<ul><li><strong>No brute-force protection.</strong> <code>POST /login</code> has no rate limit, delay or lockout. <code>verifyPassword</code> uses <code>scryptSync</code>, which blocks the event loop for every attempt, so a burst of login attempts also slows every other user.</li><li><strong>Default admin.</strong> On an empty database, <code>db.js</code> creates <code>admin</code> with the password <code>Admin@12345</code> unless <code>INITIAL_ADMIN_PASSWORD</code> is set. In production (<code>NODE_ENV=production</code>, set by <code>server-start.ps1</code>) the password is required.</li><li><strong>CSRF.</strong> The cookie is <code>SameSite=Lax</code>, so cross-site <code>POST</code>s do not carry it. Sites on the same host but another port are <em>same-site</em>, though, and the JSON parser does not require <code>Content-Type: application/json</code>. See the improvement notes.</li><li><strong>Bearer tokens.</strong> <code>currentUser</code> accepts <code>Authorization: Bearer &lt;token&gt;</code>, which is useful for scripts and tests. No route issues a token other than through the cookie.</li><li><strong>Cookie per instance.</strong> The cookie name comes from <code>SESSION_COOKIE_NAME</code>. Two offices on one host must use different names (PDF 50).</li></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          pre.replaceWith(holder.firstElementChild || holder);
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "51-backend-auth-users:1796489806032", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>

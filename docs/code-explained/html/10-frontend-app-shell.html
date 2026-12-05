@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — App Shell, Routing and Session</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-frontend">
+  <p class="eyebrow">Frontend</p>
+  <h1>App Shell, Routing and Session</h1>
+  <p class="summary">How the React app starts, loads the office configuration, checks the session, guards routes by role, animates page changes, shows notifications and renders the shared header.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 16 files</span></div>
+</header>
+<main>
+<h2 id="at-a-glance">At a glance</h2>
+<table><thead><tr><th>Route(s)</th><th>Who uses it</th><th>Main file</th><th>Lines</th><th>API endpoints called</th></tr></thead><tbody><tr><td>every route (shell)</td><td>everyone</td><td><code>src/App.jsx</code></td><td>328</td><td><code>GET /api/session</code></td></tr><tr><td>(before any route)</td><td>everyone</td><td><code>src/components/InstanceConfigProvider.jsx</code></td><td>60</td><td><code>GET /api/config</code>, <code>GET /api/config/logo</code> (as an image)</td></tr><tr><td>Logout button</td><td>every signed-in user</td><td><code>src/utils/session.js</code></td><td>49</td><td><code>POST /api/logout</code></td></tr></tbody></table>
+<p>The shell is everything that wraps a screen: the entry point, the office (instance)
+configuration, the session check, the route table and role guard, the route-change
+loading screen, the notification stack and the sticky header that every signed-in page
+renders. The screens themselves are explained in their own PDFs.</p>
+<h2 id="what-the-user-sees-and-does">What the user sees and does</h2>
+<ul><li><strong>First load.</strong> A full-screen loading card (&quot;Preparing the workspace&quot;) while the office configuration and, for a returning user, the session are checked.</li><li><strong>Server down.</strong> If <code>GET /api/config</code> fails on first load, a blocking panel says &quot;The workspace server is not answering&quot; with a <strong>Try again</strong> button. No page is shown, because the storage namespace and document prefix are still unknown.</li><li><strong>Not signed in.</strong> Any protected route redirects to <code>/login</code>.</li><li><strong>Wrong role.</strong> A user who opens a route not meant for their role is redirected to their own home (admin to <code>/admin</code>, document controller to <code>/dc/ir</code>, engineer and head to <code>/engineer</code>).</li><li><strong>Moving between pages.</strong> Clicking a link to another path shows a short (350 ms) version of the loading card, then the new page opens. Back and Forward are instant.</li><li><strong>Notifications.</strong> Pages call <code>notify()</code>; toasts stack in a corner and disappear after 7 s (success, info) or 10 s (error, warning).</li><li><strong>Header.</strong> A sticky bar with the logo, the office name badge, the navigation for the user's role, the user's name and department, optional page actions and <strong>Logout</strong>.</li></ul>
+<h2 id="diagrams">Diagrams</h2>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  main[&quot;main.jsx: installSessionGuards, createRoot&quot;] --&gt; strict[&quot;React.StrictMode&quot;]
+  strict --&gt; router[&quot;BrowserRouter basename=BASE&quot;]
+  router --&gt; icp[&quot;InstanceConfigProvider (GET /api/config)&quot;]
+  icp --&gt; app[&quot;App (session check)&quot;]
+  app --&gt; rtp[&quot;RouteTransitionProvider&quot;]
+  rtp --&gt; fbp[&quot;FeedbackProvider&quot;]
+  fbp --&gt; susp[&quot;Suspense fallback=AppLoading&quot;]
+  susp --&gt; routes[&quot;Routes&quot;]
+  routes --&gt; guard[&quot;ProtectedRoute allowedRoles&quot;]
+  guard --&gt; page[&quot;Lazy page (EngineerPage, RecordsWorkspace, ...)&quot;]
+  page --&gt; header[&quot;AppHeader&quot;]
+  header --&gt; badge[&quot;InstanceBadge and BrandLogo&quot;]
+  badge --&gt; mark[&quot;BrandMark (fallback logo)&quot;]</pre><figcaption>Provider and component tree, from the DOM root to a page</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+  participant B as Browser
+  participant M as main.jsx
+  participant P as InstanceConfigProvider
+  participant A as App
+  participant S as Server
+  B-&gt;&gt;M: load bundle
+  M-&gt;&gt;M: installSessionGuards()
+  M-&gt;&gt;P: render
+  P-&gt;&gt;S: GET /api/config
+  S--&gt;&gt;P: instanceName, docPrefix, storageNamespace, features, documentTypes
+  P-&gt;&gt;P: setCoverPrefix, setStorageNamespace, document.title
+  P-&gt;&gt;A: render children
+  A-&gt;&gt;A: readStoredUser() from namespaced localStorage
+  A-&gt;&gt;S: GET /api/session (cookie)
+  alt session valid
+    S--&gt;&gt;A: user
+    A-&gt;&gt;A: storeUser, setUser
+  else 401
+    A-&gt;&gt;A: removeStored user, setUser null
+  end
+  A-&gt;&gt;B: render Routes</pre><figcaption>Start-up sequence for a returning user</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  start[&quot;ProtectedRoute renders&quot;] --&gt; first{&quot;first render?&quot;}
+  first -- yes --&gt; spin[&quot;show Checking authentication&quot;]
+  first -- no --&gt; hasUser{&quot;stored user?&quot;}
+  hasUser -- no --&gt; login[&quot;Navigate to /login&quot;]
+  hasUser -- yes --&gt; roleOk{&quot;role in allowedRoles&lt;br/&gt;or list empty?&quot;}
+  roleOk -- no --&gt; home[&quot;Navigate to role home&lt;br/&gt;or clear and /login&quot;]
+  roleOk -- yes --&gt; idle{&quot;last_activity older&lt;br/&gt;than 24 h?&quot;}
+  idle -- yes --&gt; expire[&quot;clear user, Navigate to /login&quot;]
+  idle -- no --&gt; touch[&quot;write last_activity, render children&quot;]</pre><figcaption>ProtectedRoute decision on every render</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+  participant U as User
+  participant D as document click listener
+  participant G as go()
+  participant R as React Router
+  U-&gt;&gt;D: click a href
+  D-&gt;&gt;D: skip modified clicks, new tabs, downloads, api links
+  D-&gt;&gt;G: go(path)
+  G-&gt;&gt;G: same path or reduced motion, navigate now
+  G-&gt;&gt;G: else setActive(true), start 350 ms timer
+  G-&gt;&gt;R: navigate(latest target) after 350 ms
+  R--&gt;&gt;G: location changes, finish() hides the screen</pre><figcaption>Route-change screen: a link click that changes the path</figcaption></figure>
+<h2 id="how-it-works">How it works</h2>
+<ol><li><strong>Entry (<code>src/main.jsx</code>).</strong> <code>installSessionGuards()</code> adds two window listeners, then React mounts <code>&lt;App&gt;</code> inside <code>StrictMode</code>, <code>BrowserRouter</code> (with <code>basename</code> set to the Vite base path so a demo build under <code>/contechdc/</code> works) and <code>InstanceConfigProvider</code>.</li><li><strong>Office configuration first.</strong> <code>InstanceConfigProvider</code> fetches <code>GET /api/config</code> (<code>cache: &quot;no-store&quot;</code>), normalises it with <code>normalizeInstanceConfig</code>, and before rendering anything sets three module-level values: the document cover prefix (<code>setCoverPrefix</code>), the localStorage namespace (<code>setStorageNamespace</code>) and the tab title (<code>documentTitle</code>). Only then does it render <code>App</code>. This ordering matters: <code>App</code> reads the stored user, and the storage key depends on the namespace.</li><li><strong>Session check (<code>App</code>).</strong> On mount <code>App</code> records <code>system_start_time</code> once, reads the stored user, and if there is one, confirms it with <code>GET /api/session</code>. A valid answer refreshes the stored user; any failure removes it. While this runs the whole app shows <code>AppLoading</code>.</li><li><strong>Routes.</strong> Every page is <code>lazy()</code>-loaded, so each screen is its own chunk; <code>Suspense</code> shows <code>AppLoading</code> while a chunk downloads. Protected routes wrap the page in <code>ProtectedRoute allowedRoles={[...]}</code> (table below).</li><li><strong>Role guard.</strong> <code>ProtectedRoute</code> reads the user from localStorage <em>on every render</em>, so a logout in another tab is respected immediately. It also enforces a 24-hour inactivity limit on the client using the <code>last_activity</code> key, which it refreshes on each render. The server still checks the session cookie on every API call; the client guard only decides what to show.</li><li><strong>Navigation.</strong> <code>RouteTransitionProvider</code> intercepts same-origin link clicks in the capture phase and routes them through <code>go()</code>, which holds the short loading screen for <code>ROUTE_TRANSITION_MS</code> (350 ms) before calling <code>navigate</code>. Pages that navigate in code can call <code>useRouteTransition().go(to, options)</code>.</li><li><strong>Notifications.</strong> <code>FeedbackProvider</code> keeps a small list of toasts and exposes <code>notify</code> and <code>dismiss</code> through <code>useNotifications()</code>.</li><li><strong>Header.</strong> Each signed-in page renders <code>AppHeader</code> itself (it is not in <code>App</code>). The header picks the DC or engineer navigation from <code>src/utils/dcNav.js</code>, hides the pages of document types the office turned off, and offers Logout.</li><li><strong>Logout.</strong> <code>logout()</code> clears the namespaced <code>user</code> and <code>last_activity</code>, posts <code>/api/logout</code> with <code>keepalive</code>, and replaces the history entry with <code>/login</code>, so Back cannot return to the protected page.</li></ol>
+<h3 id="route-table-srcappjsx99-322">Route table (<code>src/App.jsx:99-322</code>)</h3>
+<table><thead><tr><th>Path</th><th>Roles</th><th>Renders</th></tr></thead><tbody><tr><td><code>/login</code></td><td>public</td><td><code>LoginVariantC</code>, the live direction-C sign-in (see the Login Screens PDF)</td></tr><tr><td><code>/design</code>, <code>/design/a</code> … <code>/design/d</code>, <code>/design/b/engineer</code>, <code>/design/c/engineer</code>, <code>/design/admin/a</code> … <code>/c</code></td><td>public</td><td>design-exploration variants (not production)</td></tr><tr><td><code>/design/c/records</code>, <code>/design/c/queue</code>, <code>/design/c/archive</code>, <code>/design/c/reports</code></td><td>as the live routes</td><td><code>RecordsWorkspace</code> / <code>ReportsPage</code> previews</td></tr><tr><td><code>/admin</code></td><td>admin</td><td><code>SuperAdminPanel</code> with <code>onLogout</code></td></tr><tr><td><code>/engineer</code></td><td>engineer, head</td><td><code>EngineerPage</code></td></tr><tr><td><code>/engineer/tr</code></td><td>engineer, head</td><td>redirect to <code>/engineer-records</code></td></tr><tr><td><code>/engineer-records</code></td><td>engineer, head</td><td><code>RecordsWorkspace mode=&quot;mine&quot;</code></td></tr><tr><td><code>/engineer/reports</code></td><td>engineer, head</td><td><code>ReportsPage</code></td></tr><tr><td><code>/dc</code></td><td>dc, admin</td><td>redirect to <code>/dc/all</code></td></tr><tr><td><code>/dc/all</code></td><td>dc, admin</td><td><code>RecordsWorkspace mode=&quot;queue&quot;</code></td></tr><tr><td><code>/dc/ir</code>, <code>/dc/cpr</code>, <code>/dc/tr</code></td><td>dc, admin</td><td><code>DcIrPage</code>, <code>DcCprPage</code>, <code>DcTrPage</code></td></tr><tr><td><code>/dc/revision</code></td><td>dc, admin</td><td><code>RecordsWorkspace mode=&quot;revision&quot;</code></td></tr><tr><td><code>/dc/reports</code></td><td>dc, admin</td><td><code>ReportsPage</code></td></tr><tr><td><code>/dc-archive</code></td><td>dc, admin</td><td><code>RecordsWorkspace mode=&quot;archive&quot;</code></td></tr><tr><td><code>/</code> and <code>*</code></td><td>any signed-in user</td><td>admin: <code>SuperAdminPanel</code>; dc: redirect to <code>/dc/all</code>; engineer or head: <code>EngineerPage</code>; otherwise <code>LoginPage</code></td></tr></tbody></table>
+<p>The shop-drawings route <code>/dc/shopdrawings</code> and the old admin routes (<code>/admin-old/*</code>) are
+commented out in the source (<code>src/App.jsx:139-175</code>, <code>228-237</code>).</p>
+<h2 id="api-calls">API calls</h2>
+<table><thead><tr><th>Method + path</th><th>Called from</th><th>Purpose</th><th>Request body</th><th>Response used for</th></tr></thead><tbody><tr><td><code>GET /api/config</code></td><td><code>InstanceConfigProvider</code> <code>load</code></td><td>office values, once per page load and after Admin saves settings</td><td>none</td><td>prefix, storage namespace, title, feature and document-type switches, logo URL</td></tr><tr><td><code>GET /api/config/logo?v=…</code></td><td><code>BrandLogo</code> (as <code>&lt;img src&gt;</code>)</td><td>the office's uploaded logo</td><td>none</td><td>header logo</td></tr><tr><td><code>GET /api/session</code></td><td><code>App</code> mount effect</td><td>confirm the stored user still has a valid cookie session</td><td>none</td><td>refresh stored user, or clear it</td></tr><tr><td><code>POST /api/logout</code></td><td><code>logout()</code> in <code>src/utils/session.js</code></td><td>delete the server session and clear the cookie</td><td>none</td><td>ignored</td></tr></tbody></table>
+<h2 id="files">Files</h2>
+<table><thead><tr><th>File</th><th>Lines</th><th>Role</th></tr></thead><tbody><tr><td><code>src/main.jsx</code></td><td>23</td><td>Entry: session guards, router with base path, providers.</td></tr><tr><td><code>src/App.jsx</code></td><td>328</td><td>Session check, lazy pages, route table.</td></tr><tr><td><code>src/config.js</code></td><td>3</td><td><code>API_URL</code>: <code>VITE_API_URL</code> or <code>/api</code>.</td></tr><tr><td><code>src/components/ProtectedRoute.jsx</code></td><td>63</td><td>Client-side role and inactivity guard.</td></tr><tr><td><code>src/components/RouteTransition.jsx</code></td><td>113</td><td>Route-change screen and link interception.</td></tr><tr><td><code>src/components/AppLoading.jsx</code></td><td>28</td><td>Full-screen loading card (also the <code>quick</code> variant).</td></tr><tr><td><code>src/components/InstanceConfigProvider.jsx</code></td><td>60</td><td>Loads <code>GET /api/config</code>, blocks rendering until known.</td></tr><tr><td><code>src/components/instanceContext.js</code></td><td>29</td><td>Contexts and hooks for reading the office configuration.</td></tr><tr><td><code>src/components/AppHeader.jsx</code></td><td>89</td><td>Shared sticky header and role navigation.</td></tr><tr><td><code>src/components/BrandMark.jsx</code></td><td>26</td><td>Built-in SVG logo with fixed direction-C colours.</td></tr><tr><td><code>src/components/InstanceBadge.jsx</code></td><td>24</td><td>Office-name badge and office logo (or built-in mark).</td></tr><tr><td><code>src/components/Feedback.jsx</code></td><td>60</td><td>Toast notifications and a small inline loading indicator.</td></tr><tr><td><code>src/utils/session.js</code></td><td>49</td><td>Logout and Back-button guards.</td></tr><tr><td><code>src/utils/storage.js</code></td><td>64</td><td>Namespaced localStorage helpers.</td></tr><tr><td><code>src/utils/basePath.js</code></td><td>20</td><td>Base-path helpers for builds served under a sub-path.</td></tr><tr><td><code>src/utils/instanceConfig.js</code></td><td>52</td><td>Normalising and reading the office configuration.</td></tr></tbody></table>
+<h2 id="functions-reference" class="page-break">Functions reference</h2>
+<h4 id="srcmainjsx">src/main.jsx</h4>
+<p>The module has no functions. At import time it calls <code>installSessionGuards()</code>
+(<code>src/main.jsx:10</code>) and renders the provider tree (<code>src/main.jsx:15-23</code>).
+<code>BrowserRouter</code> gets <code>basename={BASE || undefined}</code>, so the router ignores the
+sub-path prefix of a demo build.</p>
+<h4 id="srcconfigjs">src/config.js</h4>
+<p><code>API_URL</code> (<code>src/config.js:3</code>) is <code>import.meta.env.VITE_API_URL</code> or <code>&quot;/api&quot;</code>. In
+development Vite proxies <code>/api</code> to the Node server; in production Node serves both.</p>
+<h4 id="srcappjsx">src/App.jsx</h4>
+<h3 id="app" class="fn"><code>App()</code></h3>
+<p><code>src/App.jsx:45</code> · React component · default export · calls <code>GET /api/session</code></p>
+<p>The root component under the instance provider. It owns a <code>user</code> state (<code>undefined</code>
+until checked) and a <code>loading</code> flag, and renders the whole route table.</p>
+<p>On mount (<code>src/App.jsx:49-72</code>) it stores <code>system_start_time</code> the first time the app ever
+runs in this browser, then reads the stored user. With no stored user it finishes at
+once with <code>user = null</code>. Otherwise it calls <code>GET /api/session</code>; a 2xx refreshes both the
+stored copy and the state, anything else removes the stored user.</p>
+<div class="codeblock"><div class="caption">src/App.jsx:60-71</div><pre><code>fetch(<span class="tok-s">`${API_URL}/session`</span>, { credentials: <span class="tok-s">&quot;include&quot;</span> })
+    .then(<span class="tok-k">async</span> (response) =&gt; {
+        <span class="tok-k">if</span> (!response.ok) <span class="tok-k">throw</span> <span class="tok-k">new</span> Error(<span class="tok-s">&quot;Session expired&quot;</span>);
+        <span class="tok-k">const</span> data = <span class="tok-k">await</span> response.json();
+        storeUser(data.user);
+        setUser(data.user);
+    })
+    .<span class="tok-k">catch</span>(() =&gt; {
+        removeStored(<span class="tok-s">&quot;user&quot;</span>);
+        setUser(<span class="tok-k">null</span>);
+    })
+    .<span class="tok-k">finally</span>(() =&gt; setLoading(<span class="tok-k">false</span>));</code></pre></div>
+<p><strong>Returns:</strong> <code>AppLoading</code> while checking, then <code>RouteTransitionProvider</code> &gt;
+<code>FeedbackProvider</code> &gt; <code>Suspense</code> &gt; <code>Routes</code>.
+<strong>Side effects:</strong> localStorage writes, one network call.
+<strong>Called by:</strong> <code>src/main.jsx</code>. <strong>Calls:</strong> <code>getStored</code>, <code>setStored</code>, <code>readStoredUser</code>,
+<code>storeUser</code>, <code>removeStored</code>, <code>logout</code> (imported as <code>endSession</code>).</p>
+<p>The <code>user</code> state is only read by the <code>/</code> and <code>*</code> routes, to choose the role home. All
+other routes rely on <code>ProtectedRoute</code>, which reads localStorage directly. So there are
+two sources of truth for &quot;who is signed in&quot;; see Notes.</p>
+<p><strong>Inner functions of <code>App</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>handleLogout</code></td><td>79</td><td>Clears the <code>user</code> state and calls <code>endSession()</code> (<code>logout</code> from <code>src/utils/session.js</code>). Passed to <code>SuperAdminPanel</code> as <code>onLogout</code> on <code>/admin</code>.</td></tr><tr><td><code>handleLogin</code></td><td>85</td><td>Stores the user and sets the state. Passed to the fallback <code>LoginPage</code> as <code>setUser</code>.</td></tr></tbody></table>
+<h4 id="srccomponentsprotectedroutejsx">src/components/ProtectedRoute.jsx</h4>
+<h3 id="protectedroute-children-allowedroles" class="fn"><code>ProtectedRoute({ children, allowedRoles })</code></h3>
+<p><code>src/components/ProtectedRoute.jsx:6</code> · React component · default export · reads localStorage</p>
+<table><thead><tr><th>Prop</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>children</code></td><td>node</td><td>the page to show when access is allowed</td></tr><tr><td><code>allowedRoles</code></td><td>string[]</td><td>roles that may see the page; empty means any signed-in user</td></tr></tbody></table>
+<p>Client-side guard around every protected route. On the very first render it shows a
+&quot;Checking authentication...&quot; spinner, which disappears after the mount effect sets
+<code>loading</code> to false (in practice one frame). After that, on every render, it:</p>
+<ol><li>Redirects to <code>/login</code> when there is no stored user.</li><li>When the role is not allowed, redirects to the role's home: <code>/admin</code>, <code>/dc/ir</code>, <code>/engineer</code>; an unknown role clears the stored user and goes to <code>/login</code>.</li><li>Expires the client session when <code>last_activity</code> is more than 24 hours old.</li><li>Writes the current time to <code>last_activity</code> and renders <code>children</code>.</li></ol>
+<div class="codeblock"><div class="caption">src/components/ProtectedRoute.jsx:47-60</div><pre><code><span class="tok-k">const</span> lastActivity = getStored(<span class="tok-s">&quot;last_activity&quot;</span>);
+<span class="tok-k">const</span> currentTime = Date.now();
+<span class="tok-k">const</span> TWENTY_FOUR_HOURS = <span class="tok-n">24</span> * <span class="tok-n">60</span> * <span class="tok-n">60</span> * <span class="tok-n">1000</span>;
+
+<span class="tok-k">if</span> (lastActivity &amp;&amp; (currentTime - parseInt(lastActivity)) &gt; TWENTY_FOUR_HOURS) {
+    removeStored(<span class="tok-s">&quot;user&quot;</span>);
+    removeStored(<span class="tok-s">&quot;last_activity&quot;</span>);
+    <span class="tok-k">return</span> <span class="tok-t">&lt;Navigate</span> to=<span class="tok-s">&quot;/login&quot;</span> replace /&gt;;
+}
+
+setStored(<span class="tok-s">&quot;last_activity&quot;</span>, currentTime.toString());</code></pre></div>
+<p>&quot;Activity&quot; here means &quot;a protected route rendered&quot;, not user input. The write happens
+during render, which React does not expect of a component (see Notes).</p>
+<p><strong>Returns:</strong> a <code>Navigate</code> element or <code>children</code>.
+<strong>Called by:</strong> <code>App</code> routes. <strong>Calls:</strong> <code>readStoredUser</code>, <code>getStored</code>, <code>setStored</code>,
+<code>removeStored</code>.</p>
+<h4 id="srccomponentsroutetransitionjsx">src/components/RouteTransition.jsx</h4>
+<h3 id="useroutetransition" class="fn"><code>useRouteTransition()</code></h3>
+<p><code>src/components/RouteTransition.jsx:15</code> · hook · exported</p>
+<p>Returns the context value <code>{ go }</code>. Outside the provider, <code>go</code> is a no-op. Used by
+<code>EngineerPage</code> to change pages in code with the same pacing as link clicks.</p>
+<h3 id="prefersreducedmotion" class="fn"><code>prefersReducedMotion()</code></h3>
+<p><code>src/components/RouteTransition.jsx:19</code> · function · not exported</p>
+<p>True when the browser reports <code>prefers-reduced-motion: reduce</code>. Guarded for
+environments without <code>window</code> or <code>matchMedia</code>.</p>
+<h3 id="routetransitionprovider-children" class="fn"><code>RouteTransitionProvider({ children })</code></h3>
+<p><code>src/components/RouteTransition.jsx:29</code> · React component · exported · uses <code>useNavigate</code>, <code>useLocation</code></p>
+<p>Shows <code>AppLoading quick</code> for <code>ROUTE_TRANSITION_MS</code> (350 ms) before a page change.
+It keeps the current path, the latest requested target and two timers in refs.</p>
+<ul><li>Navigations to the <strong>same path</strong> (query, hash, filters) and all navigations under <strong>reduced motion</strong> happen at once.</li><li>When several links are clicked quickly, the <strong>latest click wins</strong>: the target is replaced but the timer is not restarted.</li><li><strong>Back and Forward</strong> are never delayed: they change <code>location</code>, and the location effect calls <code>finish()</code>, which also cancels a pending jump.</li><li>A <strong>failsafe</strong> (<code>ROUTE_TRANSITION_MS + 2500</code> ms) hides the screen if the route never changes.</li><li>A document-level <strong>capture-phase click listener</strong> turns ordinary <code>&lt;a href&gt;</code> and <code>&lt;Link&gt;</code> clicks into <code>go()</code> calls. It ignores modified or non-left clicks, links with <code>target</code> other than <code>_self</code>, <code>download</code> links, <code>data-no-transition</code> links, hash, <code>mailto:</code>, <code>tel:</code>, <code>javascript:</code> links, other origins and anything under <code>/api</code>.</li></ul>
+<div class="codeblock"><div class="caption">src/components/RouteTransition.jsx:89-101</div><pre><code><span class="tok-k">const</span> onClick = (event) =&gt; {
+  <span class="tok-k">if</span> (event.defaultPrevented || event.button !== <span class="tok-n">0</span> || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) <span class="tok-k">return</span>;
+  <span class="tok-k">const</span> anchor = event.target <span class="tok-k">instanceof</span> Element ? event.target.closest(<span class="tok-s">&quot;a[href]&quot;</span>) : <span class="tok-k">null</span>;
+  <span class="tok-k">if</span> (!anchor || (anchor.target &amp;&amp; anchor.target !== <span class="tok-s">&quot;_self&quot;</span>) || anchor.hasAttribute(<span class="tok-s">&quot;download&quot;</span>) || <span class="tok-s">&quot;noTransition&quot;</span> <span class="tok-k">in</span> anchor.dataset) <span class="tok-k">return</span>;
+  <span class="tok-k">const</span> href = anchor.getAttribute(<span class="tok-s">&quot;href&quot;</span>) || <span class="tok-s">&quot;&quot;</span>;
+  <span class="tok-k">if</span> (!href || href.startsWith(<span class="tok-s">&quot;#&quot;</span>) || /^(mailto|tel|javascript):/i.test(href)) <span class="tok-k">return</span>;
+  <span class="tok-k">const</span> url = <span class="tok-k">new</span> URL(anchor.href, window.location.href);
+  <span class="tok-k">if</span> (url.origin !== window.location.origin || stripBase(url.pathname).startsWith(<span class="tok-s">&quot;/api&quot;</span>)) <span class="tok-k">return</span>;
+  event.preventDefault();
+  go(<span class="tok-s">`${url.pathname}${url.search}${url.hash}`</span>);
+};</code></pre></div>
+<p>Only the address is known to this listener, so a <code>&lt;Link&gt;</code> that needs <code>state</code>,
+<code>replace</code> or <code>reloadDocument</code> must opt out with <code>data-no-transition</code> or call <code>go()</code>.</p>
+<p><strong>Inner functions of <code>RouteTransitionProvider</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>finish</code></td><td>38</td><td>Clears both timers and the pending target, hides the screen. Also the unmount cleanup (line 52).</td></tr><tr><td><code>go</code></td><td>54</td><td>Navigates to another origin with <code>window.location.assign</code>; strips the base path; navigates at once for the same path or reduced motion; otherwise stores the target, shows the screen, arms the failsafe and (if not already armed) the 350 ms timer that calls <code>navigate</code>.</td></tr><tr><td><code>onClick</code></td><td>89</td><td>The capture-phase document click handler described above.</td></tr></tbody></table>
+<h4 id="srccomponentsapploadingjsx">src/components/AppLoading.jsx</h4>
+<h3 id="apploading-quick" class="fn"><code>AppLoading({ quick })</code></h3>
+<p><code>src/components/AppLoading.jsx:10</code> · React component · default export</p>
+<table><thead><tr><th>Prop</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>quick</code></td><td>boolean</td><td>the short variant held during a route change</td></tr></tbody></table>
+<p>A full-screen <code>role=&quot;status&quot;</code> card with a drawn &quot;N&quot; mark, the text &quot;Preparing the
+workspace&quot; and a progress rail. Styles and animations live in
+<code>src/components/app-loading.css</code>; animations are switched off under reduced motion. It
+imports the Newsreader and Karla fonts so the loading screen already uses them.</p>
+<h4 id="srccomponentsinstanceconfigproviderjsx">src/components/InstanceConfigProvider.jsx</h4>
+<h3 id="instanceconfigprovider-children" class="fn"><code>InstanceConfigProvider({ children })</code></h3>
+<p><code>src/components/InstanceConfigProvider.jsx:16</code> · React component · default export · calls <code>GET /api/config</code></p>
+<p>Loads the office configuration and holds every page until it is known.</p>
+<ol><li><code>load()</code> fetches <code>GET /api/config</code>, normalises it, calls <code>setCoverPrefix</code> (when a prefix came back), <code>setStorageNamespace</code> and sets <code>document.title</code>, then stores the config in state.</li><li>On the first load a failure shows the &quot;workspace server is not answering&quot; panel with a <strong>Try again</strong> button.</li><li><code>reload</code> (<code>load({ quiet: true })</code>) is exposed through <code>InstanceConfigReloadContext</code>. The Admin settings tab calls it after saving; a quiet reload keeps the page on failure and rethrows, so the caller can show the error.</li></ol>
+<div class="codeblock"><div class="caption">src/components/InstanceConfigProvider.jsx:23-29</div><pre><code><span class="tok-k">const</span> response = <span class="tok-k">await</span> fetch(<span class="tok-s">`${API_URL}/config`</span>, { credentials: <span class="tok-s">&quot;include&quot;</span>, cache: <span class="tok-s">&quot;no-store&quot;</span> });
+<span class="tok-k">if</span> (!response.ok) <span class="tok-k">throw</span> <span class="tok-k">new</span> Error(<span class="tok-s">`Configuration request failed (${response.status})`</span>);
+<span class="tok-k">const</span> loaded = normalizeInstanceConfig(<span class="tok-k">await</span> response.json());
+<span class="tok-k">if</span> (loaded.docPrefix) setCoverPrefix(loaded.docPrefix);
+setStorageNamespace(loaded.storageNamespace);
+document.title = documentTitle(loaded);
+setConfig(loaded);</code></pre></div>
+<p><code>setCoverPrefix</code> throws for an invalid prefix; that throw is caught and treated as a
+failed load.</p>
+<p><strong>Returns:</strong> the error panel, <code>AppLoading</code>, or the two context providers around
+<code>children</code>.
+<strong>Called by:</strong> <code>src/main.jsx</code>. <strong>Calls:</strong> <code>normalizeInstanceConfig</code>, <code>setCoverPrefix</code>,
+<code>setStorageNamespace</code>, <code>documentTitle</code>.</p>
+<p><strong>Inner functions of <code>InstanceConfigProvider</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>load</code></td><td>20</td><td>Fetches and applies the configuration; <code>quiet</code> reloads rethrow instead of blocking the page.</td></tr><tr><td><code>reload</code></td><td>37</td><td><code>load({ quiet: true })</code>, provided to the Admin settings tab.</td></tr></tbody></table>
+<h4 id="srccomponentsinstancecontextjs">src/components/instanceContext.js</h4>
+<p>Two contexts: <code>InstanceConfigContext</code> (the normalised config, <code>null</code> outside the
+provider) and <code>InstanceConfigReloadContext</code> (the reload function).</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>useInstanceConfig()</code></td><td>11</td><td>Returns the config; throws when used outside <code>InstanceConfigProvider</code>.</td></tr><tr><td><code>useFeature(name)</code></td><td>18</td><td><code>isFeatureOn(config, name)</code>: true when the office turned the <code>FEATURE_*</code> switch on (for example <code>&quot;checklist&quot;</code>).</td></tr><tr><td><code>useDocumentType(type)</code></td><td>23</td><td><code>isDocumentTypeOn(config, type)</code>: true unless the office turned IR, CPR or TR off.</td></tr><tr><td><code>useReloadInstanceConfig()</code></td><td>27</td><td>Returns the reload function, used by <code>OfficeSettingsTab</code> after a save.</td></tr></tbody></table>
+<h4 id="srccomponentsappheaderjsx">src/components/AppHeader.jsx</h4>
+<h3 id="appheader-current-items-actions-onlogout-navlabel" class="fn"><code>AppHeader({ current, items, actions, onLogout, navLabel })</code></h3>
+<p><code>src/components/AppHeader.jsx:24</code> · React component · default export</p>
+<table><thead><tr><th>Prop</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>current</code></td><td>string</td><td>key of the active section (<code>&quot;ir&quot;</code>, <code>&quot;report&quot;</code>, <code>&quot;records&quot;</code>, …)</td></tr><tr><td><code>items</code></td><td>array</td><td>explicit nav list (Admin tabs); entries with <code>href</code> are links, with <code>onClick</code> buttons</td></tr><tr><td><code>actions</code></td><td>array</td><td>extra buttons before Logout, <code>{ label, onClick, ariaLabel }</code></td></tr><tr><td><code>onLogout</code></td><td>function</td><td>replaces the default <code>logout()</code> (the admin screen asks first)</td></tr><tr><td><code>navLabel</code></td><td>string</td><td>accessible name of the <code>&lt;nav&gt;</code>; default <code>&quot;Sections&quot;</code></td></tr></tbody></table>
+<p>The single navigation bar of the app, sticky at the top. It reads the stored user once
+(<code>useMemo</code> with no dependencies) and defaults the role to <code>&quot;dc&quot;</code>. Without <code>items</code> it
+builds the list with <code>engineerNavItems(current)</code> for engineers and heads, or
+<code>dcNavItems(current, documentTypes)</code> for everyone else, so DC pages of a switched-off
+document type disappear. The logo links to <code>homeFor(role)</code>.</p>
+<p>The current entry renders as a <code>&lt;span aria-current=&quot;page&quot;&gt;</code> (or a button with
+<code>aria-current</code>), others as <code>&lt;a&gt;</code> links, which <code>RouteTransitionProvider</code> intercepts.</p>
+<p><strong>Side effects:</strong> an effect scrolls the nav sideways so the current entry is visible
+when the list overflows (Admin has many tabs).
+<strong>Called by:</strong> every signed-in page (<code>DcWorkspacePage</code>, <code>EngineerPage</code>,
+<code>SuperAdminPanel</code>, <code>RecordsWorkspace</code>, <code>ReportsPage</code>, <code>DCShopDrawingsPage</code>).
+<strong>Calls:</strong> <code>readStoredUser</code>, <code>dcNavItems</code>, <code>engineerNavItems</code>, <code>homeFor</code>,
+<code>isEngineerRole</code>, <code>useInstanceConfig</code>, <code>logout</code>.</p>
+<h4 id="srccomponentsbrandmarkjsx">src/components/BrandMark.jsx</h4>
+<h3 id="brandmark-size-classname" class="fn"><code>BrandMark({ size, className })</code></h3>
+<p><code>src/components/BrandMark.jsx:11</code> · React component · default export</p>
+<p>The built-in Contech logo: a forest square, a paper &quot;N&quot; and an ochre rule, drawn as an
+inline SVG with colours from <code>BRAND_COLORS</code> (<code>#24382c</code>, <code>#f7f0e1</code>, <code>#a96a1c</code>). Colours
+are fixed in the SVG so the mark looks the same everywhere. <code>aria-hidden</code>, so the
+surrounding link or text must carry the accessible name. Used by <code>BrandLogo</code> and by
+<code>LoginPage</code>.</p>
+<h4 id="srccomponentsinstancebadgejsx">src/components/InstanceBadge.jsx</h4>
+<h3 id="instancebadge-classname" class="fn"><code>InstanceBadge({ className })</code></h3>
+<p><code>src/components/InstanceBadge.jsx:7</code> · React component · exported</p>
+<p>Shows the office name (<code>instanceName</code>) as a small badge with a screen-reader prefix
+&quot;Instance:&quot;. Renders nothing when the office has no name. Styles in
+<code>src/components/instance-badge.css</code>.</p>
+<h3 id="brandlogo-size" class="fn"><code>BrandLogo({ size })</code></h3>
+<p><code>src/components/InstanceBadge.jsx:19</code> · React component · exported</p>
+<p>Shows the office's uploaded logo when <code>logoSource(config, API_URL)</code> returns an address
+(the server sends <code>/api/config/logo?v=…</code>, rewritten under <code>API_URL</code>), otherwise the
+built-in <code>BrandMark</code>. The image is decorative (<code>alt=&quot;&quot;</code>).</p>
+<h4 id="srccomponentsfeedbackjsx">src/components/Feedback.jsx</h4>
+<h3 id="loadingindicator-label-compact-inverse" class="fn"><code>LoadingIndicator({ label, compact, inverse })</code></h3>
+<p><code>src/components/Feedback.jsx:1</code> · React component · exported</p>
+<p>A small inline spinner with a text label (<code>role=&quot;status&quot;</code>), used inside buttons and
+forms (<code>DcRequestForm</code>, <code>DcWorkspacePage</code>). <code>compact</code> and <code>inverse</code> switch CSS
+modifiers.</p>
+<h3 id="notification-value-ondismiss" class="fn"><code>Notification({ value, onDismiss })</code></h3>
+<p><code>src/components/Feedback.jsx:10</code> · React component · exported</p>
+<p>Renders one toast from <code>value.message</code> (or <code>value.text</code>). The type is <code>value.type</code>, or
+<code>&quot;error&quot;</code> when <code>value.error</code> is set, otherwise <code>&quot;success&quot;</code>. Errors use <code>role=&quot;alert&quot;</code>
+and <code>aria-live=&quot;assertive&quot;</code>; others use <code>status</code>/<code>polite</code>. The heading text is fixed per
+type (&quot;Action failed&quot;, &quot;Please note&quot;, &quot;Information&quot;, &quot;Success&quot;). Returns <code>null</code> with no
+message.</p>
+<h3 id="feedbackprovider-children" class="fn"><code>FeedbackProvider({ children })</code></h3>
+<p><code>src/components/Feedback.jsx:34</code> · React component · exported</p>
+<p>Holds the toast list and renders it after <code>children</code> in an
+<code>app-notification-stack</code>. <code>notify(message, type = &quot;success&quot;, duration)</code> creates an id,
+drops an earlier toast with the same message and type, keeps at most two older toasts
+(so three are visible), and schedules removal after <code>duration</code>, or 10 s for error and
+warning, 7 s otherwise. A <code>duration</code> of 0 keeps the toast until dismissed. <code>notify</code>
+returns the id.</p>
+<div class="codeblock"><div class="caption">src/components/Feedback.jsx:39-44</div><pre><code>setNotifications((current) =&gt; [
+  ...current.filter((item) =&gt; item.message !== message || item.type !== type).slice(-<span class="tok-n">2</span>),
+  { id, message, type },
+]);
+<span class="tok-k">const</span> timeout = duration ?? (type === <span class="tok-s">&quot;error&quot;</span> || type === <span class="tok-s">&quot;warning&quot;</span> ? <span class="tok-n">10000</span> : <span class="tok-n">7000</span>);
+<span class="tok-k">if</span> (timeout &gt; <span class="tok-n">0</span>) window.setTimeout(() =&gt; dismiss(id), timeout);</code></pre></div>
+<p><strong>Inner functions of <code>FeedbackProvider</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>dismiss</code></td><td>36</td><td>Removes one toast by id.</td></tr><tr><td><code>notify</code></td><td>37</td><td>Adds a toast with de-duplication, a cap of three and an auto-dismiss timer.</td></tr></tbody></table>
+<h3 id="usenotifications" class="fn"><code>useNotifications()</code></h3>
+<p><code>src/components/Feedback.jsx:56</code> · hook · exported</p>
+<p>Returns <code>{ notify, dismiss }</code>; throws when used outside <code>FeedbackProvider</code>.</p>
+<h4 id="srcutilssessionjs">src/utils/session.js</h4>
+<h3 id="clearlocalsession" class="fn"><code>clearLocalSession()</code></h3>
+<p><code>src/utils/session.js:12</code> · function · exported</p>
+<p>Removes the namespaced <code>user</code> and <code>last_activity</code> keys (<code>LOCAL_KEYS</code>).</p>
+<h3 id="logout" class="fn"><code>logout()</code></h3>
+<p><code>src/utils/session.js:21</code> · async function · exported · calls <code>POST /api/logout</code></p>
+<p>The single way to end a session. Clears local keys first (so no screen can still read
+them), posts <code>/api/logout</code> with <code>keepalive: true</code> (errors ignored: the cookie expires on
+its own), then <code>window.location.replace(withBase(&quot;/login&quot;))</code> so the protected page is
+not left in history. Used by <code>App</code> and <code>AppHeader</code>.</p>
+<h3 id="ispublicpath" class="fn"><code>isPublicPath()</code></h3>
+<p><code>src/utils/session.js:31</code> · function · not exported</p>
+<p>True for paths under <code>/login</code> or <code>/design</code>, except the four design previews that sit
+behind <code>ProtectedRoute</code> (<code>PROTECTED_DESIGN_PATHS</code>). The base path is stripped first.</p>
+<h3 id="installsessionguards" class="fn"><code>installSessionGuards()</code></h3>
+<p><code>src/utils/session.js:42</code> · function · exported</p>
+<p>Adds two window listeners, called once from <code>src/main.jsx</code>:</p>
+<ul><li><code>pageshow</code>: a page restored from the back/forward cache (<code>event.persisted</code>) on a protected path with no stored user goes to <code>/login</code>.</li><li><code>storage</code>: when another tab removes the namespaced <code>user</code> key, this tab goes to <code>/login</code> unless it is on a public path.</li></ul>
+<h4 id="srcutilsstoragejs">src/utils/storage.js</h4>
+<p>Every key the frontend stores (<code>user</code>, <code>last_activity</code>, <code>system_start_time</code>; listed in
+<code>STORED_KEYS</code>) is prefixed with the instance namespace, the session cookie name from
+<code>GET /api/config</code>, for example <code>contech_session:user</code>. Two offices served under
+sub-paths of one origin would otherwise share localStorage. The file is plain ESM so
+<code>backend/test/instance-frontend.test.js</code> imports it under Node; every helper accepts an
+optional <code>storage</code> argument for that purpose.</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>browserStorage(storage)</code></td><td>17</td><td>Not exported. Returns the given storage, else <code>globalThis.localStorage</code>, else <code>null</code>.</td></tr><tr><td><code>storageNamespace()</code></td><td>21</td><td>Returns the current namespace (empty until the config is loaded).</td></tr><tr><td><code>storageKey(name)</code></td><td>25</td><td><code>namespace:name</code>, or just <code>name</code> when no namespace is set.</td></tr><tr><td><code>setStorageNamespace(value, storage)</code></td><td>29</td><td>Sets the namespace. For the original deployment's namespace (<code>LEGACY_NAMESPACE</code>, <code>contech_session</code>) it moves old unprefixed keys under the prefix once, so signed-in people stay signed in after the upgrade.</td></tr><tr><td><code>getStored(name, storage)</code></td><td>41</td><td>Reads a namespaced key, <code>null</code> when missing.</td></tr><tr><td><code>setStored(name, value, storage)</code></td><td>45</td><td>Writes a namespaced key as a string.</td></tr><tr><td><code>removeStored(name, storage)</code></td><td>49</td><td>Removes a namespaced key.</td></tr><tr><td><code>readStoredUser(storage)</code></td><td>54</td><td>Parses the stored <code>user</code> JSON; <code>null</code> when missing or invalid.</td></tr><tr><td><code>storeUser(user, storage)</code></td><td>62</td><td>Saves the user as JSON.</td></tr></tbody></table>
+<div class="codeblock"><div class="caption">src/utils/storage.js:29-39</div><pre><code><span class="tok-k">export</span> <span class="tok-k">function</span> setStorageNamespace(value, storage) {
+  namespace = String(value || <span class="tok-s">&quot;&quot;</span>).trim();
+  <span class="tok-k">const</span> store = browserStorage(storage);
+  <span class="tok-k">if</span> (!store || namespace !== LEGACY_NAMESPACE) <span class="tok-k">return</span>;
+  <span class="tok-k">for</span> (<span class="tok-k">const</span> name <span class="tok-k">of</span> STORED_KEYS) {
+    <span class="tok-k">const</span> legacy = store.getItem(name);
+    <span class="tok-k">if</span> (legacy === <span class="tok-k">null</span>) <span class="tok-k">continue</span>;
+    <span class="tok-k">if</span> (store.getItem(storageKey(name)) === <span class="tok-k">null</span>) store.setItem(storageKey(name), legacy);
+    store.removeItem(name);
+  }
+}</code></pre></div>
+<h4 id="srcutilsbasepathjs">src/utils/basePath.js</h4>
+<p>The app normally runs at the site root; a build with Vite's <code>--base</code> (the public demo
+at <code>/contechdc/</code>) serves everything under a prefix. <code>BASE</code> is <code>import.meta.env.BASE_URL</code>
+without its trailing slash (empty at the root). <code>import.meta.env</code> is guarded because it
+is undefined under plain Node.</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>withBase(path)</code></td><td>9</td><td>Prefixes a path with <code>BASE</code> (adds a leading slash if missing). Used for full-page redirects such as <code>logout()</code>.</td></tr><tr><td><code>stripBase(pathname)</code></td><td>14</td><td>Removes <code>BASE</code> from a pathname (<code>BASE</code> alone becomes <code>/</code>); other paths are returned unchanged.</td></tr></tbody></table>
+<p><code>IS_DEMO</code> (line 20) is true when built with <code>VITE_DEMO</code>; only the sign-in variant C reads
+it, to offer demo accounts.</p>
+<h4 id="srcutilsinstanceconfigjs">src/utils/instanceConfig.js</h4>
+<p>Plain ESM (tested in <code>backend/test/instance-frontend.test.js</code>). <code>PRODUCT_NAME</code> is
+<code>&quot;Contech DC Dashboard&quot;</code>; <code>OFFICE_DOCUMENT_TYPES</code> is <code>[&quot;IR&quot;, &quot;CPR&quot;, &quot;TR&quot;]</code> (the same list
+is declared again in <code>backend/office-settings.js:35</code>).</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>cleanText(value, fallback)</code></td><td>8</td><td>Not exported. Trimmed string or the fallback.</td></tr><tr><td><code>normalizeInstanceConfig(raw)</code></td><td>17</td><td>Builds a frozen config: trimmed <code>instanceName</code>, uppercase <code>docPrefix</code> and <code>sdReferencePrefix</code>, <code>storageNamespace</code>, <code>logoUrl</code> or <code>null</code>, <code>features</code> with every value coerced to <code>=== true</code>, and <code>documentTypes</code> for IR, CPR, TR where a type the server does not mention counts as on.</td></tr><tr><td><code>isFeatureOn(config, name)</code></td><td>32</td><td>True only when the feature flag is <code>true</code>.</td></tr><tr><td><code>isDocumentTypeOn(config, type)</code></td><td>37</td><td>True unless the type is IR, CPR or TR and switched off; other types (SD) are always on.</td></tr><tr><td><code>documentTitle(config, page)</code></td><td>44</td><td>Tab title <code>&quot;{office} · {page} · Contech DC Dashboard&quot;</code>, skipping empty parts.</td></tr><tr><td><code>logoSource(config, apiUrl)</code></td><td>49</td><td>Rewrites a server <code>/api/...</code> logo address under the frontend's <code>API_URL</code>; <code>null</code> without a logo.</td></tr></tbody></table>
+<h2 id="notes-and-gotchas">Notes and gotchas</h2>
+<ul><li><strong>Client guard is for display only.</strong> <code>ProtectedRoute</code> trusts localStorage; the server re-checks the cookie on every API call. A user who edits the stored role sees a page shell but every API call still fails.</li><li><strong>Two &quot;signed-in&quot; sources.</strong> <code>App</code> keeps a <code>user</code> state from the start-up check; <code>ProtectedRoute</code> and <code>AppHeader</code> read localStorage. After a sign-in through <code>LoginVariantC</code> the page reloads fully, so both agree; a sign-in that only changes localStorage (for example in another tab) leaves <code>App</code>'s state stale until reload.</li><li><strong>Wrong-role redirect for DC</strong> goes to <code>/dc/ir</code>, while the DC home elsewhere is <code>/dc/all</code> (<code>DC_HOME</code> in <code>src/utils/dcNav.js</code>, <code>App</code> <code>/</code> route).</li><li><strong>Inactivity limit</strong> is 24 hours since a protected route last rendered, measured on the client only (<code>last_activity</code>).</li><li><strong>Browser-storage keys:</strong> <code>{namespace}:user</code>, <code>{namespace}:last_activity</code>, <code>{namespace}:system_start_time</code>. <code>system_start_time</code> is written once by <code>App</code> and not read in these files.</li><li><strong>Links needing router state</strong> must use <code>data-no-transition</code> or call <code>useRouteTransition().go(to, options)</code>, because the click interceptor only forwards the URL.</li><li><strong>StrictMode</strong> runs mount effects twice in development, so <code>GET /api/session</code> and <code>GET /api/config</code> appear twice in the dev network log.</li><li><strong>The <code>/</code> route for admins</strong> renders <code>SuperAdminPanel</code> without <code>onLogout</code>. The panel then logs out through its own fallback (<code>src/pages/SuperAdminPanel.jsx:87-95</code>: posts <code>/api/logout</code>, removes <code>user</code> but not <code>last_activity</code>, client-side <code>navigate</code>) instead of the shared <code>logout()</code>, which also replaces the history entry.</li></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          const node = holder.firstElementChild || holder;
+          pre.replaceWith(node);
+          // A wide left-to-right flowchart shrinks until its text is unreadable.
+          // Try it top-to-bottom and keep whichever version prints larger.
+          const scaleOf = (el) => { const vb = el.viewBox && el.viewBox.baseVal; const w = el.getBoundingClientRect().width; return vb && vb.width && w ? w / vb.width : 1; };
+          const lr = /^(s*(?:%%[^
+]*
+s*)*)(flowchart|graph)s+(LR|RL)/;
+          if (lr.test(src) && scaleOf(node) < 0.55) {
+            try {
+              const alt = await mermaid.render('mmdtd' + i, src.replace(lr, '$1$2 TD'));
+              const h2 = document.createElement('div');
+              h2.innerHTML = alt.svg;
+              const node2 = h2.firstElementChild || h2;
+              node.replaceWith(node2);
+              if (scaleOf(node2) <= scaleOf(node)) node2.replaceWith(node);
+            } catch { /* keep the LR version */ }
+          }
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "10-frontend-app-shell:1796490025121", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>

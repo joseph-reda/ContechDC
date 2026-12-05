@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Document Controller Workspace (IR, CPR, TR)</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-frontend">
+  <p class="eyebrow">Frontend</p>
+  <h1>Document Controller Workspace (IR, CPR, TR)</h1>
+  <p class="summary">How the document controller's IR, CPR and TR pages load the queue, group records into Type &gt; Project &gt; Department tables, and run per-row and per-table actions (Word, copy, archive) without ever reaching outside one table.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 13 files</span></div>
+</header>
+<main>
+<h2 id="at-a-glance">At a glance</h2>
+<table><thead><tr><th>Route(s)</th><th>Who uses it</th><th>Main file</th><th>Lines</th><th>API endpoints called</th></tr></thead><tbody><tr><td><code>/dc/ir</code>, <code>/dc/cpr</code>, <code>/dc/tr</code></td><td><code>dc</code> and <code>admin</code> roles (<code>ProtectedRoute</code> in <code>src/App.jsx:239-258</code>)</td><td><code>src/components/dc/DcWorkspacePage.jsx</code></td><td>412</td><td><code>GET /api/dc/queue</code>, <code>POST /api/dc/documents/:id/word</code>, <code>POST /api/dc/documents/:id/checklist</code>, <code>POST /api/dc/documents/:id/references</code>, <code>POST /api/irs/mark-done</code>, <code>POST /api/revs/mark-done</code>, <code>POST /api/archive</code>, <code>POST /api/irs/update-ir-number</code>, <code>POST /api/copy/group</code>, <code>POST /api/archive/group</code></td></tr><tr><td><code>/dc/tr</code> only (creation form)</td><td><code>dc</code>, <code>admin</code></td><td><code>src/components/dc/DcRequestForm.jsx</code></td><td>234</td><td><code>GET /api/projects</code>, <code>GET /api/locations</code>, <code>GET /api/general-descriptions</code>, <code>GET /api/irs/next-number</code>, <code>POST /api/irs</code></td></tr></tbody></table>
+<p>Terms used throughout:</p>
+<ul><li><strong>IR</strong> inspection request, <strong>CPR</strong> concrete pouring request, <strong>TR</strong> test report. All three live in the <code>irs</code> collection; revisions of them live in <code>revs</code>.</li><li><strong>DC</strong> document controller, the role that issues Word documents, copies register rows into Excel and archives finished records.</li><li>A <strong>table</strong> (also &quot;group&quot;) is the set of records sharing one type, one project and one department, plus one <em>kind</em> (<code>normal</code> requests or <code>revision</code> records).</li></ul>
+<p>The three page files are thin wrappers: they only choose the fixed type, the header section key and the texts, and render the shared <code>DcWorkspacePage</code>. The other DC screens (<code>/dc/all</code>, <code>/dc/revision</code>, <code>/dc-archive</code>) use the records workspace (see the records-workspace PDF), but they reuse <code>DcGroupedTables</code>, <code>useGroupActions</code> and the same grouping utilities described here.</p>
+<h2 id="what-the-user-sees-and-does">What the user sees and does</h2>
+<p>A document controller opens one of IR, CPR or TR from the header navigation. The page shows:</p>
+<ol><li>A title, subtitle and a <strong>Refresh</strong> button.</li><li>A strip of counters: matching, pending, completed and downloaded records (plus per-type counters when no type is fixed).</li><li>For TR only: a <strong>Test report details</strong> form that creates a new TR (DC staff create TRs; engineers cannot).</li><li>If the office has switched the type off in Admin → Settings, an amber notice says no new records can be created, but existing ones stay listed and usable.</li><li>A filter bar: free-text search, project, discipline, status, requests/revisions, location, description, date range and <strong>Reset filters (n)</strong>.</li><li>The records, split into nested sections: <strong>Type</strong> heading, then <strong>Project</strong> heading, then one table per <strong>Department</strong>, and under it a separate <strong>Revisions</strong> table for the same type, project and department when there are revisions. Each table header has <strong>Copy All n</strong> and <strong>Archive All n</strong> buttons.</li><li>Each row shows the document number with its revision, an <strong>Edit serial</strong> link, description and location, the attachment references, who submitted it and when, the Word/checklist status, and the row actions: <strong>Copy</strong>, <strong>Edit Ref Drawings</strong> (not for CPR), <strong>Word</strong> (or <strong>Combined Word</strong> for CPR with checklists on), <strong>Download checklist</strong> and <strong>Complete</strong> (revision rows), and <strong>Archive</strong>.</li></ol>
+<p>States: a loading indicator while the queue loads, a red error box when it fails, &quot;No matching records&quot; when the filtered list is empty. Revision rows are tinted yellow (<code>dc-row--revision</code>); completed rows get <code>row-done</code>.</p>
+<h2 id="diagrams">Diagrams</h2>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  irPage[&quot;DcIrPage&quot;] --&gt; workspace[&quot;DcWorkspacePage&quot;]
+  cprPage[&quot;DcCprPage&quot;] --&gt; workspace
+  trPage[&quot;DcTrPage&quot;] --&gt; workspace
+  workspace --&gt; header[&quot;AppHeader (nav from dcNav.js)&quot;]
+  workspace --&gt; trForm[&quot;DcRequestForm (TR only)&quot;]
+  workspace --&gt; grouped[&quot;DcGroupedTables&quot;]
+  workspace --&gt; hook[&quot;useGroupActions&quot;]
+  grouped --&gt; groups[&quot;dcGroups.js groupByTypeProjectDepartment&quot;]
+  groups --&gt; sections[&quot;dcSections.js canonicalDiscipline&quot;]
+  workspace --&gt; refs[&quot;DocumentReferences&quot;]
+  hook --&gt; archiveSvc[&quot;archiveService.js&quot;]
+  hook --&gt; clip[&quot;excelClipboardService.js&quot;]
+  hook --&gt; dialog[&quot;ArchiveGroupDialog&quot;]</pre><figcaption>Component tree of the DC workspace pages</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">flowchart LR
+  records[&quot;Queue items&quot;] --&gt; type[&quot;Type: IR / CPR / TR / SD&quot;]
+  type --&gt; project[&quot;Project&quot;]
+  project --&gt; dept[&quot;Department (canonical)&quot;]
+  dept --&gt; normal[&quot;Table: normal requests&quot;]
+  dept --&gt; revs[&quot;Table: revisions&quot;]</pre><figcaption>Records are nested Type, then Project, then Department, then kind</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+  actor DC as Document controller
+  participant Table as DcGroupedTables
+  participant Hook as useGroupActions
+  participant Svc as archiveService
+  participant API as Server
+  DC-&gt;&gt;Table: click Archive All n
+  Table-&gt;&gt;Hook: requestArchive(table)
+  Hook-&gt;&gt;Svc: previewGroupArchive(table)
+  Svc-&gt;&gt;API: POST /api/archive/group (preview true, ids, type, dept, project, kind)
+  API--&gt;&gt;Svc: eligibleCount or 400 GROUP_MISMATCH
+  Hook--&gt;&gt;DC: ArchiveGroupDialog shows count and the triple
+  DC-&gt;&gt;Hook: confirm
+  Hook-&gt;&gt;Svc: archiveGroup(table)
+  Svc-&gt;&gt;API: POST /api/archive/group
+  API--&gt;&gt;Hook: archivedCount
+  Hook-&gt;&gt;Table: onArchived refreshes the queue</pre><figcaption>Archive All for one table (two steps, server-checked)</figcaption></figure>
+<h2 id="how-it-works">How it works</h2>
+<ol><li><strong>Mount.</strong> A wrapper page renders <code>DcWorkspacePage</code> with <code>fixedType</code> (<code>IR</code>, <code>CPR</code> or <code>TR</code>). The page reads the user from browser storage (<code>readStoredUser</code>), whether checklists are on (<code>useFeature(&quot;checklist&quot;)</code>) and whether the type is enabled (<code>useDocumentType</code>).</li><li><strong>Loading the queue.</strong> One effect (<code>DcWorkspacePage.jsx:91-120</code>) fetches <code>GET /api/dc/queue</code> with <code>page=1</code>, <code>pageSize=all</code>, every filter and <code>type</code> forced to <code>fixedType</code>. Typing in the search box is debounced by 250 ms; other filters fire at once. An <code>AbortController</code> cancels the previous request when the filters change. The response gives <code>items</code>, <code>summary</code>, <code>filters</code> (options for the selects) and <code>total</code>. The list is never paged, because a table must hold its whole group for Copy All and Archive All to be honest (the server comment at <code>backend/server.js:1770</code> says the same).</li><li><strong>Refreshing.</strong> Every successful action bumps <code>refreshToken</code>, which re-runs the load effect. The <strong>Refresh</strong> button does the same.</li><li><strong>Grouping.</strong> <code>DcGroupedTables</code> calls <code>groupByTypeProjectDepartment</code> (<code>src/utils/dcGroups.js:91</code>). Each record gets a type (<code>groupTypeOf</code>: a revision takes its parent's type), a kind (<code>recordKindOf</code>), a canonical department (<code>canonicalDiscipline</code>, which maps ST/structural to <code>Civil</code>, ELEC to <code>ELECT</code>, and so on) and its project. Records with the same four values share a table key (<code>tableKey</code>). Tables are then nested by type (fixed order IR, CPR, TR, SD), project (alphabetical, numeric-aware) and department (ARCH, Civil, ELECT, MECH, SURV). Rows inside a table are sorted by serial number (<code>compareSerialWithinScope</code> from <code>serialOrdering.js</code>), then revision, creation time and id, so the order is stable between loads.</li><li><strong>Row actions.</strong> Each row action runs through <code>withBusy</code>, which keeps a <code>Set</code> of busy ids in a ref so a double click cannot start the same work twice, and marks the row busy in state so its buttons disable.<ul><li><strong>Word</strong> posts to <code>/api/dc/documents/:id/word</code>. The server builds the document and marks the record done; the page downloads the blob under the cover name (<code>documentFileBase</code>) and shows which template the server used (header <code>X-Contech-Template</code>).</li><li><strong>Download checklist</strong> (revisions, checklists on) posts to <code>/api/dc/documents/:id/checklist</code>.</li><li><strong>Complete</strong> (revisions only) posts to <code>/api/{collection}/mark-done</code>. Normal records do not need it: downloading the Word file completes them.</li><li><strong>Edit serial</strong> opens an inline input; <code>saveSerial</code> checks for a positive safe integer and posts <code>/api/irs/update-ir-number</code>. The server may warn about other records with the same serial; the page shows that warning.</li><li><strong>Edit Ref Drawings</strong> opens a modal with one reference per line and posts the list to <code>/api/dc/documents/:id/references</code>; the returned record replaces the row in place, without a reload.</li><li><strong>Copy</strong> writes one tab-separated Excel row to the clipboard (<code>copyRow</code>).</li><li><strong>Archive</strong> asks <code>window.confirm</code>, then posts <code>/api/archive</code>. A ref (<code>archiveOperation</code>) stops a second archive starting before the first ends.</li></ul></li><li><strong>Table actions (Copy All, Archive All).</strong> <code>useGroupActions</code> owns them, so every page that shows grouped tables behaves the same. Copy All asks the server for the table's records (<code>POST /api/copy/group</code>) and writes them as Excel rows. Archive All first asks for a preview count, shows <code>ArchiveGroupDialog</code>, and archives only after the person confirms.</li><li><strong>TR creation.</strong> On <code>/dc/tr</code>, <code>DcRequestForm</code> loads projects, then for the chosen project loads locations, TR descriptions and the next serial number in parallel. It builds the final description (&quot;Compressive Strength Test Results for X at Y 7 Days.&quot;) and a cover-name preview. On submit it sends <code>expectedIrNo</code>; when another request took that number meanwhile, the server answers 409 with a new preview and the form shows it.</li></ol>
+<h3 id="why-copy-all-and-archive-all-must-stay-inside-one-table">Why Copy All and Archive All must stay inside one table</h3>
+<p>A table is the unit people check visually: one type, one project, one department, one kind. A bulk action that silently included records from another project or discipline would archive work nobody reviewed, or paste wrong rows into another project's Excel register. The code defends this at three levels:</p>
+<ul><li><strong>The client sends the exact rows.</strong> <code>groupActionPayload</code> (<code>src/archiveService.js:10</code>) sends the table's <code>requestType</code>, <code>kind</code>, <code>department</code>, <code>project</code> and the <code>ids</code> of the rows shown, nothing broader.</li><li><strong>The server re-checks every id.</strong> <code>groupRecordsFor</code> and <code>resolveGroupRequest</code> (<code>backend/server.js:393-425</code>) load each id and compare its project, base type, kind and canonical department with the triple. If any id is missing (404 <code>GROUP_RECORD_MISSING</code>) or belongs elsewhere (400 <code>GROUP_MISMATCH</code>), <em>nothing</em> is changed. Archiving then runs in one transaction (<code>archiveItems</code>, <code>BEGIN IMMEDIATE</code>).</li><li><strong>The UI makes the scope visible.</strong> Each button's <code>aria-label</code>, the success toast and the confirmation dialog all name the type, department and project (<code>describeTable</code>), and the dialog says the revisions (or the normal requests) of the same group are not touched. Buttons are disabled for a table with no project or no department, because the server would refuse the request.</li></ul>
+<p>Revisions get their own table for the same reason: they are a different kind of record with their own completion flow, so &quot;archive all IRs of Civil in A7&quot; must not sweep up the IR revisions of that group.</p>
+<h2 id="api-calls">API calls</h2>
+<table><thead><tr><th>Method + path</th><th>Called from</th><th>Purpose</th><th>Request body</th><th>Response used for</th></tr></thead><tbody><tr><td><code>GET /api/dc/queue</code></td><td><code>DcWorkspacePage</code> load effect</td><td>Active IR/CPR/TR records and revisions with filters</td><td>query: <code>page</code>, <code>pageSize=all</code>, filters, <code>type</code></td><td><code>items</code>, <code>summary</code>, <code>filters</code>, <code>total</code></td></tr><tr><td><code>POST /api/dc/documents/:id/word</code></td><td><code>downloadWord</code></td><td>Generate the Word file, mark the record done</td><td><code>{}</code></td><td><code>.docx</code> blob, <code>X-Contech-Template</code> header</td></tr><tr><td><code>POST /api/dc/documents/:id/checklist</code></td><td><code>downloadRevisionChecklist</code></td><td>Checklist document for a revision</td><td>none</td><td><code>.docx</code> blob</td></tr><tr><td><code>POST /api/irs/mark-done</code>, <code>POST /api/revs/mark-done</code></td><td><code>markDone</code></td><td>Mark a revision completed</td><td><code>uniqueId</code>, <code>downloadedBy</code></td><td>success only</td></tr><tr><td><code>POST /api/archive</code></td><td><code>archive</code></td><td>Archive one record</td><td><code>uniqueId</code>, <code>collection</code></td><td>success only</td></tr><tr><td><code>POST /api/irs/update-ir-number</code></td><td><code>saveSerial</code></td><td>Change a record's serial</td><td><code>uniqueId</code>, <code>newSerial</code></td><td><code>irNo</code>, <code>duplicateSerialRequests</code></td></tr><tr><td><code>POST /api/dc/documents/:id/references</code></td><td><code>saveReferences</code></td><td>Save reference drawings</td><td><code>refDrawings</code> array</td><td>updated <code>item</code></td></tr><tr><td><code>POST /api/copy/group</code></td><td><code>copyGroupRecords</code> via <code>copyAll</code></td><td>Records of one table, ready to copy</td><td>table payload</td><td><code>records</code></td></tr><tr><td><code>POST /api/archive/group</code></td><td><code>previewGroupArchive</code>, <code>archiveGroup</code></td><td>Preview count, then archive one table</td><td>table payload (+ <code>preview: true</code>)</td><td><code>eligibleCount</code>, <code>archivedCount</code></td></tr><tr><td><code>GET /api/projects</code></td><td><code>DcRequestForm</code></td><td>Project names</td><td>none</td><td><code>projects</code> keys</td></tr><tr><td><code>GET /api/locations</code></td><td><code>DcRequestForm</code></td><td>Locations of the project for TR</td><td>query <code>project</code>, <code>requestType</code></td><td><code>locations</code></td></tr><tr><td><code>GET /api/general-descriptions</code></td><td><code>DcRequestForm</code></td><td>TR descriptions for Civil</td><td>query <code>project</code>, <code>dept</code>, <code>requestType</code></td><td><code>base</code></td></tr><tr><td><code>GET /api/irs/next-number</code></td><td><code>DcRequestForm</code></td><td>Authoritative next TR number</td><td>query <code>project</code>, <code>requestType</code>, <code>department</code></td><td><code>irNo</code>, <code>serialNumber</code></td></tr><tr><td><code>POST /api/irs</code></td><td><code>DcRequestForm</code> <code>submit</code></td><td>Create the TR</td><td><code>requestType</code>, <code>project</code>, <code>location</code>, <code>category</code>, <code>testAge</code>, <code>expectedIrNo</code></td><td><code>item</code>, <code>duplicateSerialRequests</code>, 409 <code>preview</code></td></tr></tbody></table>
+<h2 id="files">Files</h2>
+<table><thead><tr><th>File</th><th>Lines</th><th>Role</th></tr></thead><tbody><tr><td><code>src/components/dc/DcWorkspacePage.jsx</code></td><td>412</td><td>The shared DC page: loading, filters, rows, row actions, reference modal</td></tr><tr><td><code>src/components/dc/DcGroupedTables.jsx</code></td><td>173</td><td>Renders the nested Type &gt; Project &gt; Department tables and their bulk buttons</td></tr><tr><td><code>src/components/dc/useGroupActions.jsx</code></td><td>115</td><td>Hook for Copy All / Archive All, with the confirmation dialog</td></tr><tr><td><code>src/components/dc/DcRequestForm.jsx</code></td><td>234</td><td>TR creation form shown on <code>/dc/tr</code></td></tr><tr><td><code>src/components/dc/DocumentReferences.jsx</code></td><td>12</td><td>Small definition list of IR Attach, Ref SD, Ref Method</td></tr><tr><td><code>src/pages/DcIrPage.jsx</code></td><td>5</td><td>IR wrapper</td></tr><tr><td><code>src/pages/DcCprPage.jsx</code></td><td>17</td><td>CPR wrapper, subtitle depends on the checklist feature</td></tr><tr><td><code>src/pages/DcTrPage.jsx</code></td><td>13</td><td>TR wrapper, turns on the creation form</td></tr><tr><td><code>src/archiveService.js</code></td><td>40</td><td>Payload and requests for one table's bulk actions</td></tr><tr><td><code>src/excelClipboardService.js</code></td><td>88</td><td>Builds tab-separated Excel rows and writes them to the clipboard</td></tr><tr><td><code>src/utils/dcGroups.js</code></td><td>148</td><td>The only place that decides how records are grouped and ordered into tables</td></tr><tr><td><code>src/utils/dcNav.js</code></td><td>55</td><td>DC and engineer navigation lists and home routes</td></tr><tr><td><code>src/utils/dcSections.js</code></td><td>70</td><td>Discipline normalisation and labels; an older project &gt; type grouping kept for tests</td></tr></tbody></table>
+<h2 id="functions-reference" class="page-break">Functions reference</h2>
+<h4 id="srcpagesdcirpagejsx-dccprpagejsx-dctrpagejsx">src/pages/DcIrPage.jsx, DcCprPage.jsx, DcTrPage.jsx</h4>
+<h3 id="dcirpage" class="fn"><code>DcIrPage()</code></h3>
+<p><code>src/pages/DcIrPage.jsx:3</code> · component · exported (default) · route <code>/dc/ir</code></p>
+<p>Renders <code>DcWorkspacePage</code> with <code>fixedType=&quot;IR&quot;</code>, <code>section=&quot;ir&quot;</code> and IR texts. No state.</p>
+<h3 id="dccprpage" class="fn"><code>DcCprPage()</code></h3>
+<p><code>src/pages/DcCprPage.jsx:4</code> · component · exported (default) · route <code>/dc/cpr</code></p>
+<p>Renders <code>DcWorkspacePage</code> with <code>fixedType=&quot;CPR&quot;</code>. It reads <code>useFeature(&quot;checklist&quot;)</code> only to pick the subtitle: with checklists the Word file holds cover, cover again, checklist; without, just the two covers. This matches the backend export order (<code>EXPORT_SECTION_ORDER</code> / <code>SINGLE_COVER_SECTION_ORDER</code> in <code>backend/word.js</code>).</p>
+<h3 id="dctrpage" class="fn"><code>DcTrPage()</code></h3>
+<p><code>src/pages/DcTrPage.jsx:3</code> · component · exported (default) · route <code>/dc/tr</code></p>
+<p>Renders <code>DcWorkspacePage</code> with <code>fixedType=&quot;TR&quot;</code> and <code>creationType=&quot;TR&quot;</code>, which turns on the <code>DcRequestForm</code> and the &quot;Project register&quot; heading.</p>
+<h4 id="srccomponentsdcdcworkspacepagejsx">src/components/dc/DcWorkspacePage.jsx</h4>
+<p>Module constants: <code>typeStyles</code> (pill colours per type, currently unused in the render), <code>EMPTY_FILTERS</code> (default filter values).</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>isRevisionRow(item)</code></td><td>31</td><td>True when the record is a revision record or has a revision number above 0. Drives the yellow row and <code>data-kind</code>.</td></tr><tr><td><code>numberFor(item)</code></td><td>35</td><td>The visible number: <code>irNo</code>, <code>revNo</code> or <code>sdNo</code>, else a dash.</td></tr><tr><td><code>typeFor(item)</code></td><td>40</td><td>The type shown for a row; a revision shows the type it revises (from <code>baseType</code> or <code>parentRequestType</code>).</td></tr><tr><td><code>Pill({ children, className })</code></td><td>46</td><td>Small rounded label used for Completed / Pending.</td></tr><tr><td><code>Stat({ label, value, tone })</code></td><td>50</td><td>One counter cell of the summary strip; shows 0 for a missing value.</td></tr></tbody></table>
+<h3 id="dcworkspacepage-fixedtype-creationtype-section-title-subtitle" class="fn"><code>DcWorkspacePage({ fixedType, creationType, section, title, subtitle })</code></h3>
+<p><code>src/components/dc/DcWorkspacePage.jsx:59</code> · component · exported (default) · calls <code>GET /api/dc/queue</code> and the row action endpoints</p>
+<p>The shared document-control page. It loads the queue for one type, renders the filters, delegates the table layout to <code>DcGroupedTables</code> and implements every per-row action.</p>
+<table><thead><tr><th>Prop</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>fixedType</code></td><td>string</td><td><code>IR</code>, <code>CPR</code> or <code>TR</code>; forces the queue <code>type</code> filter and hides the type select. Empty means all types.</td></tr><tr><td><code>creationType</code></td><td>string</td><td><code>TR</code> shows the TR creation form and register heading</td></tr><tr><td><code>section</code></td><td>string</td><td>Key passed to <code>AppHeader</code> so the right nav item is current</td></tr><tr><td><code>title</code>, <code>subtitle</code></td><td>string</td><td>Page texts</td></tr></tbody></table>
+<p><strong>State:</strong> <code>items</code>, <code>summary</code>, <code>filterOptions</code>, <code>filters</code>, <code>total</code>, <code>loading</code>, <code>error</code>, <code>busy</code> (id to operation name), <code>editingId</code> and <code>serialDraft</code> (inline serial edit), <code>referenceItem</code> and <code>referenceDraft</code> (reference modal), <code>refreshToken</code>. Refs: <code>archiveOperation</code>, <code>busyOperations</code>.
+<strong>Side effects:</strong> network calls, file downloads through a temporary <code>&lt;a download&gt;</code>, clipboard writes, toasts through <code>useNotifications</code>.
+<strong>Calls:</strong> <code>useGroupActions</code>, <code>DcGroupedTables</code>, <code>DcRequestForm</code>, <code>DocumentReferences</code>, <code>copyRow</code>, <code>documentFileBase</code>, <code>decodeTemplateHeader</code>.</p>
+<div class="codeblock"><div class="caption">src/components/dc/DcWorkspacePage.jsx:128-136</div><pre><code><span class="tok-k">const</span> withBusy = <span class="tok-k">async</span> (id, task, operation = <span class="tok-s">&quot;working&quot;</span>) =&gt; {
+  <span class="tok-k">if</span> (busyOperations.current.has(id)) <span class="tok-k">return</span>;
+  busyOperations.current.add(id);
+  setBusy((current) =&gt; ({ ...current, [id]: operation }));
+  <span class="tok-k">try</span> { <span class="tok-k">await</span> task(); } <span class="tok-k">finally</span> {
+    busyOperations.current.<span class="tok-k">delete</span>(id);
+    setBusy((current) =&gt; ({ ...current, [id]: <span class="tok-s">&quot;&quot;</span> }));
+  }
+};</code></pre></div>
+<p>The ref is checked synchronously, so two clicks in the same frame cannot both pass, which <code>useState</code> alone would not guarantee. The state copy exists only to re-render the disabled buttons.</p>
+<p><strong>Inner functions of <code>DcWorkspacePage</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>updateFilter</code></td><td>122</td><td>Sets one filter key; the load effect re-runs.</td></tr><tr><td><code>resetFilters</code></td><td>125</td><td>Restores <code>EMPTY_FILTERS</code>, keeping the fixed type.</td></tr><tr><td><code>withBusy</code></td><td>128</td><td>Runs one row task at a time per id (see excerpt).</td></tr><tr><td><code>downloadWord</code></td><td>138</td><td>Posts to <code>/dc/documents/:id/word</code>, downloads the <code>.docx</code> named by <code>documentFileBase</code>, reports the template used, refreshes.</td></tr><tr><td><code>downloadRevisionChecklist</code></td><td>167</td><td>Posts to <code>/dc/documents/:id/checklist</code> for a revision and downloads <code>&lt;revNo&gt;-rev&lt;n&gt;-checklist.docx</code>.</td></tr><tr><td><code>markDone</code></td><td>193</td><td>Posts to <code>/{collection}/mark-done</code> for a revision; collection comes from the record (<code>revs</code> for revisions).</td></tr><tr><td><code>archive</code></td><td>210</td><td>Confirms with <code>window.confirm</code>, then posts <code>/archive</code> for one record; guarded by <code>archiveOperation</code>.</td></tr><tr><td><code>saveSerial</code></td><td>234</td><td>Validates the inline serial (digits, safe integer, at least 1) and posts <code>/irs/update-ir-number</code>; shows a warning toast when the serial is shared with other records.</td></tr><tr><td><code>editReferences</code></td><td>261</td><td>Opens the reference modal pre-filled from <code>refDrawings</code>, <code>refSD</code> or <code>SDAttatch</code>, one per line.</td></tr><tr><td><code>saveReferences</code></td><td>267</td><td>Splits the text on newlines, commas or semicolons, posts it, and swaps the returned record into <code>items</code>.</td></tr><tr><td><code>copyOne</code></td><td>290</td><td>Copies one row as an Excel line via <code>copyRow</code>.</td></tr><tr><td><code>renderRecordRow</code></td><td>297</td><td>Builds the <code>&lt;tr&gt;</code> for one record: number and revision, description or revision notes, references, submitter, status, actions. Passed to <code>DcGroupedTables</code> as <code>renderRow</code>.</td></tr></tbody></table>
+<h4 id="srccomponentsdcdcgroupedtablesjsx">src/components/dc/DcGroupedTables.jsx</h4>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>plural(count, noun)</code></td><td>6</td><td>&quot;1 record&quot; / &quot;3 records&quot;.</td></tr><tr><td><code>statusBreakdown(items)</code></td><td>10</td><td>Text such as &quot;5 pending · 7 completed · 1 archived&quot;, leaving out zero parts. The text carries the meaning; colour is only a hint.</td></tr></tbody></table>
+<h3 id="dcgroupedtablesprops" class="fn"><code>DcGroupedTables(props)</code></h3>
+<p><code>src/components/dc/DcGroupedTables.jsx:38</code> · component · exported (default) · used by <code>DcWorkspacePage</code>, <code>DCShopDrawingsPage</code>, <code>DCModeTab</code>, <code>records-workspace.jsx</code></p>
+<p>Renders records as nested sections: a type section, project sections inside it, and per department one table for normal requests and one for revisions. Each table header shows the department, the type and project (<code>dgt__triple</code>), the row count with its status breakdown, and the Copy All / Archive All buttons.</p>
+<table><thead><tr><th>Prop</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>items</code></td><td>array</td><td>Records to group</td></tr><tr><td><code>columns</code></td><td>string[]</td><td>Header cells</td></tr><tr><td><code>renderRow</code></td><td>function</td><td>Returns one <code>&lt;tr&gt;</code> for a record</td></tr><tr><td><code>typeOf</code></td><td>function</td><td>Optional override of <code>groupTypeOf</code></td></tr><tr><td><code>tableClassName</code>, <code>scrollClassName</code>, <code>headerCellClassName</code></td><td>string</td><td>Styling hooks</td></tr><tr><td><code>allowArchive</code></td><td>boolean</td><td>Hides Archive All (the SD page hides it when viewing archived records)</td></tr><tr><td><code>mergeKinds</code></td><td>boolean</td><td>When true, normal requests and revisions share one table (kind <code>all</code>)</td></tr><tr><td><code>sortOrder</code></td><td>string</td><td>Optional creation-date order inside tables (records workspace)</td></tr><tr><td><code>onCopyAll</code>, <code>onArchiveAll</code></td><td>function</td><td>Receive the clicked table object</td></tr><tr><td><code>busyKey</code></td><td>string</td><td><code>copy:&lt;key&gt;</code> or <code>archive:&lt;key&gt;</code> while an action runs</td></tr><tr><td><code>disabled</code></td><td>boolean</td><td>Disables every bulk button (for example while loading)</td></tr></tbody></table>
+<p><strong>Returns:</strong> <code>null</code> when there are no records. Buttons for a table with an empty project or department are disabled (<code>incomplete</code>), and only types listed in <code>COPY_ALL_TYPES</code> / <code>ARCHIVE_ALL_TYPES</code> get buttons.</p>
+<p><strong>Inner functions of <code>DcGroupedTables</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>run</code></td><td>58</td><td>Returns a click handler that calls <code>preventDefault</code> and runs the handler for that table only when nothing is busy and the component is not disabled. Buttons stay enabled during work so focus and scroll do not jump.</td></tr></tbody></table>
+<h4 id="srccomponentsdcusegroupactionsjsx">src/components/dc/useGroupActions.jsx</h4>
+<h3 id="archivegroupdialog-table-count-busy-oncancel-onconfirm" class="fn"><code>ArchiveGroupDialog({ table, count, busy, onCancel, onConfirm })</code></h3>
+<p><code>src/components/dc/useGroupActions.jsx:9</code> · component · not exported</p>
+<p>The confirmation for Archive All: an <code>alertdialog</code> that states the count and lists Type, Department and Project, and explains that the other kind of the group and other groups are untouched. Focus starts on <strong>Cancel</strong>; Escape and a click on the backdrop cancel unless the archive is running.</p>
+<p><strong>Inner functions of <code>ArchiveGroupDialog</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>onKey</code></td><td>13</td><td>Document keydown listener: Escape cancels when not busy.</td></tr></tbody></table>
+<h3 id="usegroupactions-notify-onarchived" class="fn"><code>useGroupActions({ notify, onArchived })</code></h3>
+<p><code>src/components/dc/useGroupActions.jsx:50</code> · hook · exported (default) · calls <code>POST /api/copy/group</code>, <code>POST /api/archive/group</code></p>
+<p>Gives every grouped page the same Copy All and Archive All behaviour. A ref <code>lock</code> allows only one bulk action at a time across all tables of the page.</p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>notify</code></td><td>function</td><td><code>notify(message, tone)</code> with tone <code>success</code>, <code>warning</code> or <code>error</code></td></tr><tr><td><code>onArchived</code></td><td>function</td><td>Called with the server result after a successful archive, usually to reload</td></tr></tbody></table>
+<p><strong>Returns:</strong> <code>{ busyKey, copyAll, requestArchive, dialog }</code>. <code>dialog</code> is the <code>ArchiveGroupDialog</code> element or <code>null</code>; the page renders it. <code>busyKey</code> stays <code>archive:&lt;key&gt;</code> while the confirmed archive runs.</p>
+<p><strong>Inner functions of <code>useGroupActions</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>copyAll</code></td><td>55</td><td>Fetches the table's records from the server (<code>copyGroupRecords</code>) and writes them with <code>copyAllRows</code>; the toast names the table.</td></tr><tr><td><code>requestArchive</code></td><td>74</td><td>Step 1: asks for a preview count; warns when nothing is eligible, otherwise opens the dialog.</td></tr><tr><td><code>confirmArchive</code></td><td>91</td><td>Step 2: archives the same table, notifies, closes the dialog and calls <code>onArchived</code>; on error the dialog stays open.</td></tr><tr><td><code>cancelArchive</code></td><td>108</td><td>Closes the dialog.</td></tr></tbody></table>
+<p>Copy All asks the server instead of using the rows on screen so that the copied data is the authoritative, attribution-complete version (<code>withRecordAttribution</code>, <code>locationType</code>) in serial order.</p>
+<h4 id="srccomponentsdcdcrequestformjsx">src/components/dc/DcRequestForm.jsx</h4>
+<p>Module constants: <code>REQUEST_TYPE = &quot;TR&quot;</code>, <code>TR_DEPARTMENT = &quot;Civil&quot;</code> (TRs are always structural), <code>TEST_AGES</code> (<code>7 Days</code>, <code>28 Days</code>), <code>TR_REVISION = 0</code>.</p>
+<h3 id="readjsonpath-signal" class="fn"><code>readJson(path, signal)</code></h3>
+<p><code>src/components/dc/DcRequestForm.jsx:14</code> · async function · not exported</p>
+<p>Fetches <code>API_URL + path</code> with the session cookie and an abort signal, parses JSON (falls back to <code>{}</code>) and throws the server's <code>error</code> text on a non-OK response.</p>
+<h3 id="dcrequestform-oncreated" class="fn"><code>DcRequestForm({ onCreated })</code></h3>
+<p><code>src/components/dc/DcRequestForm.jsx:25</code> · component · exported (default) · calls <code>POST /api/irs</code></p>
+<p>The TR creation form. Four fields (project, location, description, test age) use <code>SearchableInput</code>. Two effects load data: the first loads projects (re-run by <code>reloadToken</code>), the second loads locations, Civil TR descriptions and the next number for the selected project in parallel, and clears choices that are no longer valid. <code>description</code> and <code>nextCoverName</code> are derived with <code>useMemo</code>; the cover name uses the shared <code>coverName</code> rule.</p>
+<table><thead><tr><th>Prop</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>onCreated</code></td><td>function</td><td>Called with the created item; the workspace uses it to refresh the queue</td></tr></tbody></table>
+<p><strong>Side effects:</strong> network calls, toasts. After a successful save it clears location, description and test age and bumps <code>reloadToken</code> to fetch the next free number.</p>
+<div class="codeblock"><div class="caption">src/components/dc/DcRequestForm.jsx:127-135</div><pre><code>    <span class="tok-c">// The server refuses the save when another request took this number meanwhile.</span>
+    ...(nextNumber?.irNo ? { expectedIrNo: nextNumber.irNo } : {}),
+  }),
+});
+<span class="tok-k">const</span> data = <span class="tok-k">await</span> response.json().<span class="tok-k">catch</span>(() =&gt; ({}));
+<span class="tok-k">if</span> (response.status === <span class="tok-n">409</span> &amp;&amp; data.preview) {
+  setNextNumber(data.preview);
+  <span class="tok-k">throw</span> <span class="tok-k">new</span> Error(data.error || <span class="tok-s">&quot;The next number changed. Review it and save again.&quot;</span>);
+}</code></pre></div>
+<p>The previewed number is a promise to the user; sending it back lets the server refuse instead of silently issuing a different number.</p>
+<p><strong>Inner functions of <code>DcRequestForm</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>update</code></td><td>104</td><td>Sets one field; changing the project also clears the location.</td></tr><tr><td><code>submit</code></td><td>108</td><td>Checks that every choice is one of the loaded options, posts the TR, handles the 409 number race and duplicate-serial warnings, resets the form.</td></tr></tbody></table>
+<h4 id="srccomponentsdcdocumentreferencesjsx">src/components/dc/DocumentReferences.jsx</h4>
+<h3 id="documentreferences-item" class="fn"><code>DocumentReferences({ item })</code></h3>
+<p><code>src/components/dc/DocumentReferences.jsx:3</code> · component · exported (default)</p>
+<p>Shows three reference fields of a record as a definition list: <strong>IR Attach</strong>, <strong>Ref SD</strong> and <strong>Ref Method</strong>, using <code>documentReferences</code> from <code>src/utils/documentDisplay.js</code>, which merges the many legacy field spellings (<code>refDrawings</code>, <code>SDAttatch</code>, <code>sdAttach</code>, ...). Empty values show a dash.</p>
+<h4 id="srcarchiveservicejs">src/archiveService.js</h4>
+<h3 id="groupactionpayloadtable-extra" class="fn"><code>groupActionPayload(table, extra)</code></h3>
+<p><code>src/archiveService.js:10</code> · function · exported</p>
+<p>Builds the body of every bulk request: <code>requestType</code>, <code>kind</code> (default <code>normal</code>), <code>department</code>, <code>project</code> and the <code>ids</code> of the table's rows, plus <code>extra</code> (for example <code>{ preview: true }</code>). This is the client half of the one-table guarantee.</p>
+<h3 id="postgroupactionapiurl-path-table-extra" class="fn"><code>postGroupAction(apiUrl, path, table, extra)</code></h3>
+<p><code>src/archiveService.js:21</code> · async function · not exported</p>
+<p>Posts the payload as JSON with credentials and returns the parsed body, or throws the server's <code>error</code> text.</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>copyGroupRecords(apiUrl, table)</code></td><td>33</td><td><code>POST /copy/group</code> for the table.</td></tr><tr><td><code>previewGroupArchive(apiUrl, table)</code></td><td>34</td><td><code>POST /archive/group</code> with <code>preview: true</code>; returns <code>eligibleCount</code>.</td></tr><tr><td><code>archiveGroup(apiUrl, table)</code></td><td>35</td><td><code>POST /archive/group</code> for real; returns <code>archivedCount</code>.</td></tr><tr><td><code>groupArchiveSummary({ type, department, project, count })</code></td><td>37</td><td>Builds &quot;Archive 2 records — IR · Civil (ST) · Project A7&quot;. Only the tests use it now.</td></tr></tbody></table>
+<h4 id="srcexcelclipboardservicejs">src/excelClipboardService.js</h4>
+<p>The four copied columns are <code>COPY_COLUMNS</code>: description, location, type (the configured <em>location</em> type, not the request type) and received date. These match the office's Excel register.</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>displayedDescription(item)</code></td><td>4</td><td>Description shown and copied: SD <code>subject</code>, otherwise <code>desc</code>, <code>revNote</code> or <code>subject</code>.</td></tr><tr><td><code>cell(value)</code></td><td>9</td><td>Replaces tabs and line breaks with spaces so one record stays one Excel row.</td></tr><tr><td><code>copyDate(value)</code></td><td>13</td><td>Keeps <code>YYYY-MM-DD</code>; otherwise converts a timestamp to the calendar date in Africa/Cairo.</td></tr><tr><td><code>copyFields(item)</code></td><td>26</td><td>The four column values of a record.</td></tr><tr><td><code>convertIRToExcelRow(item)</code></td><td>36</td><td>One tab-separated row.</td></tr><tr><td><code>convertToExcelText(items)</code></td><td>41</td><td>Rows joined with newlines.</td></tr><tr><td><code>copyRow(item)</code></td><td>79</td><td>Writes one row to the clipboard.</td></tr><tr><td><code>copyAllRows(items)</code></td><td>83</td><td>Writes many rows; throws on an empty list.</td></tr></tbody></table>
+<p><strong>Inner functions of <code>copyDate</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>part</code></td><td>22</td><td>Picks the year, month or day part from <code>Intl.DateTimeFormat.formatToParts</code>.</td></tr></tbody></table>
+<h3 id="writeclipboardtextvalue" class="fn"><code>writeClipboardText(value)</code></h3>
+<p><code>src/excelClipboardService.js:46</code> · async function · exported</p>
+<p>Tries <code>navigator.clipboard.writeText</code>. That API is often denied on a plain-HTTP intranet address, so on failure it falls back to a hidden read-only <code>&lt;textarea&gt;</code> and <code>document.execCommand(&quot;copy&quot;)</code>, focusing with <code>preventScroll</code> and restoring the previous focus so the page does not jump. Throws a readable error when neither method works.</p>
+<h4 id="srcutilsdcgroupsjs">src/utils/dcGroups.js</h4>
+<p>Constants: <code>TYPE_ORDER</code> (IR, CPR, TR, SD), <code>DEPARTMENT_ORDER</code>, <code>COPY_ALL_TYPES</code> and <code>ARCHIVE_ALL_TYPES</code> (mirrored by <code>groupCopyTypes</code> / <code>groupArchiveTypes</code> on the server), <code>TYPE_NAMES</code>, <code>KINDS</code> (<code>normal</code>, <code>revision</code>, <code>all</code>).</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>mergedKind()</code></td><td>27</td><td>Kind function that puts every record in kind <code>all</code> (used when <code>mergeKinds</code> is set).</td></tr><tr><td><code>groupTypeOf(item)</code></td><td>33</td><td>Type a record is listed under: <code>baseType</code>, else SD for a shop drawing, else the parent's type for a revision (IR when unknown), else <code>requestType</code> or CPR/IR.</td></tr><tr><td><code>recordKindOf(item)</code></td><td>48</td><td>Uses the server's <code>kind</code> when present; otherwise <code>revision</code> for revision records or for IR/CPR/TR with revision above 0. Shop drawings are always <code>normal</code>.</td></tr><tr><td><code>compareText(left, right)</code></td><td>55</td><td>Case-insensitive, numeric-aware English comparison.</td></tr><tr><td><code>rank(list, value)</code></td><td>56</td><td>Position in an order list; unknown values go last.</td></tr><tr><td><code>tableKey(type, department, project, kind)</code></td><td>58</td><td>JSON string identifying one table; normal tables omit the kind.</td></tr><tr><td><code>describeTable(table)</code></td><td>145</td><td>&quot;IR Revisions · Civil (ST) · Project A7&quot;, used in labels, toasts and the dialog.</td></tr></tbody></table>
+<h3 id="comparewithintableleft-right" class="fn"><code>compareWithinTable(left, right)</code></h3>
+<p><code>src/utils/dcGroups.js:64</code> · function · not exported</p>
+<p>Row order inside a table. Serial-ordered records (IR, CPR, TR) use the shared <code>compareSerialWithinScope</code>. Otherwise records with a serial come first by serial, then by revision number, then creation time, then id, so equal rows never swap between loads.</p>
+<p><strong>Inner functions of <code>compareWithinTable</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>serialOf</code></td><td>68</td><td>The record's serial as a positive safe integer, or <code>null</code>.</td></tr></tbody></table>
+<h3 id="groupbytypeprojectdepartmentitems-typeof-kindof-sortorder" class="fn"><code>groupByTypeProjectDepartment(items, typeOf, kindOf, sortOrder)</code></h3>
+<p><code>src/utils/dcGroups.js:91</code> · function · exported</p>
+<p>The single place that decides the nesting of every DC list. It buckets records by <code>tableKey</code>, sorts each table, pairs the normal and revision table of each type/project/department, and nests them by type and project.</p>
+<p><strong>Returns:</strong> <code>{ tableCount, types: [{ type, name, count, projects: [{ project, count, departments: [{ department, label, table, revisionTable, tables }] }] }] }</code>. Each table is <code>{ key, type, kind, department, departmentLabel, project, items }</code>. Groups without records are never created. Throws when <code>items</code> is not an array.</p>
+<p><strong>Inner functions of <code>groupByTypeProjectDepartment</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>sum</code></td><td>125</td><td>Total rows across the tables of a list of department entries.</td></tr></tbody></table>
+<h4 id="srcutilsdcnavjs">src/utils/dcNav.js</h4>
+<p>Constants: <code>DC_NAV</code> (IR, CPR, TR, Archive, Revision, Report; the SD entry is commented out), <code>ENGINEER_NAV</code>, <code>DC_HOME</code> (<code>/dc/all</code>), <code>ENGINEER_HOME</code>, <code>ADMIN_HOME</code>.</p>
+<h3 id="dcnavitemscurrentkey-documenttypes" class="fn"><code>dcNavItems(currentKey, documentTypes)</code></h3>
+<p><code>src/utils/dcNav.js:35</code> · function · exported · used by <code>AppHeader</code></p>
+<p>Returns the DC navigation with <code>current</code> set. Entries for a document type the office switched off are hidden, and Revision is hidden when both IR and CPR are off (revisions exist only for those two). Without <code>documentTypes</code> nothing is hidden.</p>
+<p><strong>Inner functions of <code>dcNavItems</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>on</code></td><td>36</td><td>True unless the type is explicitly <code>false</code> in <code>documentTypes</code>.</td></tr></tbody></table>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>engineerNavItems(currentKey)</code></td><td>43</td><td>Engineer navigation with <code>current</code> set.</td></tr><tr><td><code>isEngineerRole(role)</code></td><td>47</td><td>True for <code>engineer</code> and <code>head</code>.</td></tr><tr><td><code>homeFor(role)</code></td><td>51</td><td>Home route for a role: <code>/admin</code>, <code>/engineer</code> or <code>/dc/all</code>. Used by the header logo.</td></tr></tbody></table>
+<h4 id="srcutilsdcsectionsjs">src/utils/dcSections.js</h4>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>canonicalDiscipline(value)</code></td><td>6</td><td>Maps department aliases to canonical names: st/civil/structural to <code>Civil</code>, elec/electrical to <code>ELECT</code>, mep/mechanical to <code>MECH</code>, sur/survey to <code>SURV</code>; anything else upper-cased.</td></tr><tr><td><code>disciplineLabel(value)</code></td><td>15</td><td>Display label: &quot;Civil (ST)&quot;, &quot;Electrical (ELEC)&quot;, &quot;Mechanical (MEP)&quot;, &quot;Survey (SUR)&quot;, or the canonical name, or &quot;Unassigned&quot;.</td></tr><tr><td><code>requestTypeOf(item)</code></td><td>23</td><td>Older type rule where revisions are their own <code>REVISION</code> type.</td></tr><tr><td><code>rowsInProjectTypeSection(items, project, type)</code></td><td>30</td><td>Records of one project and type (older Copy All scope).</td></tr><tr><td><code>groupDcSections(items)</code></td><td>35</td><td>Older Project &gt; Type &gt; Discipline grouping. No page uses it today; the tests in <code>backend/test/clipboard.test.js</code> and <code>serial-ordering.test.js</code> still do.</td></tr></tbody></table>
+<h2 id="notes-and-gotchas">Notes and gotchas</h2>
+<ul><li><strong>Type off, records kept.</strong> When Admin → Settings turns a type off, the page still lists, copies, exports and archives its records; only <code>DcRequestForm</code> is hidden (<code>typeEnabled</code>) and the server refuses creation with 403 <code>DOCUMENT_TYPE_DISABLED</code>.</li><li><strong>Completing records.</strong> Downloading the Word file marks an IR/CPR/TR done on the server; only revisions have a <strong>Complete</strong> button.</li><li><strong>Copy on revision rows</strong> is disabled per row, but Copy All works on a revision table.</li><li><strong>CPR has no reference drawings</strong>: the button is hidden and the server refuses with 400.</li><li><strong>No paging, by design</strong>: <code>pageSize=all</code>. Large queues load at once; the server caps a bulk action at 2,000 ids (<code>GROUP_ACTION_MAX_IDS</code>).</li><li><strong>Separate tables for revisions</strong>: nobody passes <code>mergeKinds</code> today, so IR/CPR/TR pages show a normal table and a revision table per group, even though a comment in <code>dcGroups.js:25</code> says those pages use the merged kind.</li><li><strong>Timezone</strong>: dates are shown and copied in Africa/Cairo (<code>displayTimestamp</code>, <code>copyDate</code>).</li><li><strong>Clipboard on HTTP</strong>: the fallback copy path exists because the office server runs on a plain-HTTP intranet address.</li></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          pre.replaceWith(holder.firstElementChild || holder);
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "20-frontend-dc-workspace:1796489791284", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>

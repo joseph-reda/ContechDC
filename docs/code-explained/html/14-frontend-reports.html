@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Reports Screen</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-frontend">
+  <p class="eyebrow">Frontend</p>
+  <h1>Reports Screen</h1>
+  <p class="summary">The Reports page shared by document control and engineers - filters, summary counters, four bar charts with PNG and SVG export, a paged records table and Excel and CSV downloads.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 1 file</span></div>
+</header>
+<main>
+<h2 id="at-a-glance">At a glance</h2>
+<table><thead><tr><th>Route(s)</th><th>Who uses it</th><th>Main file</th><th>Lines</th><th>API endpoints called</th></tr></thead><tbody><tr><td><code>/dc/reports</code></td><td>dc, admin</td><td><code>src/records/reports-page.jsx</code></td><td>426</td><td><code>GET /api/session</code></td></tr><tr><td><code>/engineer/reports</code></td><td>engineer, head</td><td>same</td><td></td><td><code>GET /api/reports/summary</code></td></tr><tr><td><code>/design/c/reports</code> (design preview)</td><td>dc, admin, engineer, head</td><td>same</td><td></td><td><code>GET /api/reports/records</code></td></tr><tr><td></td><td></td><td></td><td></td><td><code>GET /api/reports/export.xlsx</code>, <code>GET /api/reports/export.csv</code> (download links)</td></tr></tbody></table>
+<p>One component serves both audiences. The server decides what each person may see: a
+document controller or admin sees every record; an engineer or head of department sees
+only records of their own discipline (<code>scopedReportSource</code>, <code>backend/server.js:2188</code>).</p>
+<h2 id="what-the-user-sees-and-does">What the user sees and does</h2>
+<p>From top to bottom:</p>
+<ol><li><strong>Header</strong> (<code>AppHeader</code>) with the DC or engineer navigation, &quot;Report&quot;/&quot;Reports&quot; marked current.</li><li><strong>Intro</strong> &quot;Reports&quot;, with a subtitle that names the engineer's discipline.</li><li><strong>Six counters:</strong> Records, Active, Archived, Pending, Completed, Downloaded. All six follow the current filters.</li><li><strong>Filters:</strong> Records (Active / Archived / both), Document type (IR, CPR, PPIR, TR, REVISION), Project, Discipline, Location (pick or &quot;Contains&quot; free text), Description (pick or &quot;Contains&quot;), Action (A–D), Status (Pending / Completed), From date, To date. Project, discipline, location and description options come from the server. <strong>Reset filters</strong> is enabled when any filter is set.</li><li><strong>Downloads:</strong> &quot;Excel (.xlsx)&quot; and &quot;CSV&quot; links carry the current filters.</li><li><strong>Four bar charts:</strong> documents by project, by type, by consultant action, and records by date (the eight most recent dates). Each has <strong>PNG</strong> and <strong>SVG</strong> buttons.</li><li><strong>Records table</strong> (11 columns), 20 rows per page, with Previous / Next.</li></ol>
+<p>States:</p>
+<table><thead><tr><th>State</th><th>What is shown</th></tr></thead><tbody><tr><td>first load</td><td>&quot;Loading…&quot; count and four skeleton rows</td></tr><tr><td>reloading</td><td>previous rows stay; count shows &quot;Loading…&quot;; pager buttons disabled</td></tr><tr><td>empty</td><td>&quot;No records match these filters&quot; under the table; charts say &quot;No records for this filter.&quot;</td></tr><tr><td>401 or 403</td><td>&quot;Reports need a signed-in session with the right role.&quot; with a Sign in link; charts and table hidden</td></tr><tr><td>other error</td><td>the message with <strong>Try again</strong></td></tr></tbody></table>
+<p>Completed IR, CPR and TR rows are painted light green (<code>row-done</code>, from
+<code>isCompletedDocument</code>).</p>
+<h2 id="diagrams">Diagrams</h2>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  page[&quot;ReportsPage&quot;] --&gt; header[&quot;AppHeader&quot;]
+  page --&gt; stats[&quot;Six counters&quot;]
+  page --&gt; filters[&quot;Filters&quot;]
+  filters --&gt; combo[&quot;Combobox x8 (src/records/combobox.jsx)&quot;]
+  filters --&gt; dates[&quot;Two date inputs&quot;]
+  filters --&gt; exports[&quot;Excel and CSV links&quot;]
+  page --&gt; charts[&quot;BarChart x4&quot;]
+  page --&gt; table[&quot;Records table&quot;]
+  table --&gt; refs[&quot;DocumentReferences&quot;]
+  table --&gt; pager[&quot;Pager&quot;]</pre><figcaption>Component tree of the Reports page</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+  participant U as User
+  participant P as ReportsPage
+  participant S as Server
+  U-&gt;&gt;P: pick a filter value
+  P-&gt;&gt;P: setFilter sets value and page 1
+  P-&gt;&gt;P: queryString recomputed, load recreated
+  P-&gt;&gt;P: effect waits 260 ms (debounce)
+  P-&gt;&gt;P: load aborts the previous request
+  par
+    P-&gt;&gt;S: GET /api/reports/summary?filters
+  and
+    P-&gt;&gt;S: GET /api/reports/records?filters and page and pageSize=20
+  end
+  S--&gt;&gt;P: summary with filtered counts and filter options
+  S--&gt;&gt;P: items, total, totalPages
+  P-&gt;&gt;P: setSummary, setOptions, setRows, setMeta</pre><figcaption>Changing a filter</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">flowchart LR
+  svg[&quot;svg element in the page&quot;] --&gt; ser[&quot;serializeSvg adds xmlns&quot;]
+  ser --&gt; uri[&quot;base64 data URI&quot;]
+  uri --&gt; img[&quot;Image onload&quot;]
+  img --&gt; canvas[&quot;canvas at 2x with paper background&quot;]
+  canvas --&gt; blob[&quot;toBlob image/png&quot;]
+  blob --&gt; dl[&quot;downloadBlob filename.png&quot;]</pre><figcaption>Exporting a chart as PNG</figcaption></figure>
+<h2 id="how-it-works">How it works</h2>
+<ol><li><strong>Mount.</strong> The page fetches <code>GET /api/session</code> once, only to learn the role and department for the header key and subtitle. Errors are ignored.</li><li><strong>Query string.</strong> <code>queryString</code> (memoised) contains every non-empty, trimmed filter. The &quot;Records&quot; combobox shows &quot;Active&quot;/&quot;Archived&quot; but stores <code>active</code>/<code>archived</code>.</li><li><strong>Debounced loading.</strong> <code>load</code> is a <code>useCallback</code> on <code>page</code> and <code>queryString</code>. An effect schedules it 260 ms after the last change and cancels the timer on the next change, so typing in a &quot;Contains&quot; filter sends one request, not one per key. The first load is delayed by the same 260 ms.</li><li><strong>Cancellation.</strong> Each <code>load</code> aborts the previous pair of requests through an <code>AbortController</code> kept in <code>abortRef</code>; an <code>AbortError</code> is ignored.</li><li><strong>Two requests in parallel.</strong> The summary gives the counters, the chart maps and the filter options; the records request gives one page of rows. A 401 or 403 on the summary switches to the sign-in notice. Any other non-2xx on either request shows the generic error.</li><li><strong>Charts.</strong> <code>chartRows</code> turns a <code>{ label: count }</code> map into rows sorted by count; <code>BarChart</code> draws at most eight. The date chart is re-sorted by label and keeps the last eight dates.</li><li><strong>Table.</strong> The document number is <code>irNo</code>, <code>revNo</code> or <code>sdNo</code>; the revision column uses <code>revisionLabel</code> with a tooltip from <code>revisionNumberName</code>; references come from <code>DocumentReferences</code> (not for revision rows). The date is the first of <code>receivedDate</code>, <code>sentAt</code>, <code>createdAt</code>, <code>archivedAt</code>, formatted by <code>shortDate</code>.</li><li><strong>Paging.</strong> Changing a filter resets to page 1. Previous/Next change <code>page</code>, which recreates <code>load</code> and triggers the debounced effect.</li><li><strong>Downloads.</strong> The Excel and CSV links are plain <code>&lt;a download&gt;</code> elements pointing at the API with the same query string. The browser sends the session cookie; the route-change interceptor ignores them because they have <code>download</code> and point under <code>/api</code>.</li></ol>
+<h2 id="api-calls">API calls</h2>
+<table><thead><tr><th>Method + path</th><th>Called from</th><th>Purpose</th><th>Request body</th><th>Response used for</th></tr></thead><tbody><tr><td><code>GET /api/session</code></td><td>mount effect</td><td>role and department of the viewer</td><td>none</td><td>header key, subtitle</td></tr><tr><td><code>GET /api/reports/summary?{filters}</code></td><td><code>load</code></td><td>counters, chart data, filter options</td><td>none</td><td><code>filtered.*</code> (total, pending, completed, downloaded, <code>byProject</code>, <code>byType</code>, <code>byAction</code>, <code>byDate</code>), <code>active.total</code>, <code>archived.total</code>, <code>filters.projects/departments/locations/descriptions</code></td></tr><tr><td><code>GET /api/reports/records?{filters}&amp;page&amp;pageSize=20</code></td><td><code>load</code></td><td>one page of rows, newest report date first</td><td>none</td><td><code>items</code>, <code>total</code>, <code>totalPages</code></td></tr><tr><td><code>GET /api/reports/export.xlsx?{filters}</code></td><td>Excel link</td><td>workbook built by <code>createReportWorkbook</code></td><td>none</td><td>browser download</td></tr><tr><td><code>GET /api/reports/export.csv?{filters}</code></td><td>CSV link</td><td>UTF-8 CSV with BOM, formula-injection safe</td><td>none</td><td>browser download</td></tr></tbody></table>
+<p>All report routes require one of the roles admin, dc, engineer, head
+(<code>requireReportsAccess</code>, <code>backend/server.js:2177</code>) and validate <code>dateFrom</code>/<code>dateTo</code> as
+real <code>YYYY-MM-DD</code> dates with From not after To (<code>validateReportFilters</code>,
+<code>backend/server.js:2230</code>). The records route accepts <code>pageSize</code> 1–100.</p>
+<h2 id="files">Files</h2>
+<table><thead><tr><th>File</th><th>Lines</th><th>Role</th></tr></thead><tbody><tr><td><code>src/records/reports-page.jsx</code></td><td>426</td><td>The whole Reports screen: helpers, <code>BarChart</code>, <code>ReportsPage</code>.</td></tr></tbody></table>
+<p>Shared pieces it uses, explained elsewhere: <code>Combobox</code> (<code>src/records/combobox.jsx</code>,
+records workspace PDF), <code>DocumentReferences</code> (<code>src/components/dc/DocumentReferences.jsx</code>,
+DC workspace PDF), <code>AppHeader</code> (app shell PDF), and <code>isCompletedDocument</code>,
+<code>revisionLabel</code>, <code>revisionNumberName</code> (shared utilities PDF). Styles:
+<code>src/records/records-workspace.css</code> (the <code>rc__*</code> classes),
+<code>src/records/reports-page.css</code> (<code>rp__*</code>), <code>src/components/completed-rows.css</code>.</p>
+<h2 id="functions-reference" class="page-break">Functions reference</h2>
+<h4 id="srcrecordsreports-pagejsx">src/records/reports-page.jsx</h4>
+<p>Module constants: <code>PAGE_SIZE = 20</code>; <code>EMPTY_FILTERS</code> (ten empty keys); <code>TYPE_OPTIONS</code>
+(<code>IR</code>, <code>CPR</code>, <code>PPIR</code>, <code>TR</code>, <code>REVISION</code>; <code>SD</code> is commented out while shop drawings are
+hidden); <code>STATUS_OPTIONS</code>; <code>ACTION_OPTIONS</code> (<code>A</code>–<code>D</code>); <code>ACTION_LABEL</code> (A Approved,
+B Approved as noted, C Revise and resubmit, D Rejected).</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>shortDate(value)</code></td><td>35</td><td><code>&quot;—&quot;</code> for empty; the first ten characters for an unparseable value; otherwise an <code>en-GB</code> date such as <code>05 Dec 2026</code> in the browser's time zone.</td></tr><tr><td><code>serializeSvg(svg)</code></td><td>42</td><td>Clones an SVG element, adds the <code>xmlns</code> attribute (needed for a standalone file or data URI) and serialises it to a string.</td></tr><tr><td><code>downloadBlob(blob, filename)</code></td><td>48</td><td>Creates an object URL, clicks a temporary <code>&lt;a download&gt;</code>, removes it and revokes the URL a second later.</td></tr></tbody></table>
+<h3 id="barchart-title-rows-tone-filename" class="fn"><code>BarChart({ title, rows, tone, filename })</code></h3>
+<p><code>src/records/reports-page.jsx:59</code> · React component · not exported</p>
+<table><thead><tr><th>Prop</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>title</code></td><td>string</td><td>heading and the SVG's accessible label</td></tr><tr><td><code>rows</code></td><td><code>{ label, value }[]</code></td><td>data, already sorted; only the first eight are drawn</td></tr><tr><td><code>tone</code></td><td><code>&quot;forest&quot;</code> | <code>&quot;ochre&quot;</code> | <code>&quot;muted&quot;</code></td><td>bar colour</td></tr><tr><td><code>filename</code></td><td>string</td><td>base name of the exported file, also used in the heading id</td></tr></tbody></table>
+<p>Draws a horizontal bar chart as inline SVG: a 320-unit-wide view box, labels in the
+first 132 units (truncated to 17 characters with an ellipsis), bars scaled to the
+largest value with a 3-unit minimum, and the value after each bar. The height grows
+with the number of rows (minimum 90). Colours and fonts are written as SVG attributes,
+not CSS, so an exported file looks like the on-screen chart. Export buttons are
+disabled when there is no data.</p>
+<div class="codeblock"><div class="caption">src/records/reports-page.jsx:76-92</div><pre><code><span class="tok-k">const</span> exportPng = () =&gt; {
+  <span class="tok-k">if</span> (!svgRef.current) <span class="tok-k">return</span>;
+  <span class="tok-k">const</span> source = serializeSvg(svgRef.current);
+  <span class="tok-k">const</span> image = <span class="tok-k">new</span> Image();
+  image.onload = () =&gt; {
+    <span class="tok-k">const</span> canvas = document.createElement(<span class="tok-s">&quot;canvas&quot;</span>);
+    <span class="tok-k">const</span> scale = <span class="tok-n">2</span>;
+    canvas.width = chartWidth * scale;
+    canvas.height = height * scale;
+    <span class="tok-k">const</span> context = canvas.getContext(<span class="tok-s">&quot;2d&quot;</span>);
+    context.fillStyle = <span class="tok-s">&quot;#f7f0e1&quot;</span>;
+    context.fillRect(<span class="tok-n">0</span>, <span class="tok-n">0</span>, canvas.width, canvas.height);
+    context.drawImage(image, <span class="tok-n">0</span>, <span class="tok-n">0</span>, canvas.width, canvas.height);
+    canvas.toBlob((blob) =&gt; blob &amp;&amp; downloadBlob(blob, <span class="tok-s">`${filename}.png`</span>), <span class="tok-s">&quot;image/png&quot;</span>);
+  };
+  image.src = <span class="tok-s">`data:image/svg+xml;base64,${window.btoa(unescape(encodeURIComponent(source)))}`</span>;
+};</code></pre></div>
+<p>The <code>unescape(encodeURIComponent(...))</code> pair turns the UTF-8 string into Latin-1 bytes
+so <code>btoa</code> accepts labels with Arabic or other non-Latin characters. An SVG drawn through
+an <code>&lt;img&gt;</code> cannot load the page's web fonts, so the PNG appears to fall back to a
+generic sans-serif face (not verified).</p>
+<p><strong>Inner functions of <code>BarChart</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>exportSvg</code></td><td>71</td><td>Downloads the serialised SVG as <code>{filename}.svg</code>.</td></tr><tr><td><code>exportPng</code></td><td>76</td><td>Renders the SVG onto a 2x canvas with the paper background and downloads <code>{filename}.png</code>.</td></tr></tbody></table>
+<h3 id="reportspage" class="fn"><code>ReportsPage()</code></h3>
+<p><code>src/records/reports-page.jsx:140</code> · React component · default export · calls <code>GET /api/session</code>, <code>GET /api/reports/summary</code>, <code>GET /api/reports/records</code></p>
+<p>The screen. State: <code>filters</code>, <code>page</code>, <code>summary</code>, <code>options</code> (filter choices), <code>rows</code>,
+<code>meta</code> (<code>total</code>, <code>totalPages</code>), <code>loading</code>, <code>error</code>, <code>authError</code>, <code>user</code>; <code>abortRef</code>
+holds the current <code>AbortController</code>.</p>
+<div class="codeblock"><div class="caption">src/records/reports-page.jsx:168-183</div><pre><code><span class="tok-k">const</span> load = useCallback(<span class="tok-k">async</span> () =&gt; {
+  abortRef.current?.abort();
+  <span class="tok-k">const</span> controller = <span class="tok-k">new</span> AbortController();
+  abortRef.current = controller;
+  setLoading(<span class="tok-k">true</span>);
+  setError(<span class="tok-s">&quot;&quot;</span>);
+  setAuthError(<span class="tok-k">false</span>);
+
+  <span class="tok-k">try</span> {
+    <span class="tok-k">const</span> [summaryResponse, recordsResponse] = <span class="tok-k">await</span> Promise.all([
+      fetch(<span class="tok-s">`${API_URL}/reports/summary?${queryString}`</span>, { credentials: <span class="tok-s">&quot;include&quot;</span>, signal: controller.signal }),
+      fetch(<span class="tok-s">`${API_URL}/reports/records?${queryString}&amp;page=${page}&amp;pageSize=${PAGE_SIZE}`</span>, {
+        credentials: <span class="tok-s">&quot;include&quot;</span>,
+        signal: controller.signal,
+      }),
+    ]);</code></pre></div>
+<p>Aborting before each new pair means a slow answer for an old filter can never
+overwrite the rows of a newer one.</p>
+<p><strong>Returns:</strong> the page markup.
+<strong>Side effects:</strong> network calls, timers, file downloads.
+<strong>Called by:</strong> <code>App</code> routes <code>/dc/reports</code>, <code>/engineer/reports</code>, <code>/design/c/reports</code>.
+<strong>Calls:</strong> <code>AppHeader</code>, <code>Combobox</code>, <code>BarChart</code>, <code>DocumentReferences</code>,
+<code>isCompletedDocument</code>, <code>revisionLabel</code>, <code>revisionNumberName</code>, <code>shortDate</code>, <code>withBase</code>.</p>
+<p><strong>Inner functions of <code>ReportsPage</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>load</code></td><td>168</td><td>Aborts the previous request pair, fetches summary and one page of records in parallel, and sets data, auth or error state. Also the <strong>Try again</strong> handler.</td></tr><tr><td><code>setFilter</code></td><td>211</td><td>Curried setter: <code>setFilter(key)</code> returns a handler that sets that filter and resets the page to 1.</td></tr><tr><td><code>chartRows</code></td><td>219</td><td>Turns a <code>{ label: count }</code> map into rows sorted by count, largest first.</td></tr></tbody></table>
+<p>Unnamed inline handlers: <strong>Reset filters</strong> (<code>src/records/reports-page.jsx:268</code>) sets page 1
+and <code>EMPTY_FILTERS</code>; Previous and Next (lines 410, 413) change <code>page</code>; the date inputs
+call <code>setFilter(&quot;dateFrom&quot;)</code> and <code>setFilter(&quot;dateTo&quot;)</code>.</p>
+<h2 id="notes-and-gotchas">Notes and gotchas</h2>
+<ul><li><strong>Scope is server-side.</strong> Engineers and heads cannot widen their view from the browser: the server filters by their canonical department (or, without one, by their own username) before applying the query filters.</li><li><strong>Counters follow filters.</strong> &quot;Active&quot; and &quot;Archived&quot; are counted within the filtered set, not across the whole register (<code>backend/server.js:2251-2265</code>).</li><li><strong>Server error text is lost.</strong> A 400 such as &quot;From date must be on or before To date&quot; shows only &quot;The report could not be loaded.&quot;</li><li><strong>Header key before the session answers.</strong> Until <code>GET /api/session</code> returns, the page passes <code>current=&quot;report&quot;</code> (the DC key), so an engineer's &quot;Reports&quot; tab is not highlighted for a moment.</li><li><strong>Date chart labels</strong> are <code>YYYY-MM-DD</code> strings, or <code>Unknown</code> for a record with no report date. <code>Unknown</code> sorts after the dates, so it stays among the &quot;last eight&quot;.</li><li><strong><code>meta.page</code> is never set</strong>, so the pager always shows the local <code>page</code>.</li><li><strong>Unused payload.</strong> The summary response also carries <code>all</code>, <code>recent</code>, <code>appliedFilters</code> and <code>wordTemplates</code>, which this page does not read.</li><li><strong>Downloads and expired sessions.</strong> Because exports are plain links, an expired session makes the browser save the JSON error body under the export's name rather than showing a message.</li><li><strong>No browser-storage keys</strong> are used by this page.</li></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          pre.replaceWith(holder.firstElementChild || holder);
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "14-frontend-reports:1796489789796", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>

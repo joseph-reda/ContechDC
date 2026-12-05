@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Records Workspace (My Records, Queue, Revision, Archive)</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-frontend">
+  <p class="eyebrow">Frontend</p>
+  <h1>Records Workspace (My Records, Queue, Revision, Archive)</h1>
+  <p class="summary">One configurable list screen that serves the engineer's &quot;My records&quot; page and the document controller's queue, revision register and archive, with its filters, grouped tables and row actions.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 2 files</span></div>
+</header>
+<main>
+<h2 id="at-a-glance">At a glance</h2>
+<table><thead><tr><th>Route(s)</th><th>Mode</th><th>Who uses it</th><th>Main file</th><th>API endpoints called</th></tr></thead><tbody><tr><td><code>/engineer-records</code></td><td><code>mine</code></td><td><code>engineer</code>, <code>head</code></td><td><code>src/records/records-workspace.jsx</code> (907 lines)</td><td><code>GET /api/engineer/records/page</code>, <code>GET /api/session</code></td></tr><tr><td><code>/dc/all</code> (also where <code>/dc</code> and a DC user's <code>/</code> redirect)</td><td><code>queue</code></td><td><code>dc</code>, <code>admin</code></td><td>same</td><td><code>GET /api/dc/queue</code>, row and group actions</td></tr><tr><td><code>/dc/revision</code></td><td><code>revision</code></td><td><code>dc</code>, <code>admin</code></td><td>same</td><td><code>GET /api/dc/queue?kind=revision</code>, row and group actions</td></tr><tr><td><code>/dc-archive</code></td><td><code>archive</code></td><td><code>dc</code>, <code>admin</code></td><td>same</td><td><code>GET /api/archive/dc</code>, <code>POST /api/update-action</code>, <code>POST /api/unarchive</code></td></tr><tr><td><code>/design/c/records</code>, <code>/design/c/queue</code>, <code>/design/c/archive</code></td><td>same modes</td><td>design preview routes</td><td>same</td><td>same</td></tr></tbody></table>
+<p><code>src/App.jsx</code> lazy-loads the component and wraps every route in <code>ProtectedRoute</code> with the roles above. The filter dropdowns use <code>Combobox</code> from <code>src/records/combobox.jsx</code>, which is also used by the reports page.</p>
+<h2 id="what-the-user-sees-and-does">What the user sees and does</h2>
+<p>The screen is one component, <code>RecordsWorkspace</code>, driven by a <code>mode</code> prop. A table of settings, <code>MODES</code> (<code>records-workspace.jsx:28-90</code>), decides the title, the endpoint, which columns appear, and which actions are allowed:</p>
+<table><thead><tr><th>Mode</th><th>Title</th><th>Endpoint</th><th>Layout</th><th>Row actions</th></tr></thead><tbody><tr><td><code>mine</code></td><td>My records</td><td><code>/engineer/records/page</code></td><td>one flat table, 25 rows per page, sortable</td><td>none (action shown read-only)</td></tr><tr><td><code>queue</code></td><td>Document control queue</td><td><code>/dc/queue</code></td><td>grouped tables, all rows</td><td>Copy, Word, Complete (revisions), Archive</td></tr><tr><td><code>revision</code></td><td>Revision register</td><td><code>/dc/queue</code> with <code>kind=revision</code></td><td>grouped tables, all rows</td><td>Copy, Word, Complete</td></tr><tr><td><code>archive</code></td><td>Archived records</td><td><code>/archive/dc</code></td><td>grouped tables, all rows, sortable, fewer columns</td><td>action select (A to D), Restore, Copy, Word</td></tr></tbody></table>
+<p>Every mode shows:</p>
+<ol><li>A header (<code>AppHeader</code>), a title and a subtitle. In <code>mine</code> mode a line names the engineer's discipline and its record count (<code>scope</code>).</li><li>Four summary tiles: Records, Pending, Completed, Archived (from the server's <code>summary</code>).</li><li>A filter panel: a search box, comboboxes for type, project, discipline, location, status, description (and action in the archive), and a date range. The record count, a sort toggle (sortable modes), &quot;Copy visible rows&quot; (only for a paged DC list, which no current mode is), and &quot;Reset filters&quot;.</li><li>The records: grouped tables per type, project and department (<code>DcGroupedTables</code>) in DC modes, or one paged table in <code>mine</code> mode. Grouped tables offer <strong>Copy all</strong> and <strong>Archive all</strong> per table through <code>useGroupActions</code>.</li></ol>
+<p>States: skeleton rows or &quot;Loading records…&quot; while loading; &quot;No records match these filters&quot; with a Clear filters button when empty; a sign-in notice on 401/403; an error notice with <strong>Try again</strong> on other failures. Short messages appear in a toast that hides itself after 4.2 seconds.</p>
+<h2 id="diagrams">Diagrams</h2>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  routes[&quot;App.jsx routes&quot;] --&gt; guard[&quot;ProtectedRoute&quot;]
+  guard --&gt; ws[&quot;RecordsWorkspace (mode)&quot;]
+  ws --&gt; header[&quot;AppHeader&quot;]
+  ws --&gt; cb[&quot;Combobox filters&quot;]
+  ws --&gt; grouped[&quot;DcGroupedTables (DC modes)&quot;]
+  ws --&gt; flat[&quot;Flat paged table (mine)&quot;]
+  grouped --&gt; row[&quot;renderRow&quot;]
+  flat --&gt; row
+  row --&gt; refs[&quot;DocumentReferences&quot;]
+  ws --&gt; ga[&quot;useGroupActions (Copy all, Archive all dialog)&quot;]
+  ws --&gt; clip[&quot;excelClipboardService copyRow&quot;]</pre><figcaption>Component tree of the records workspace</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+  actor User
+  participant WS as RecordsWorkspace
+  participant API as Node API
+  User-&gt;&gt;WS: types in search or picks a filter
+  WS-&gt;&gt;WS: setFilter resets page to 1
+  WS-&gt;&gt;WS: load is recreated, 260 ms timer starts
+  WS-&gt;&gt;WS: previous request aborted
+  WS-&gt;&gt;API: GET endpoint with filters, page, pageSize
+  alt 401 or 403
+    API--&gt;&gt;WS: refused
+    WS-&gt;&gt;WS: authError, show sign-in notice
+  else OK
+    API--&gt;&gt;WS: rows, total, summary, filters, scope
+    WS-&gt;&gt;WS: set rows, meta, summary, options
+  end</pre><figcaption>Loading the list after a filter change</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">stateDiagram-v2
+  [*] --&gt; Pending: engineer submits
+  Pending --&gt; Completed: Word downloaded or Complete clicked
+  Pending --&gt; Archived: Archive or Archive all
+  Completed --&gt; Archived: Archive or Archive all
+  Archived --&gt; Pending: Restore (archive mode)</pre><figcaption>Life of a record as seen from the DC modes</figcaption></figure>
+<h2 id="how-it-works">How it works</h2>
+<ol><li><strong>Mode configuration.</strong> <code>config = MODES[mode] || MODES.mine</code>. Flags such as <code>grouped</code>, <code>sortable</code>, <code>withAction</code>, <code>withRowActions</code>, <code>withRestore</code>, <code>showPeople</code> and <code>readonlyAction</code> switch parts of the UI on and off; the <code>columns</code> memo (<code>:412-446</code>) builds the header list from them, and in archive mode drops the columns listed in <code>ARCHIVE_HIDDEN_COLUMNS</code> because the group headers already show type, project and department.</li><li><strong>Session.</strong> On mount the component reads <code>GET /api/session</code> to know the user name; it is only used as <code>downloadedBy</code> when a revision is completed.</li><li><strong>Loading</strong> (<code>load</code>, <code>:196-240</code>). Builds the query from the non-empty filters, adds <code>includeArchived=true</code> in <code>mine</code> mode, <code>sort</code> when the server sorts (<code>mine</code> only), the mode's <code>fixedParams</code>, and paging: grouped modes ask for <code>page=1&amp;pageSize=all</code> because group actions must see whole groups. The previous request is aborted through <code>abortRef</code>. An effect calls <code>load</code> 260 ms after the last change (<code>:242-245</code>), which debounces typing in the search box.</li><li><strong>Sorting.</strong> <code>sortOrder</code> (newest or oldest first by creation date) is kept for the visit only. In <code>mine</code> mode it goes to the server so every page agrees; in archive mode it is passed to <code>DcGroupedTables</code>, which re-orders rows on screen. Queue and revision modes are always ordered by serial number.</li><li><strong>Row actions.</strong> Each action sets <code>savingId</code> to disable that row's buttons, calls the API, then updates <code>rows</code> locally instead of reloading: archive and restore remove the row and decrement <code>meta.total</code>; complete sets <code>isDone</code>; a new action letter replaces <code>action</code>. Word download reloads the list afterwards because the server marks the record as downloaded.</li><li><strong>Group actions.</strong> <code>useGroupActions</code> supplies <code>copyAll</code> and <code>requestArchive</code> (with its confirmation <code>dialog</code>) to <code>DcGroupedTables</code>; after a group archive it calls <code>load</code>.</li></ol>
+<h2 id="api-calls">API calls</h2>
+<table><thead><tr><th>Method + path</th><th>Called from</th><th>Purpose</th><th>Request body</th><th>Response used for</th></tr></thead><tbody><tr><td><code>GET /api/session</code></td><td>mount effect</td><td>current user</td><td>none</td><td><code>user.username</code></td></tr><tr><td><code>GET /api/engineer/records/page</code></td><td><code>load</code> (<code>mine</code>)</td><td>discipline records, paged</td><td>query: filters, <code>includeArchived</code>, <code>sort</code>, <code>page</code>, <code>pageSize</code></td><td><code>records</code>, <code>total</code>, <code>totalPages</code>, <code>summary</code>, <code>filters</code>, <code>scope</code></td></tr><tr><td><code>GET /api/dc/queue</code></td><td><code>load</code> (<code>queue</code>, <code>revision</code>)</td><td>active documents (no SD)</td><td>query: filters, <code>kind=revision</code> for the register, <code>pageSize=all</code></td><td><code>items</code>, <code>summary</code>, <code>filters</code></td></tr><tr><td><code>GET /api/archive/dc</code></td><td><code>load</code> (<code>archive</code>)</td><td>archived documents</td><td>query: filters, <code>pageSize=all</code></td><td><code>archive</code>, <code>summary</code>, <code>filters</code></td></tr><tr><td><code>POST /api/update-action</code></td><td><code>updateAction</code></td><td>set action A, B, C or D</td><td><code>{ collection, action, uniqueId }</code></td><td>success only; row updated locally</td></tr><tr><td><code>POST /api/unarchive</code></td><td><code>restore</code></td><td>restore an archived record</td><td><code>{ collection, uniqueId }</code></td><td>success only; row removed locally</td></tr><tr><td><code>POST /api/dc/documents/:id/word</code></td><td><code>downloadWord</code></td><td>generate the Word file</td><td><code>{}</code></td><td><code>.docx</code> blob, <code>x-contech-template</code> header for the toast</td></tr><tr><td><code>POST /api/archive</code></td><td><code>archiveItem</code></td><td>archive one record</td><td><code>{ uniqueId, collection, role }</code></td><td>success only; row removed locally</td></tr><tr><td><code>POST /api/{collection}/mark-done</code></td><td><code>completeItem</code></td><td>mark a revision complete</td><td><code>{ uniqueId, downloadedBy }</code></td><td>success only; row marked done</td></tr></tbody></table>
+<p>The group actions (<code>Copy all</code>, <code>Archive all</code>) call their own endpoints through <code>src/archiveService.js</code>; they are described in the DC workspace section.</p>
+<h2 id="files">Files</h2>
+<table><thead><tr><th>File</th><th>Lines</th><th>Role</th></tr></thead><tbody><tr><td><code>src/records/records-workspace.jsx</code></td><td>907</td><td>the screen: mode table, data helpers, loading, filters, row actions, both table layouts</td></tr><tr><td><code>src/records/combobox.jsx</code></td><td>195</td><td>filter dropdown with a search box, keyboard support and optional free-text value</td></tr></tbody></table>
+<h2 id="functions-reference" class="page-break">Functions reference</h2>
+<h4 id="srcrecordsrecords-workspacejsx">src/records/records-workspace.jsx</h4>
+<p>Small pure helpers that read a record object. They tolerate the different shapes of IR, CPR, TR, revision and shop-drawing records.</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>statusOf(item)</code></td><td>114</td><td>Returns <code>{ label, tone }</code>: Archived when <code>isArchived</code>, Completed when <code>isDone</code>, otherwise Pending.</td></tr><tr><td><code>typeOf(item)</code></td><td>120</td><td><code>REVISION</code> for revisions, <code>SD</code> when <code>sdNo</code> is set, otherwise <code>requestType</code> (or CPR/IR from <code>isCPR</code>) upper-cased. Used for the clipboard <code>locationType</code>.</td></tr><tr><td><code>shownType(item)</code></td><td>127</td><td>The Type column: <code>baseType</code> when present (a revision shows the type it revises), else <code>typeOf</code>.</td></tr><tr><td><code>numberFor(item)</code></td><td>131</td><td>First of <code>irNo</code>, <code>revNo</code>, <code>sdNo</code>, <code>displayNumber</code>, <code>uniqueId</code>, <code>id</code>, or a dash.</td></tr><tr><td><code>dateFor(item, mode)</code></td><td>135</td><td>Archive mode: <code>archivedAt</code>, then <code>sentAt</code>, then <code>createdAt</code>. Other modes: <code>sentAt</code>, <code>createdAt</code>, <code>receivedDate</code>.</td></tr><tr><td><code>shortDate(value)</code></td><td>140</td><td>Formats a date as <code>05 Dec 2026</code> (<code>en-GB</code>); an unparsable value shows its first 10 characters; empty shows a dash.</td></tr><tr><td><code>attachmentsOf(item)</code></td><td>148</td><td>Unique attachment texts from every array in <code>item.tags</code> plus the older <code>item.attachments</code>.</td></tr><tr><td><code>referencesOf(item)</code></td><td>155</td><td>The <code>refDrawings</code> array as strings, empty values removed.</td></tr></tbody></table>
+<h3 id="recordsworkspace-mode" class="fn"><code>RecordsWorkspace({ mode })</code></h3>
+<p><code>src/records/records-workspace.jsx:159</code> · React component · default export · calls the endpoints in the API calls table</p>
+<p>The single list screen behind four routes. It owns the filters, paging, sort order, loaded rows, summary, filter options, toast and per-row busy state, and renders either grouped tables or one paged table.</p>
+<table><thead><tr><th>Prop</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>mode</code></td><td><code>&quot;mine&quot;</code> | <code>&quot;queue&quot;</code> | <code>&quot;revision&quot;</code> | <code>&quot;archive&quot;</code></td><td>picks an entry of <code>MODES</code>; unknown values fall back to <code>mine</code></td></tr></tbody></table>
+<p><strong>Returns:</strong> JSX.
+<strong>Side effects:</strong> network calls, a debounce timer, an abort controller, a toast timer, file download through a temporary <code>&lt;a&gt;</code> element, clipboard writes.
+<strong>Calls:</strong> <code>Combobox</code>, <code>DcGroupedTables</code>, <code>useGroupActions</code>, <code>DocumentReferences</code>, <code>copyRow</code>, <code>copyAllRows</code>, <code>documentFileBase</code>, <code>decodeTemplateHeader</code>, <code>isCompletedDocument</code>, <code>revisionLabel</code>, <code>revisionNumberName</code>, <code>withBase</code>.</p>
+<div class="codeblock"><div class="caption">src/records/records-workspace.jsx:208-213</div><pre><code><span class="tok-k">if</span> (mode === <span class="tok-s">&quot;mine&quot;</span>) params.set(<span class="tok-s">&quot;includeArchived&quot;</span>, <span class="tok-s">&quot;true&quot;</span>);
+<span class="tok-k">if</span> (serverSort) params.set(<span class="tok-s">&quot;sort&quot;</span>, serverSort);
+<span class="tok-k">for</span> (<span class="tok-k">const</span> [key, value] <span class="tok-k">of</span> Object.entries(config.fixedParams || {})) params.set(key, value);
+<span class="tok-c">// Grouped tables hold whole groups, so those screens are never paged.</span>
+params.set(<span class="tok-s">&quot;page&quot;</span>, config.grouped ? <span class="tok-s">&quot;1&quot;</span> : String(page));
+params.set(<span class="tok-s">&quot;pageSize&quot;</span>, config.grouped ? <span class="tok-s">&quot;all&quot;</span> : String(PAGE_SIZE));</code></pre></div>
+<p><code>pageSize=all</code> matters because <strong>Copy all</strong> and <strong>Archive all</strong> must act on every record of a type, project and department group; a paged list would silently act on a partial group. The server's <code>pageSizeFrom</code> has no cap for <code>all</code> for the same reason.</p>
+<p><strong>Inner functions of <code>RecordsWorkspace</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>load</code></td><td>196</td><td><code>useCallback</code>: aborts the previous request, builds the query, fetches the mode's endpoint, and stores rows, meta, summary, filter options and scope; sets <code>authError</code> on 401/403.</td></tr><tr><td><code>setFilter</code></td><td>249</td><td>Curried setter <code>setFilter(key)(value)</code>: resets to page 1 and stores one filter value.</td></tr><tr><td><code>toggleSortOrder</code></td><td>254</td><td>Switches newest/oldest first and resets to page 1.</td></tr><tr><td><code>resetFilters</code></td><td>259</td><td>Restores <code>EMPTY_FILTERS</code> and page 1.</td></tr><tr><td><code>updateAction</code></td><td>264</td><td><code>POST /api/update-action</code> with the chosen letter; updates the row on success, toasts on failure.</td></tr><tr><td><code>restore</code></td><td>283</td><td><code>POST /api/unarchive</code>; removes the row and decrements the total.</td></tr><tr><td><code>notify</code></td><td>303</td><td>Shows the toast with a tone and hides it after 4.2 s.</td></tr><tr><td><code>downloadWord</code></td><td>310</td><td><code>POST /api/dc/documents/:id/word</code>, saves the blob as <code>{documentFileBase}.docx</code>, names the template used in the toast, then reloads.</td></tr><tr><td><code>archiveItem</code></td><td>343</td><td><code>POST /api/archive</code> for one record; removes the row.</td></tr><tr><td><code>completeItem</code></td><td>364</td><td><code>POST /api/{collection}/mark-done</code>; marks the row done. Offered for revisions that are not done.</td></tr><tr><td><code>copyOne</code></td><td>389</td><td>Copies one row for Excel through <code>copyRow</code>.</td></tr><tr><td><code>copyVisible</code></td><td>398</td><td>Copies all loaded non-revision rows through <code>copyAllRows</code>; shown only for a paged DC list.</td></tr><tr><td><code>renderRow</code></td><td>448</td><td>Renders one <code>&lt;tr&gt;</code>: the engineer layout (document, revision, location, description, attachments and references, downloaded/archived, action) or the DC layout driven by the mode flags. Completed rows get the <code>row-done</code> class.</td></tr></tbody></table>
+<p>Inline handlers also dismiss the toast (<code>:677</code>) and move between pages (<code>:888</code>, <code>:894</code>).</p>
+<h4 id="srcrecordscomboboxjsx">src/records/combobox.jsx</h4>
+<h3 id="combobox-label-value-options-onchange-placeholder-allowcustom-customlabel-id" class="fn"><code>Combobox({ label, value, options, onChange, placeholder, allowCustom, customLabel, id })</code></h3>
+<p><code>src/records/combobox.jsx:9</code> · React component · named export</p>
+<p>A filter dropdown. A trigger button shows the current value or the placeholder; opening it shows a search box and a list that narrows as the user types. The first list entry is always the placeholder (&quot;All types&quot;, &quot;Any location&quot;…), which clears the filter. With <code>allowCustom</code>, a typed text that matches no option is offered first as <code>Contains &quot;text&quot;</code> (or the <code>customLabel</code> given), so the user can filter by free text. A small × button next to the trigger clears the value.</p>
+<table><thead><tr><th>Prop</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>label</code></td><td>string</td><td>visible label and ARIA names</td></tr><tr><td><code>value</code></td><td>string</td><td>current filter value (controlled)</td></tr><tr><td><code>options</code></td><td>string array</td><td>choices; matched case-insensitively</td></tr><tr><td><code>onChange</code></td><td>function</td><td>receives the chosen value, or <code>&quot;&quot;</code> to clear</td></tr><tr><td><code>placeholder</code></td><td>string</td><td>text of the &quot;no filter&quot; choice, default <code>&quot;All&quot;</code></td></tr><tr><td><code>allowCustom</code></td><td>boolean</td><td>allow a free-text value</td></tr><tr><td><code>customLabel</code></td><td>string</td><td>prefix of the free-text choice, default <code>&quot;Use&quot;</code></td></tr><tr><td><code>id</code></td><td>string</td><td>optional id for the trigger; otherwise generated with <code>useId</code></td></tr></tbody></table>
+<p><strong>Returns:</strong> JSX.
+<strong>Side effects:</strong> while open, a document <code>mousedown</code> listener closes it on outside clicks; opening focuses the search box on the next animation frame; choosing returns focus to the trigger.</p>
+<p><strong>Inner functions of <code>Combobox</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>onPointerDown</code></td><td>40</td><td>Document listener: closes the popup when the click is outside the root element.</td></tr><tr><td><code>choose</code></td><td>55</td><td>Applies the option at an index (the typed text when it is the custom entry), closes the popup and refocuses the trigger.</td></tr><tr><td><code>onListKeyDown</code></td><td>64</td><td>Arrow keys move the active option, Enter chooses it, Escape closes and refocuses, Tab closes.</td></tr></tbody></table>
+<h2 id="notes-and-gotchas">Notes and gotchas</h2>
+<ul><li><strong>Two dropdown components.</strong> This screen uses <code>Combobox</code>; the engineer form uses <code>SearchableInput</code>. They behave differently (button trigger with a search box versus a typing input; free text allowed versus not; <code>mousedown</code> versus <code>pointerdown</code>). Keep this in mind when fixing a dropdown bug.</li><li><strong>Local updates.</strong> After archive, restore, complete or an action change, the row is updated locally, but the summary tiles are not recalculated until the next load.</li><li><strong>Action C.</strong> Choosing action C on an IR in the archive makes the server create a revision; the page only updates the action letter, so the new revision appears in the revision register on its next load.</li><li><strong>Error messages.</strong> Row actions show fixed messages such as &quot;Action could not be saved.&quot; and do not read the server's error text.</li><li><strong>Single-row archive</strong> in the queue has no confirmation, unlike <strong>Archive all</strong>, which opens a dialog. Archived rows can be restored from the archive.</li><li><strong>SD is hidden.</strong> <code>TYPE_OPTIONS</code> leaves out <code>SD</code>, and <code>/api/dc/queue</code> drops SD records on the server.</li><li><strong>Free-text filters.</strong> Location and description accept any text (<code>allowCustom</code>); the server applies them as filters through <code>filterDocuments</code>.</li></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          pre.replaceWith(holder.firstElementChild || holder);
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "13-frontend-records-workspace:1796489788268", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>

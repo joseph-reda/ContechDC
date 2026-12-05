@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Reports, Excel Files and Engineer Records</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-backend">
+  <p class="eyebrow">Backend</p>
+  <h1>Reports, Excel Files and Engineer Records</h1>
+  <p class="summary">The report endpoints (paged list, summary, CSV and Excel export), the read-only Excel register browser, and the engineer records endpoints, with the discipline scoping that keeps each engineer inside their own department.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 3 files</span></div>
+</header>
+<main>
+<h2 id="at-a-glance">At a glance</h2>
+<table><thead><tr><th>Responsibility</th><th>Main file(s)</th><th>Lines</th><th>Depends on</th><th>Used by</th></tr></thead><tbody><tr><td>Report access, filters and <code>/reports/*</code> routes</td><td><code>backend/server.js</code></td><td>2177–2302</td><td><code>allDocuments</code>, <code>filterDocuments</code>, <code>summarizeDocuments</code>, <code>filterOptions</code> (documents workflow PDF), <code>word.js</code></td><td><code>src/records/reports-page.jsx</code></td></tr><tr><td>Excel register generation</td><td><code>backend/report-excel.js</code></td><td>1–89</td><td><code>office-zip.js</code>, <code>backend/templates/report-register.xlsx</code></td><td><code>GET /reports/export.xlsx</code></td></tr><tr><td>Excel file browser (list, preview, download)</td><td><code>backend/excel-files.js</code>, <code>backend/server.js</code></td><td>1–178, 2304–2327</td><td><code>office-zip.js</code>, <code>instance.js</code> (<code>excelDirectories</code>)</td><td>DC Excel viewer</td></tr><tr><td>Engineer records</td><td><code>backend/server.js</code></td><td>2329–2384</td><td><code>allDocuments</code>, <code>withRecordAttribution</code>, <code>serialOrdering.js</code></td><td><code>src/records/records-workspace.jsx</code> (engineer mode)</td></tr></tbody></table>
+<h2 id="responsibilities">Responsibilities</h2>
+<p>This module answers the question &quot;which documents exist, and how do I get them out as a list?&quot;. It owns:</p>
+<ul><li>who may run reports, and which records each role may see in them;</li><li>filter validation for dates;</li><li>the four report outputs: a paged JSON list, a summary with counts, a CSV file and a styled Excel register;</li><li>a read-only browser for <code>.xlsx</code> files that the office keeps in a configured folder (<code>EXCEL_FILES_DIR</code>);</li><li>the engineer's record list (all records of their discipline, paged and filtered).</li></ul>
+<p>It does not own the filtering rules themselves (<code>filterDocuments</code>, <code>summarizeDocuments</code>, <code>filterOptions</code> and <code>allDocuments</code> live earlier in <code>server.js</code> and are explained in the documents workflow PDF), and it never writes records. Both Excel paths read and write <code>.xlsx</code> files directly as ZIP archives through <code>backend/office-zip.js</code>, with no spreadsheet library.</p>
+<h2 id="diagrams">Diagrams</h2>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+participant UI as Reports page
+participant R as Report route
+participant G as requireReportsAccess and validateReportFilters
+participant S as scopedReportSource
+participant F as filterDocuments
+participant X as createReportWorkbook
+UI-&gt;&gt;R: GET /api/reports/export.xlsx with filters
+R-&gt;&gt;G: role check, date check
+G--&gt;&gt;R: next or 403 or 400
+R-&gt;&gt;S: records by scope and by the user's discipline
+S--&gt;&gt;R: source records
+R-&gt;&gt;F: apply query filters
+F--&gt;&gt;R: matching records
+R-&gt;&gt;X: build the workbook from the template
+X--&gt;&gt;R: xlsx bytes
+R--&gt;&gt;UI: file download plus X-Contech-Record-Count</pre><figcaption>Report request flow (shared by the four report routes)</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+req[&quot;Request with req.user&quot;] --&gt; role{&quot;role?&quot;}
+role -- &quot;admin or dc&quot; --&gt; all[&quot;all records in the chosen scope&quot;]
+role -- &quot;engineer or head&quot; --&gt; dept{&quot;user has a department?&quot;}
+dept -- yes --&gt; same[&quot;records whose canonical department matches&quot;]
+dept -- no --&gt; own[&quot;only records the user raised&quot;]
+role -- other --&gt; deny[&quot;403&quot;]</pre><figcaption>Who sees which records in reports and engineer views</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">flowchart LR
+tpl[&quot;report-register.xlsx template&quot;] --&gt; hdr[&quot;rows 1 to 8 kept: title, totals, filters, column headers&quot;]
+tpl --&gt; sty[&quot;row 9 and 10 styles read as zebra styles&quot;]
+hdr --&gt; body[&quot;rows 9 and on: one row per record, 21 columns A to U&quot;]
+sty --&gt; body
+body --&gt; extra[&quot;placeholders filled, frozen pane, autofilter, A3 landscape print area&quot;]
+extra --&gt; zip[&quot;writeZipEntries&quot;]</pre><figcaption>Excel register layout produced by createReportWorkbook</figcaption></figure>
+<h2 id="endpoints">Endpoints</h2>
+<p>All routes are under <code>/api</code> and behind the global <code>requireAuth</code>.</p>
+<table><thead><tr><th>Method</th><th>Path</th><th>Roles allowed</th><th>What it does</th><th>Main validation / errors</th></tr></thead><tbody><tr><td>GET</td><td><code>/reports/records</code></td><td>admin, dc, engineer, head</td><td>Paged, filtered list sorted newest first</td><td>400 for bad dates or <code>page</code>/<code>pageSize</code> (1–100)</td></tr><tr><td>GET</td><td><code>/reports/summary</code></td><td>admin, dc, engineer, head</td><td>Counts for active, archived and filtered sets, filter options, the 10 most recent records, Word template folder info</td><td>400 for bad dates</td></tr><tr><td>GET</td><td><code>/reports/export.csv</code></td><td>admin, dc, engineer, head</td><td>CSV download (UTF-8 with BOM) of the filtered records</td><td>400 for bad dates</td></tr><tr><td>GET</td><td><code>/reports/export.xlsx</code></td><td>admin, dc, engineer, head</td><td>Styled Excel register of the filtered records</td><td>400 for bad dates</td></tr><tr><td>GET</td><td><code>/excel-files</code></td><td>admin, dc</td><td>Lists the <code>.xlsx</code> files in the Excel folder with their sheets</td><td>none</td></tr><tr><td>GET</td><td><code>/excel-files/:id/preview</code></td><td>admin, dc</td><td>Returns a window of rows of one sheet</td><td>404 when the file is not found, 400 otherwise</td></tr><tr><td>GET</td><td><code>/excel-files/:id/download</code></td><td>admin, dc</td><td>Sends the workbook file</td><td>404 for a bad id or missing file</td></tr><tr><td>GET</td><td><code>/engineer/filter-options</code></td><td>engineer, head</td><td>Filter choices built from the engineer's visible records</td><td>403 for other roles</td></tr><tr><td>GET</td><td><code>/engineer/records/page</code></td><td>engineer, head</td><td>Paged, filtered records of the engineer's discipline with a summary</td><td>403 for other roles</td></tr></tbody></table>
+<h2 id="how-it-works">How it works</h2>
+<ol><li><strong>Access.</strong> <code>requireReportsAccess</code> allows the four known roles. <code>scopedReportSource</code> then narrows the data: admins and document controllers see everything; engineers and heads see their canonical department only (<code>Civil</code> and ST aliases match through <code>canonicalDepartment</code>). A user with no department sees only the records they raised. The <code>scope</code> query (<code>active</code>, <code>archived</code>, anything else = all) picks the base set from <code>allDocuments</code>.</li><li><strong>Filters.</strong> <code>validateReportFilters</code> checks <code>dateFrom</code> and <code>dateTo</code> are real calendar dates (it round-trips them through <code>Date</code>, so <code>2025-02-30</code> is refused) and in order. The other filters (<code>type</code>, <code>project</code>, <code>department</code>, <code>action</code>, <code>status</code>, <code>location</code>, <code>description</code>, …) are applied by <code>filterDocuments</code>.</li><li><strong>Paged list.</strong> <code>/reports/records</code> sorts by <code>reportDate</code> descending and then by id, and slices the requested page.</li><li><strong>Summary.</strong> <code>/reports/summary</code> returns <code>summarizeDocuments</code> for active, archived and filtered sets, <code>filterOptions</code> built from <strong>all</strong> records in the user's scope (so filter dropdowns do not shrink as filters are applied), a text label of the applied filters, the ten newest records, and <code>getWordTemplateInfo()</code> from <code>word.js</code>.</li><li><strong>CSV.</strong> Eleven columns built by <code>reportRows</code>. Every cell is quoted; a value that starts with <code>=</code>, <code>+</code>, <code>@</code> or <code>-</code> (after spaces) gets a leading apostrophe so spreadsheet programs do not run it as a formula (CSV injection). A BOM makes Excel read the file as UTF-8, so Arabic text survives.</li><li><strong>Excel register.</strong> <code>createReportWorkbook</code> opens <code>backend/templates/report-register.xlsx</code>, keeps rows 1–8 (title, totals, filters, headers), reads the two body styles from rows 9 and 10, writes one row per record with an estimated height, fills the <code>{{PROJECT}}</code>, <code>{{TOTAL}}</code>, <code>{{GENERATED}}</code> and <code>{{FILTERS}}</code> placeholders, and adds a frozen pane, an autofilter, an A3 landscape page setup and print titles. All text cells are inline strings, never formulas.</li><li><strong>Excel browser.</strong> Files are identified by the base64url of their base name. <code>resolveWorkbook</code> refuses anything that is not a plain <code>.xlsx</code> base name inside the folder, so ids cannot walk out of it. Preview reads the sheet XML directly, resolves shared strings, and returns at most 100 rows and 30 columns.</li><li><strong>Engineer records.</strong> <code>visibleEngineerRecords</code> returns every non-archived record of the engineer's department (archived ones too with <code>includeArchived=true</code>). <code>/engineer/records/page</code> supports both page numbers and a JSON offset cursor, an optional &quot;today only&quot; filter, and orders rows with <code>compareSerialRecordsByOrder</code>, which keeps project and type grouping and only sorts inside each group by date (<code>sort=newest|oldest</code>).</li></ol>
+<h2 id="functions-reference" class="page-break">Functions reference</h2>
+<h4 id="backendreport-exceljs">backend/report-excel.js</h4>
+<p>Module constants: <code>templatePath</code> (URL of <code>templates/report-register.xlsx</code>), <code>columns</code> (<code>A</code>…<code>U</code>, 21 letters), <code>widths</code> (character widths used only to estimate row heights).</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>excelDate(value)</code></td><td>8</td><td>Converts a <code>YYYY-MM-DD…</code> value to an Excel serial day number (days since 1899-12-30, UTC); returns other values unchanged as text and empty values as <code>&quot;&quot;</code>.</td></tr><tr><td><code>numeric(value)</code></td><td>17</td><td>Returns <code>&quot;&quot;</code> for empty, a number when the value parses as one, else the text. Used for revision columns.</td></tr><tr><td><code>cell(reference, value, style)</code></td><td>47</td><td>Writes one <code>&lt;x:c&gt;</code>: a numeric <code>&lt;x:v&gt;</code> for finite numbers, otherwise an XML-escaped inline string with <code>xml:space=&quot;preserve&quot;</code>.</td></tr></tbody></table>
+<h3 id="reportvaluesitem" class="fn"><code>reportValues(item)</code></h3>
+<p><code>backend/report-excel.js:21</code> · function · exported</p>
+<p>Maps one record to the 21 register columns in template order: document number (<code>irNo</code>, <code>revNo</code> or <code>sdNo</code>), revision, hyperlink, latest revision, category, description, location, prototype, floor, received date, return date, action, status (<code>Completed</code> or <code>Pending</code>), remarks, soft copy, FileNet, project, discipline, type, submitted by, archived (<code>Yes</code>/<code>No</code>). The type falls back to <code>SD</code>, <code>REVISION</code>, <code>CPR</code> or <code>IR</code> from the record's flags when <code>requestType</code> is missing.</p>
+<p><strong>Returns:</strong> an array of 21 strings or numbers.</p>
+<h3 id="createreportworkbookitems-generatedat-filters-project" class="fn"><code>createReportWorkbook(items, { generatedAt, filters, project })</code></h3>
+<p><code>backend/report-excel.js:54</code> · function · exported · reads <code>templates/report-register.xlsx</code></p>
+<p>Builds the Excel register for the given records.</p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>items</code></td><td>array</td><td>the filtered records, already in output order</td></tr><tr><td><code>generatedAt</code></td><td>string</td><td>ISO time printed in the header (<code>T</code> replaced by a space, <code>UTC</code> added)</td></tr><tr><td><code>filters</code></td><td>string</td><td>the applied-filters label from <code>filterLabel</code></td></tr><tr><td><code>project</code></td><td>string</td><td>the project name shown in the header, or <code>All projects</code></td></tr></tbody></table>
+<p><strong>Returns:</strong> a <code>Buffer</code> with the <code>.xlsx</code> file.
+<strong>Errors:</strong> throws &quot;The report template is missing body styles&quot; when row 9 or 10 of the template lacks a styled cell for every column.</p>
+<div class="codeblock"><div class="caption">backend/report-excel.js:65-70</div><pre><code><span class="tok-k">const</span> rows = items.map((item, index) =&gt; {
+  <span class="tok-k">const</span> values = reportValues(item);
+  <span class="tok-k">const</span> lines = Math.max(...values.map((value, col) =&gt; String(value).split(<span class="tok-s">&quot;\n&quot;</span>).reduce((total, part) =&gt; total + Math.max(<span class="tok-n">1</span>, Math.ceil(part.length / Math.max(<span class="tok-n">8</span>, widths[col] - <span class="tok-n">4</span>))), <span class="tok-n">0</span>)));
+  <span class="tok-k">const</span> height = Math.min(<span class="tok-n">409</span>, Math.max(<span class="tok-n">41</span>, lines * <span class="tok-n">15</span> + <span class="tok-n">8</span>));
+  <span class="tok-k">return</span> <span class="tok-s">'&lt;x:row r=&quot;'</span> + (index + <span class="tok-n">9</span>) + <span class="tok-s">'&quot; ht=&quot;'</span> + height + <span class="tok-s">'&quot; customHeight=&quot;1&quot;&gt;'</span> + values.map((value, col) =&gt; cell(columns[col] + (index + <span class="tok-n">9</span>), value, styles[index % <span class="tok-n">2</span>][col])).join(<span class="tok-s">&quot;&quot;</span>) + <span class="tok-s">&quot;&lt;/x:row&gt;&quot;</span>;
+}).join(<span class="tok-s">&quot;&quot;</span>);</code></pre></div>
+<p>Excel does not compute row heights for generated files, so the code estimates the number of wrapped lines per cell from the column width and sets an explicit height between 41 and 409 points (Excel's maximum). Rows alternate between the style of template row 9 and row 10.</p>
+<h4 id="backendtemplatesreport-registerxlsx">backend/templates/report-register.xlsx</h4>
+<p>The template is produced by <code>backend/templates/create-report-template.mjs</code> (explained in the Word export PDF). Its body styles use the general number format, so the serial dates written by <code>excelDate</code> appear as plain numbers unless the template is edited to give columns J and K a date format (see the notes).</p>
+<h4 id="backendexcel-filesjs">backend/excel-files.js</h4>
+<p><code>candidateDirectories</code> is <code>excelDirectories</code> from <code>instance.js</code>: <code>EXCEL_FILES_DIR</code>, plus the original <code>Files/ExcelFiles</code> folders on non-strict instances.</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>getExcelDirectory()</code></td><td>10</td><td>The first candidate folder that exists, else the first candidate. Exported; also returned by <code>GET /excel-files</code>.</td></tr><tr><td><code>workbookFiles()</code></td><td>15</td><td>Absolute paths of the <code>.xlsx</code> files in that folder, skipping <code>~$</code> lock files and subfolders.</td></tr><tr><td><code>encodeId(filename)</code></td><td>23</td><td>Base64url of the base name: the public id of a file.</td></tr><tr><td><code>decodeId(id)</code></td><td>27</td><td>Reverses <code>encodeId</code>; returns <code>&quot;&quot;</code> on failure.</td></tr><tr><td><code>attributes(text)</code></td><td>44</td><td>Parses <code>name=&quot;value&quot;</code> pairs of an XML start tag into an object, decoding XML entities.</td></tr><tr><td><code>columnFromReference(reference)</code></td><td>86</td><td>Zero-based column index from a cell reference (<code>A1</code> gives 0, <code>AA3</code> gives 26).</td></tr><tr><td><code>rowFromReference(reference)</code></td><td>93</td><td>One-based row number from a cell reference, at least 1.</td></tr><tr><td><code>sharedStrings(byName)</code></td><td>97</td><td>Reads <code>xl/sharedStrings.xml</code> into an array, joining rich-text runs of each string.</td></tr></tbody></table>
+<h3 id="resolveworkbookid" class="fn"><code>resolveWorkbook(id)</code></h3>
+<p><code>backend/excel-files.js:31</code> · function · exported</p>
+<p>Turns a public id into an absolute path, safely. The decoded name must equal its own <code>path.basename</code> (no folders), end in <code>.xlsx</code>, resolve inside the Excel folder, and exist as a file.</p>
+<p><strong>Returns:</strong> the absolute path. <strong>Errors:</strong> &quot;Invalid Excel file identifier&quot; or &quot;Excel file not found&quot;.
+<strong>Called by:</strong> <code>previewExcelFile</code>, <code>GET /excel-files/:id/download</code>.</p>
+<h3 id="workbookpackagefilename" class="fn"><code>workbookPackage(filename)</code></h3>
+<p><code>backend/excel-files.js:52</code> · function · internal · calls <code>readZipEntries</code></p>
+<p>Opens a workbook and describes its sheets. It maps relationship ids from <code>xl/_rels/workbook.xml.rels</code> to part paths, then reads each <code>&lt;sheet&gt;</code> of <code>xl/workbook.xml</code> (with or without a namespace prefix) and the sheet's <code>&lt;dimension&gt;</code> to get its size.</p>
+<p><strong>Returns:</strong> <code>{ byName (Map of entry name to Buffer), sheets: [{ name, state, path, dimension, rows, columns }] }</code>.
+<strong>Errors:</strong> &quot;Invalid Excel workbook structure&quot; when the workbook or its relationships part is missing.</p>
+<h3 id="cellvaluecellxml-attrs-strings" class="fn"><code>cellValue(cellXml, attrs, strings)</code></h3>
+<p><code>backend/excel-files.js:105</code> · function · internal</p>
+<p>Returns the display value of one cell: a formula as <code>=…</code> (the formula text, not its result), inline strings, shared strings (<code>t=&quot;s&quot;</code>), booleans (<code>t=&quot;b&quot;</code>), strings and errors (<code>t=&quot;str&quot;</code>, <code>t=&quot;e&quot;</code>), and numbers. Dates stay as Excel serial numbers because number formats are not read.</p>
+<h3 id="listexcelfiles" class="fn"><code>listExcelFiles()</code></h3>
+<p><code>backend/excel-files.js:120</code> · function · exported</p>
+<p>Lists every workbook with id, name, size, modification time and its sheets (without internal paths). A workbook that fails to open is still listed, with <code>error</code> set and no sheets. Sorted by name.</p>
+<h3 id="previewexcelfileid-sheetname-startrow-pagesize" class="fn"><code>previewExcelFile(id, sheetName, startRow, pageSize)</code></h3>
+<p><code>backend/excel-files.js:141</code> · function · exported</p>
+<p>Returns a window of rows from one sheet (the named one, else the first).</p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>id</code></td><td>string</td><td>public file id</td></tr><tr><td><code>sheetName</code></td><td>string</td><td>sheet name; unknown names fall back to the first sheet</td></tr><tr><td><code>startRow</code></td><td>number</td><td>first row, at least 1 (default 1)</td></tr><tr><td><code>pageSize</code></td><td>number</td><td>rows to return, clamped to 1–100 (default 40)</td></tr></tbody></table>
+<p><strong>Returns:</strong> <code>{ file, sheet, startRow, endRow, pageSize, maxPreviewColumns, rows: [{ rowNumber, values }], hasMore }</code>. At most 30 columns are returned per row; missing cells are <code>&quot;&quot;</code>.</p>
+<h4 id="backendserverjs-lines-21772384">backend/server.js (lines 2177–2384)</h4>
+<h3 id="requirereportsaccessreq-res-next" class="fn"><code>requireReportsAccess(req, res, next)</code></h3>
+<p><code>backend/server.js:2177</code> · middleware · internal</p>
+<p>Lets <code>admin</code>, <code>dc</code>, <code>engineer</code> and <code>head</code> through; anything else gets 403.</p>
+<h3 id="scopedreportsourcereq-scopeoverride" class="fn"><code>scopedReportSource(req, scopeOverride)</code></h3>
+<p><code>backend/server.js:2188</code> · function · internal · calls <code>allDocuments</code>, <code>canonicalDepartment</code></p>
+<p>The records a report may use. <code>scope</code> (<code>active</code>, <code>archived</code>, else all) chooses the base set; engineers and heads are limited to their canonical department, or to their own records when they have no department. This is the security boundary of every report route.</p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>req</code></td><td>request</td><td>supplies <code>req.user</code> and <code>req.query.scope</code></td></tr><tr><td><code>scopeOverride</code></td><td>string</td><td>forces a scope (the summary uses <code>&quot;all&quot;</code> for filter options)</td></tr></tbody></table>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>reportDocuments(query, source)</code></td><td>2202</td><td><code>filterDocuments(source or allDocuments(), query)</code>.</td></tr><tr><td><code>reportRows(items)</code></td><td>2206</td><td>The 11 CSV columns per record: number, <code>documentType</code>, project, department, description, location, engineer, status, action, <code>reportDate</code>, archived.</td></tr><tr><td><code>filterLabel(query)</code></td><td>2222</td><td>Human-readable list of the applied filters, for example <code>Project: X; Status: pending</code>; <code>none</code> action prints as &quot;No action&quot;.</td></tr></tbody></table>
+<h3 id="validatereportfiltersreq-res-next" class="fn"><code>validateReportFilters(req, res, next)</code></h3>
+<p><code>backend/server.js:2230</code> · middleware · internal</p>
+<p>Refuses <code>dateFrom</code> or <code>dateTo</code> that are not valid <code>YYYY-MM-DD</code> calendar dates, and a <code>dateFrom</code> later than <code>dateTo</code>, with 400.</p>
+<h3 id="get-reportsrecords" class="fn"><code>GET /reports/records</code></h3>
+<p><code>backend/server.js:2243</code> · route · <code>requireReportsAccess</code>, <code>validateReportFilters</code></p>
+<p>Validates <code>page</code> (at least 1) and <code>pageSize</code> (1–100, default 25), filters, sorts newest first, and returns <code>{ items, total, page, pageSize, totalPages }</code>.</p>
+<h3 id="get-reportssummary" class="fn"><code>GET /reports/summary</code></h3>
+<p><code>backend/server.js:2251</code> · route · <code>requireReportsAccess</code>, <code>validateReportFilters</code> · calls <code>getWordTemplateInfo</code></p>
+<p>Returns <code>generatedAt</code>, <code>active</code>, <code>archived</code>, <code>all</code> and <code>filtered</code> summaries (note that <code>all</code> and <code>filtered</code> are both computed from the filtered set), <code>filters</code> from the whole scope, <code>appliedFilters</code>, <code>recent</code> (ten newest by <code>documentDate</code>) and <code>wordTemplates</code> (<code>{ directory, templates }</code>).</p>
+<h3 id="get-reportsexportcsv" class="fn"><code>GET /reports/export.csv</code></h3>
+<p><code>backend/server.js:2272</code> · route · <code>requireReportsAccess</code>, <code>validateReportFilters</code></p>
+<p>Writes the CSV described above, named <code>contech-document-report-YYYY-MM-DD.csv</code>.</p>
+<p><strong>Inner functions of <code>GET /reports/export.csv</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>escape</code></td><td>2273</td><td>Quotes a value, doubles inner quotes, and prefixes <code>'</code> when the text starts with <code>=</code>, <code>+</code>, <code>@</code> or <code>-</code> to block formula injection.</td></tr></tbody></table>
+<h3 id="get-reportsexportxlsx" class="fn"><code>GET /reports/export.xlsx</code></h3>
+<p><code>backend/server.js:2288</code> · route · <code>requireReportsAccess</code>, <code>validateReportFilters</code> · calls <code>createReportWorkbook</code></p>
+<p>Builds the register and sends it as <code>contech-filtered-report-YYYY-MM-DD.xlsx</code>, with <code>Content-Length</code> and <code>X-Contech-Record-Count</code> (the number of records, which the frontend can show without opening the file).</p>
+<h3 id="get-excel-files" class="fn"><code>GET /excel-files</code></h3>
+<p><code>backend/server.js:2304</code> · route · <code>requireDocumentControl</code></p>
+<p>Returns <code>{ directory, files }</code> from <code>getExcelDirectory()</code> and <code>listExcelFiles()</code>.</p>
+<h3 id="get-excel-filesidpreview" class="fn"><code>GET /excel-files/:id/preview</code></h3>
+<p><code>backend/server.js:2308</code> · route · <code>requireDocumentControl</code></p>
+<p>Passes <code>sheet</code>, <code>startRow</code> and <code>pageSize</code> from the query to <code>previewExcelFile</code>. Errors whose message contains &quot;not found&quot; become 404, all others 400.</p>
+<h3 id="get-excel-filesiddownload" class="fn"><code>GET /excel-files/:id/download</code></h3>
+<p><code>backend/server.js:2316</code> · route · <code>requireDocumentControl</code></p>
+<p>Resolves the id and sends the file with an RFC 5987 UTF-8 file name. Any resolution error is a 404.</p>
+<h3 id="visibleengineerrecordsreq-includearchived" class="fn"><code>visibleEngineerRecords(req, { includeArchived })</code></h3>
+<p><code>backend/server.js:2334</code> · function · internal</p>
+<p>Every record of the engineer's canonical department, not only those they raised. A record with no department falls back to its owner, so nothing disappears just because the department is missing. Archived records are excluded unless <code>includeArchived</code> is true.</p>
+<h3 id="requireengineerrecordsreq-res-next" class="fn"><code>requireEngineerRecords(req, res, next)</code></h3>
+<p><code>backend/server.js:2345</code> · middleware · internal</p>
+<p>Allows only <code>engineer</code> and <code>head</code>; other roles get 403 (admins and document controllers use the DC views instead).</p>
+<h3 id="get-engineerfilter-options" class="fn"><code>GET /engineer/filter-options</code></h3>
+<p><code>backend/server.js:2352</code> · route · <code>requireAuth</code>, <code>requireEngineerRecords</code></p>
+<p>Returns <code>filterOptions</code> built from the engineer's visible records (with <code>withRecordAttribution</code>, which adds display names).</p>
+<h3 id="get-engineerrecordspage" class="fn"><code>GET /engineer/records/page</code></h3>
+<p><code>backend/server.js:2357</code> · route · <code>requireAuth</code>, <code>requireEngineerRecords</code></p>
+<p>Returns one page of the engineer's records.</p>
+<table><thead><tr><th>Query</th><th>Meaning</th></tr></thead><tbody><tr><td><code>pageSize</code></td><td>1–200, default 50</td></tr><tr><td><code>page</code></td><td>page number; when absent, <code>cursors</code> is used</td></tr><tr><td><code>cursors</code></td><td>JSON such as <code>{&quot;offset&quot;:50}</code> from the previous response</td></tr><tr><td><code>includeArchived</code></td><td><code>&quot;true&quot;</code> to include archived records</td></tr><tr><td><code>todayOnly</code></td><td><code>&quot;true&quot;</code> to keep records sent or created today (UTC date)</td></tr><tr><td><code>sort</code></td><td><code>newest</code> or <code>oldest</code> inside each project and type group</td></tr><tr><td>other filters</td><td>passed to <code>filterDocuments</code></td></tr></tbody></table>
+<p>The response holds <code>records</code>, <code>cursors</code>, <code>hasMore</code>, <code>page</code>, <code>pageSize</code>, <code>total</code>, <code>totalPages</code>, <code>summary</code> of the filtered set, <code>filters</code> of the whole visible set, and <code>scope</code> (department and record count).</p>
+<h2 id="notes-and-gotchas">Notes and gotchas</h2>
+<ul><li><strong>Discipline boundary.</strong> <code>scopedReportSource</code> and <code>visibleEngineerRecords</code> are the only things stopping an engineer from reading another discipline's records. Any new report or engineer route must go through one of them.</li><li><strong>Dates in the Excel register.</strong> <code>excelDate</code> writes serial numbers, but the template's body styles use the general format, so received and return dates show as numbers such as <code>45632</code> in Excel.</li><li><strong><code>todayOnly</code> uses the UTC date</strong>, while <code>filterDocuments</code> treats received dates as business dates. Around midnight in Cairo the two can disagree.</li><li><strong>Excel browser cost.</strong> <code>listExcelFiles</code> opens and inflates every workbook in the folder on each call, and preview inflates the whole file to read one sheet; very large registers make these calls slow.</li><li><strong><code>requireAuth</code> runs twice</strong> on the engineer routes (global <code>api.use(requireAuth)</code> plus the route's own), costing an extra session lookup.</li><li><strong>Formula safety.</strong> The CSV export and the Excel register both prevent formula execution: the CSV with an apostrophe prefix, the register by writing inline strings only.</li></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          pre.replaceWith(holder.firstElementChild || holder);
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "56-backend-reports-excel:1796489817923", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>

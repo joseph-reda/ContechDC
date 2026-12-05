@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Projects, Locations, Catalogs and Checklists</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-backend">
+  <p class="eyebrow">Backend</p>
+  <h1>Projects, Locations, Catalogs and Checklists</h1>
+  <p class="summary">How the backend stores projects, per-project location rules, the description and title catalogs engineers pick from, and the Word checklist catalog with its per-department assignments.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 2 files</span></div>
+</header>
+<main>
+<h2 id="at-a-glance">At a glance</h2>
+<table><thead><tr><th>Responsibility</th><th>Main file(s)</th><th>Lines</th><th>Depends on</th><th>Used by</th></tr></thead><tbody><tr><td>Projects (create, update, delete)</td><td><code>backend/server.js</code></td><td>575–629, 858–885</td><td><code>db.js</code> (<code>listProjects</code>, <code>saveProject</code>, <code>projects</code> table)</td><td>Admin → Data Management, every request form</td></tr><tr><td>Location rules and location lists</td><td><code>backend/server.js</code></td><td>227–240, 246–251, 887–925, 1283–1286</td><td><code>settings</code> key <code>location_rules</code></td><td>Engineer and DC request forms, TR validation, record lists (<code>locationType</code>)</td></tr><tr><td>Description catalogs (IR, CPR, PPIR, TR, SD)</td><td><code>backend/server.js</code></td><td>140–194, 1288–1353</td><td><code>settings</code> keys <code>general_descriptions*</code></td><td>Engineer page, DC request form, admin catalog editor</td></tr><tr><td>Sheet and subject title catalogs</td><td><code>backend/server.js</code></td><td>1355–1390</td><td><code>settings</code> keys <code>sheet_titles</code>, <code>subject_titles</code></td><td>Shop-drawing form, admin catalog editor</td></tr><tr><td>Checklist catalog and assignments</td><td><code>backend/checklists.js</code> (all), <code>backend/server.js</code> 242–244, 927–982</td><td>1–269</td><td><code>instance.js</code>, <code>office-zip.js</code>, <code>src/utils/checklistDepartments.js</code>, <code>word-templates.js</code> (provider), <code>audit.js</code></td><td>Request creation (<code>createWorkItem</code>), Word export (<code>word.js</code>), admin <code>ChecklistManagementSection.jsx</code></td></tr></tbody></table>
+<p>All routes below are registered on the <code>api</code> router, which is mounted at <code>/api</code> (<code>backend/server.js:2412</code>), so <code>/projects</code> is reached as <code>/api/projects</code>. Every route here sits after <code>api.use(requireAuth)</code> (<code>server.js:801</code>), so the caller must be signed in.</p>
+<h2 id="responsibilities">Responsibilities</h2>
+<p>This module owns the <strong>reference data</strong> that request forms are built from:</p>
+<ul><li><strong>Projects</strong>: name, description and the serial <strong>counters</strong> blob. The counters are only validated and stored here; how they are advanced is explained in <em>54 Documents Workflow</em>.</li><li><strong>Location rules</strong> per project: a pattern (for example <code>Villa 12</code>), a location type and an optional list of floors. Each pattern × floor pair becomes a selectable location string.</li><li><strong>Description catalogs</strong>: the &quot;general description&quot; pick-lists per request type and discipline, seeded with defaults on the first start.</li><li><strong>Sheet titles and subject titles</strong> for shop drawings.</li><li><strong>Checklists</strong>: which approved Word checklist templates exist, which departments each may serve, and which ones the office has assigned to each department and project.</li></ul>
+<p>It does <strong>not</strong> own the Word template files themselves (registration, versions, upload: <em>55 Word Export</em>), the creation of requests (<em>54</em>), or users (<em>51/52</em>).</p>
+<p>All catalogs except projects are JSON values in the <code>settings</code> table (<code>getSetting</code> / <code>setSetting</code> in <code>db.js</code>), keyed as follows:</p>
+<table><thead><tr><th>Settings key</th><th>Shape</th><th>Written by</th></tr></thead><tbody><tr><td><code>location_rules</code></td><td><code>{ [project]: { rules: [{ pattern, type, floors[] }] } }</code></td><td><code>POST /location-rules</code>, <code>DELETE /projects/:name</code></td></tr><tr><td><code>general_descriptions</code> (IR), <code>_cpr</code>, <code>_ppir</code>, <code>_tr</code></td><td><code>{ [department]: { base[], floors[], levels[] } }</code></td><td>start-up seed, <code>POST /admin/general-descriptions</code></td></tr><tr><td><code>general_descriptions_sd</code></td><td><code>{ [department]: { base[], elements[] } }</code></td><td><code>POST /admin/general-descriptions-sd</code></td></tr><tr><td><code>sheet_titles</code></td><td><code>{ [department]: [{ title, abbr }] }</code></td><td>`<code> POST </code>/admin/${route}<code> </code>`</td></tr><tr><td><code>subject_titles</code></td><td><code>{ [department]: string[] }</code></td><td>`<code> POST </code>/admin/${route}<code> </code>`</td></tr><tr><td><code>word_checklists</code> (<code>CHECKLIST_SETTING_KEY</code>)</td><td><code>{ entries: [{ id, name, departments[], projects?[] }] }</code></td><td><code>PUT /admin/checklists</code></td></tr></tbody></table>
+<h2 id="diagrams">Diagrams</h2>
+<figure class="diagram"><pre class="mermaid">erDiagram
+  projects {
+    string name PK
+    json data
+    string created_at
+    string updated_at
+  }
+  settings {
+    string key PK
+    json data
+    string updated_at
+  }
+  items {
+    string id PK
+    string collection
+    json data
+  }
+  projects ||--o| settings : &quot;location_rules entry by name&quot;
+  projects ||--o{ items : &quot;item.data.project&quot;
+  settings ||--o{ items : &quot;checklistId refers to word_checklists entry&quot;</pre><figcaption>Data this module reads and writes</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+  participant ui as Engineer page
+  participant api as GET /api/checklists/options
+  participant cat as checklists.js
+  participant reg as word-templates.js registry
+  participant db as settings table
+  ui-&gt;&gt;api: requestType, project, department
+  api-&gt;&gt;cat: getChecklistCatalogInfo()
+  cat-&gt;&gt;reg: catalogProvider() (registryChecklistCatalog)
+  reg--&gt;&gt;cat: templates and invalidTemplates
+  api-&gt;&gt;db: getSetting word_checklists
+  api-&gt;&gt;cat: checklistConfiguration(stored, templates)
+  api-&gt;&gt;cat: checklistOptions(...)
+  cat--&gt;&gt;api: id, number, name list
+  api--&gt;&gt;ui: options and canonical department</pre><figcaption>How a request form gets its checklist options</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  start[&quot;checklistOptions(requestType, department, project)&quot;] --&gt; type{&quot;type is IR or CPR?&quot;}
+  type -- no --&gt; empty[&quot;return empty list&quot;]
+  type -- yes --&gt; dept[&quot;requiredChecklistDepartment (400 if unknown)&quot;]
+  dept --&gt; f1[&quot;entry assigned to this department&quot;]
+  f1 --&gt; f2[&quot;entry has no projects list, or lists this project&quot;]
+  f2 --&gt; f3[&quot;template still approved and not archived&quot;]
+  f3 --&gt; f4[&quot;template allowed for this department by the fixed map&quot;]
+  f4 --&gt; out[&quot;map to id, number, name&quot;]</pre><figcaption>Filters applied by checklistOptions</figcaption></figure>
+<h2 id="endpoints">Endpoints</h2>
+<table><thead><tr><th>Method</th><th>Path</th><th>Roles allowed</th><th>What it does</th><th>Main validation / errors</th></tr></thead><tbody><tr><td>GET</td><td><code>/projects</code></td><td>any signed-in user</td><td>Returns every project from <code>listProjects()</code> as <code>{ projects: { [name]: data } }</code>.</td><td>none</td></tr><tr><td>POST</td><td><code>/projects</code></td><td>admin</td><td>Creates a project, or updates it when <code>allowUpdate: true</code>.</td><td><code>normalizeProjectPayload</code> (400); existing name without <code>allowUpdate</code> → 409</td></tr><tr><td>DELETE</td><td><code>/projects/:name</code></td><td>admin</td><td>Deletes a project with no linked records and removes its location rules.</td><td>linked records → 409; unknown → 404</td></tr><tr><td>GET</td><td><code>/location-rules</code></td><td>any signed-in user</td><td>Returns the whole <code>location_rules</code> setting.</td><td>none</td></tr><tr><td>POST</td><td><code>/location-rules</code></td><td>admin</td><td>Replaces the rules of one project.</td><td>project must exist (404); ≤200 rules; unique patterns (case-insensitive); text via <code>cleanCatalogText</code> (400)</td></tr><tr><td>GET</td><td><code>/locations</code></td><td>any signed-in user</td><td>Lists selectable locations of a project and the <code>types_map</code> location → type.</td><td>none; adds locations of existing IR records unless <code>requestType=TR</code></td></tr><tr><td>GET</td><td><code>/checklists/options</code></td><td>any signed-in user; feature <code>checklist</code></td><td>Checklists an IR/CPR may pick for a department and project. Engineers always get their own department.</td><td>feature off → 404 <code>FEATURE_DISABLED</code>; unknown department → 400 <code>CHECKLIST_DEPARTMENT_UNRECOGNIZED</code></td></tr><tr><td>GET</td><td><code>/admin/checklists</code></td><td>admin; feature <code>checklist</code></td><td>Assignments, approved templates with usage counts, the fixed department map, invalid files, projects, departments.</td><td>errors from the catalog → their status or 500</td></tr><tr><td>PUT</td><td><code>/admin/checklists</code></td><td>admin; feature <code>checklist</code></td><td>Validates and saves the assignments; writes an audit entry with before/after.</td><td><code>validateChecklistConfiguration</code> → 400</td></tr><tr><td>GET</td><td><code>/sd-types</code></td><td>any signed-in user</td><td>Distinct location types of a project (used as shop-drawing types).</td><td>none</td></tr><tr><td>GET</td><td><code>/admin/general-descriptions</code></td><td>admin</td><td>Returns all five description catalogs.</td><td>none</td></tr><tr><td>POST</td><td><code>/admin/general-descriptions</code></td><td>admin</td><td>Sets <code>{ base, floors, levels }</code> for one department of the catalog chosen by <code>type</code>.</td><td><code>cleanCatalogText</code>, <code>normalizeCatalogObject</code> → 400</td></tr><tr><td>DELETE</td><td><code>/admin/general-descriptions/:department</code></td><td>admin</td><td>Removes one department from the catalog chosen by <code>?type=</code>.</td><td>none (missing key is a no-op)</td></tr><tr><td>POST</td><td><code>/admin/general-descriptions-sd</code></td><td>admin</td><td>Sets <code>{ base, elements }</code> for one department of the SD catalog.</td><td>as above → 400</td></tr><tr><td>DELETE</td><td><code>/admin/general-descriptions-sd/:department</code></td><td>admin</td><td>Removes one department from the SD catalog.</td><td>none</td></tr><tr><td>GET</td><td><code>/general-descriptions</code></td><td>any signed-in user</td><td>The pick-lists for one request type and department, merged with the project's floors.</td><td>none</td></tr><tr><td>GET</td><td>`<code> </code>/admin/${route}<code> </code>`</td><td>admin</td><td>Generated for <code>sheet-titles</code> and <code>subject-titles</code>: the whole catalog.</td><td>none</td></tr><tr><td>GET</td><td>`<code> </code>/admin/${route}/:department<code> </code>`</td><td>admin</td><td>One department's list (<code>sheets</code> or <code>subjects</code>).</td><td>none</td></tr><tr><td>POST</td><td>`<code> </code>/admin/${route}<code> </code>`</td><td>admin</td><td>Sets one department's list via <code>normalizeStringCatalog</code>.</td><td>400 on invalid text</td></tr><tr><td>DELETE</td><td>`<code> </code>/admin/${route}/:department<code> </code>`</td><td>admin</td><td>Removes one department's list.</td><td>none</td></tr><tr><td>GET</td><td>`<code> </code>/${route}/:department<code> </code>`</td><td>any signed-in user</td><td>Read-only copy of the same lists for engineers (<code>/sheet-titles/:department</code>, <code>/subject-titles/:department</code>).</td><td>none</td></tr></tbody></table>
+<h2 id="how-it-works">How it works</h2>
+<h3 id="projects">Projects</h3>
+<ol><li><code>POST /projects</code> passes the body to <code>normalizeProjectPayload</code>. The name is 3–100 characters with no control characters. The description is at most 2,000 characters. <code>counters</code> is an object of <code>[A-Za-z0-9_]{1,40}</code> keys to whole numbers 0–1,000,000. Any thrown <code>Error</code> becomes a 400 with its message.</li><li><code>projectExists</code> checks the <code>projects</code> table. The column is <code>COLLATE NOCASE</code> (<code>db.js:35</code>), so <code>Badya</code> and <code>BADYA</code> are the same project. An existing name returns 409 unless the client sends <code>allowUpdate: true</code>, in which case <code>saveProject</code> upserts it.</li><li>Saving a project <strong>replaces its counters</strong> with what the client sent. The admin UI is expected to send the current counters back. Lowering a counter here is possible, but the next serial is still <code>MAX(counter, highest existing serial) + 1</code> (see <em>54</em>), so existing numbers are never reused.</li><li><code>DELETE /projects/:name</code> refuses when any item in <code>irs</code>, <code>revs</code> or <code>shopdrawings</code> has <code>project === name</code>. Then it deletes the row and that project's <code>location_rules</code> entry.</li></ol>
+<h3 id="locations">Locations</h3>
+<p><code>configuredLocations(project)</code> expands the rules into a map of location string → type. A rule <code>{ pattern: &quot;Villa 12&quot;, type: &quot;Villa&quot;, floors: [&quot;Ground Floor&quot;, &quot;Roof&quot;] }</code> yields <code>&quot;Villa 12 - Ground Floor&quot;</code> and <code>&quot;Villa 12 - Roof&quot;</code>, both typed <code>Villa</code>. A rule with no floors yields <code>&quot;Villa 12&quot;</code>. The map is used in three places:</p>
+<ul><li><code>GET /locations</code> returns its keys. For IR, CPR and SD forms it also adds every location already used by an <code>irs</code> record of that project, because legacy projects may have records but no rules yet.</li><li>TR creation and checklist selection require the location to be a key of this map (<code>createWorkItem</code>, <em>54</em>).</li><li>Record lists add <code>locationType</code> to each record via <code>locationTypeFor</code>, with a per-request cache.</li></ul>
+<h3 id="description-and-title-catalogs">Description and title catalogs</h3>
+<p>On start, <code>ensureDefaultDescriptionCatalogs()</code> writes <code>DEFAULT_DESCRIPTION_CATALOGS</code> for each of the four keys that does not exist yet. It never overwrites an administrator's edits. <code>descriptionCatalogKey(type)</code> picks the key from a request type.</p>
+<p><code>GET /general-descriptions</code> maps the department code to the catalog's long name (<code>ARCH</code> → <code>Architectural</code>, <code>CIVIL</code> → <code>Civil</code>, …). It falls back to the <code>Civil</code> catalog for CPR, and adds the project's rule floors to the catalog floors. For a TR in Civil it puts <code>SOG</code> first in <code>base</code>. This matters because TR creation accepts only <code>SOG</code> or a value from <code>general_descriptions_tr.Civil.base</code>.</p>
+<p>The sheet and subject title routes are produced by a loop over <code>[route, key, singular]</code> triples (<code>server.js:1355</code>). The admin variants can write; a second loop (<code>server.js:1383</code>) adds read-only `<code> </code>/${route}/:department<code> </code>` routes that engineers may call.</p>
+<h3 id="checklists">Checklists</h3>
+<p>A checklist is an approved Word template named <code>NN-Name.docx</code>. <code>NN</code> must appear in <code>CHECKLIST_DEPARTMENT_TEMPLATE_MAP</code>, which fixes which of the four checklist departments (<code>ARCH</code>, <code>ST</code>, <code>MEP</code>, <code>ELEC</code>) may ever use it. The server installs <code>registryChecklistCatalog</code> from <code>word-templates.js</code> as the catalog provider (<code>server.js:204</code>). Without a provider (unit tests that load <code>checklists.js</code> alone) the catalog comes from scanning the folder.</p>
+<p>The office then saves a <strong>configuration</strong> (<code>word_checklists</code>). It is an ordered list of entries, each with a display name, a subset of the allowed departments and optionally a list of projects. When nothing is stored, <code>defaultChecklistConfiguration</code> assigns every non-archived template to all its allowed departments, under its default name.</p>
+<p>Two questions are answered from that data:</p>
+<ul><li><strong>Which checklists may this form offer?</strong> <code>checklistOptions</code> (flowchart above).</li><li><strong>Is this submitted checklist valid, and what do we store?</strong> <code>validateChecklistSelection</code>, called from <code>createWorkItem</code> and <code>createRevisionForParent</code> (<em>54</em>) and from Word export. It returns the id, number, configured name, department, two-digit location code, template path and version id.</li></ul>
+<p>Checklist errors are <code>Error</code> objects with <code>statusCode = 400</code> and a <code>code</code> (<code>CHECKLIST_VALIDATION_ERROR</code> or <code>CHECKLIST_DEPARTMENT_UNRECOGNIZED</code>). The routes copy both into the response.</p>
+<h2 id="functions-reference" class="page-break">Functions reference</h2>
+<h4 id="backendchecklistsjs">backend/checklists.js</h4>
+<p>Module constants: <code>CHECKLIST_SETTING_KEY = &quot;word_checklists&quot;</code> (line 12) and <code>CHECKLIST_DEPARTMENT_TEMPLATE_MAP</code> (lines 14–19). The map is frozen, from department to allowed checklist numbers: <code>ARCH</code> 6–20, <code>ST</code> 1, 2, 3, 19, <code>MEP</code> 18, 26, 27, 30, 31, 36–39, <code>ELEC</code> 27–34, 39. <code>checklistWorkflowDepartment</code> (line 28) is exported as an alias of <code>normalizeChecklistDepartment</code> from <code>src/utils/checklistDepartments.js</code>. It turns <code>Civil</code>, <code>STRUCTURAL</code>, <code>MECH</code>, <code>ELECT</code> and similar into <code>ST</code>, <code>MEP</code>, <code>ELEC</code> or <code>ARCH</code>, or <code>&quot;&quot;</code>.</p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>checklistError(message, code)</code></td><td>21</td><td>Builds an <code>Error</code> with <code>statusCode = 400</code> and <code>code</code> (default <code>CHECKLIST_VALIDATION_ERROR</code>).</td></tr><tr><td><code>requiredChecklistDepartment(value)</code></td><td>30</td><td>Normalises a department to <code>ARCH</code>/<code>ST</code>/<code>MEP</code>/<code>ELEC</code>; throws <code>CHECKLIST_DEPARTMENT_UNRECOGNIZED</code> with a diagnostic listing supported values.</td></tr><tr><td><code>checklistLocationCode(value)</code></td><td>38</td><td>Exported. Returns the last two digits of a location (<code>&quot;Villa 12&quot;</code> → <code>&quot;12&quot;</code>), or <code>&quot;&quot;</code> when it does not end in two digits.</td></tr><tr><td><code>configuredChecklistDirectory()</code></td><td>45</td><td>Exported. Returns <code>checklistTemplateDirectory()</code> from <code>instance.js</code> (<code>CHECKLIST_TEMPLATE_DIR</code> or the instance's <code>CheachList</code> folder).</td></tr><tr><td><code>departmentsForChecklistNumber(checklistNumber)</code></td><td>62</td><td>Lists the departments whose entry in the fixed map contains this number.</td></tr><tr><td><code>setChecklistCatalogProvider(provider)</code></td><td>94</td><td>Exported. Installs (or clears, for a non-function) the catalog provider.</td></tr><tr><td><code>getChecklistCatalogInfo()</code></td><td>98</td><td>Exported. Returns <code>{ directory, templates, invalidTemplates }</code> from the provider, or from <code>scanChecklistFolder()</code>.</td></tr><tr><td><code>projectMatches(entry, project)</code></td><td>150</td><td>True when the entry has no <code>projects</code> list, or lists <code>project</code> (case-insensitive); false for a blank project when a list exists.</td></tr><tr><td><code>checklistConfiguration(storedValue, approvedTemplates)</code></td><td>198</td><td>Exported. The default configuration when nothing valid is stored, otherwise the stored value re-validated (so a template that disappeared throws).</td></tr></tbody></table>
+<h3 id="validatedocxbufferbuffer-filename" class="fn"><code>validateDocxBuffer(buffer, filename)</code></h3>
+<p><code>backend/checklists.js:49</code> · function · internal · uses <code>readZipEntries</code> (<code>office-zip.js</code>)</p>
+<p>Checks that a file is a real Word document. It must unzip, and it must contain <code>[Content_Types].xml</code> and <code>word/document.xml</code>. Otherwise it throws a 400 checklist error naming the file.</p>
+<p><strong>Returns:</strong> nothing. <strong>Called by:</strong> <code>approvedTemplateFromFilename</code>.</p>
+<h3 id="approvedtemplatefromfilenamedirectory-filename" class="fn"><code>approvedTemplateFromFilename(directory, filename)</code></h3>
+<p><code>backend/checklists.js:69</code> · function · internal · reads the file from disk</p>
+<p>Turns a file name into a template descriptor, or <code>null</code> when the name is not an approved checklist.</p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>directory</code></td><td>string</td><td>the checklist folder</td></tr><tr><td><code>filename</code></td><td>string</td><td>a <code>.docx</code> file name in that folder</td></tr></tbody></table>
+<p>The name must match <code>^(\d{1,2})-(.+)\.docx$</code> (case-insensitive) with a number from 1 to 99. The number, zero-padded to two digits, must belong to at least one department in <code>CHECKLIST_DEPARTMENT_TEMPLATE_MAP</code>. The file is then read and validated with <code>validateDocxBuffer</code>, which throws on a corrupt file.</p>
+<p><strong>Returns:</strong> <code>{ id: &quot;checklist-NN&quot;, defaultName, sourceName, number: &quot;NN&quot;, allowedDepartments, path }</code> or <code>null</code>.
+<strong>Called by:</strong> <code>scanChecklistFolder</code>.</p>
+<h3 id="scanchecklistfolder" class="fn"><code>scanChecklistFolder()</code></h3>
+<p><code>backend/checklists.js:103</code> · function · exported · reads the checklist folder</p>
+<p>Lists every <code>.docx</code> in the checklist folder, sorted by name. Each file is passed to <code>approvedTemplateFromFilename</code>. Files with an unapproved name go to <code>invalidTemplates</code> with &quot;Filename or checklist number is not approved&quot;. Files that fail validation go there with the thrown message. Approved templates are sorted by checklist number. A missing folder returns empty lists rather than failing.</p>
+<p><strong>Returns:</strong> <code>{ directory, templates, invalidTemplates }</code>.
+<strong>Called by:</strong> <code>getChecklistCatalogInfo</code> when no provider is installed. <code>word-templates.js</code> uses the same naming rules when registering folder files.</p>
+<h3 id="publicchecklisttemplatetemplate" class="fn"><code>publicChecklistTemplate(template)</code></h3>
+<p><code>backend/checklists.js:123</code> · function · exported</p>
+<p>Copies only the fields that are safe to send to the browser: <code>id</code>, <code>defaultName</code>, <code>sourceName</code>, <code>number</code>, <code>allowedDepartments</code>, <code>archived</code>, and <code>templateId</code> when present. It strips the absolute <code>path</code>.</p>
+<p><strong>Called by:</strong> <code>GET /admin/checklists</code>.</p>
+<h3 id="normalizeprojectlistvalue-id" class="fn"><code>normalizeProjectList(value, id)</code></h3>
+<p><code>backend/checklists.js:135</code> · function · internal</p>
+<p>Validates the optional <code>projects</code> list of a configuration entry. <code>undefined</code>/<code>null</code> becomes <code>[]</code>. Otherwise it must be an array of at most 200 names, each 1–100 characters after trimming. Duplicates are dropped case-insensitively, and the first spelling is kept. Throws a 400 checklist error naming the entry <code>id</code>.</p>
+<p><strong>Returns:</strong> <code>string[]</code>. <strong>Called by:</strong> <code>validateChecklistConfiguration</code>.</p>
+<h3 id="defaultchecklistconfigurationapprovedtemplates" class="fn"><code>defaultChecklistConfiguration(approvedTemplates)</code></h3>
+<p><code>backend/checklists.js:156</code> · function · exported</p>
+<p>The configuration used before an administrator saves one: every non-archived approved template, under its default name, assigned to all its allowed departments, with no project restriction. <code>approvedTemplates</code> defaults to the current catalog.</p>
+<p><strong>Returns:</strong> <code>{ entries: [{ id, name, departments }] }</code>.</p>
+<h3 id="validatechecklistconfigurationinput-approvedtemplates" class="fn"><code>validateChecklistConfiguration(input, approvedTemplates)</code></h3>
+<p><code>backend/checklists.js:166</code> · function · exported · used by <code>PUT /admin/checklists</code></p>
+<p>Validates a configuration posted by the admin screen and returns the cleaned version to store.</p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>input</code></td><td>object</td><td><code>{ entries: [...] }</code> from the request body</td></tr><tr><td><code>approvedTemplates</code></td><td>array</td><td>the approved catalog (defaults to the current one)</td></tr></tbody></table>
+<p>Rules, each failing with a 400 checklist error:</p>
+<ul><li><code>entries</code> is an array of at most 100 items.</li><li>Each <code>id</code> is an approved template, used once.</li><li><code>name</code> is 1–150 characters.</li><li><code>departments</code> is an array of recognised department aliases, normalised with <code>normalizeChecklistDepartmentList</code>. Each must be in the template's <code>allowedDepartments</code>, so the fixed number map cannot be bypassed.</li><li><code>projects</code> goes through <code>normalizeProjectList</code> and is stored only when non-empty.</li></ul>
+<p>The order of <code>entries</code> is kept, because it is the order engineers see.</p>
+<p><strong>Returns:</strong> <code>{ entries }</code>. Archived templates are accepted here; they are filtered out later by <code>checklistOptions</code>.</p>
+<h3 id="checklistoptions-requesttype-department-project-configuration-approvedtemplates" class="fn"><code>checklistOptions({ requestType, department, project, configuration, approvedTemplates })</code></h3>
+<p><code>backend/checklists.js:203</code> · function · exported · used by <code>GET /checklists/options</code></p>
+<p>Returns the checklists a request form may offer. Only <code>IR</code> and <code>CPR</code> have checklists; any other type gets <code>[]</code>. The department must be recognised, or it throws 400. Entries are then kept when all of these hold (see the flowchart above):</p>
+<ul><li>assigned to that department;</li><li>not restricted to other projects, or <code>project</code> is <code>undefined</code> (older clients that do not send a project see every entry);</li><li>the template is still approved and not archived;</li><li>the fixed map still allows that department.</li></ul>
+<p><strong>Returns:</strong> <code>[{ id, number, name }]</code> in configuration order.</p>
+<blockquote class="note"><p><strong>Note:</strong> A department that has no checklist mapping (for example <code>SURV</code>) makes <code>requiredChecklistDepartment</code> throw. So <code>GET /checklists/options</code> appears to answer 400 for Survey users rather than an empty list. Not verified against the UI.</p></blockquote>
+<h3 id="validatechecklistselection-checklistid-requesttype-department-location-project-c" class="fn"><code>validateChecklistSelection({ checklistId, requestType, department, location, project, configuration, approvedTemplates, requireConfigured, requireLocation })</code></h3>
+<p><code>backend/checklists.js:222</code> · function · exported · used by <code>createWorkItem</code>, <code>createRevisionForParent</code> and <code>word.js</code></p>
+<p>Validates the checklist chosen on a request and returns what to store and export.</p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>checklistId</code></td><td>string</td><td>chosen id; blank means &quot;no checklist&quot; and returns <code>null</code> immediately</td></tr><tr><td><code>requestType</code></td><td>string</td><td>must be IR or CPR</td></tr><tr><td><code>department</code></td><td>string</td><td>record department, normalised</td></tr><tr><td><code>location</code></td><td>string</td><td>must end in two digits when <code>requireLocation</code> is true</td></tr><tr><td><code>project</code></td><td>string | undefined</td><td>when defined, the configured entry must allow it</td></tr><tr><td><code>requireConfigured</code></td><td>boolean, default true</td><td>false lets export accept archived or unassigned templates already on old records</td></tr><tr><td><code>requireLocation</code></td><td>boolean, default true</td><td>revisions pass false</td></tr></tbody></table>
+<div class="codeblock"><div class="caption">backend/checklists.js:241-258</div><pre><code><span class="tok-k">const</span> template = templates.find((entry) =&gt; entry.id === id);
+<span class="tok-c">// An archived checklist can no longer be chosen, but records that already use it still export.</span>
+<span class="tok-k">if</span> (!template || (requireConfigured &amp;&amp; template.archived)) {
+  <span class="tok-k">throw</span> checklistError(<span class="tok-s">&quot;The selected checklist template is missing, invalid, or not approved&quot;</span>);
+}
+<span class="tok-k">if</span> (!template.allowedDepartments.includes(workflowDepartment)) {
+  <span class="tok-k">throw</span> checklistError(<span class="tok-s">&quot;The selected checklist is not eligible for this department&quot;</span>);
+}
+<span class="tok-k">let</span> name = template.defaultName;
+<span class="tok-k">if</span> (requireConfigured) {
+  <span class="tok-k">const</span> config = configuration || defaultChecklistConfiguration(templates);
+  <span class="tok-k">const</span> configured = config.entries.find((entry) =&gt; entry.id === id &amp;&amp; entry.departments.includes(workflowDepartment));
+  <span class="tok-k">if</span> (!configured) <span class="tok-k">throw</span> checklistError(<span class="tok-s">&quot;The selected checklist is not assigned to this department&quot;</span>);
+  <span class="tok-k">if</span> (project !== <span class="tok-k">undefined</span> &amp;&amp; !projectMatches(configured, project)) {
+    <span class="tok-k">throw</span> checklistError(<span class="tok-s">&quot;The selected checklist is not assigned to this project&quot;</span>);
+  }
+  name = configured.name;
+}</code></pre></div>
+<p>The fixed department map is always enforced, even for export. The office configuration (assignment, project, archived state) is enforced only when creating (<code>requireConfigured</code>). This is why an old record keeps exporting after its checklist is archived or reassigned.</p>
+<p><strong>Returns:</strong> <code>null</code> or <code>{ id, number, name, department, locationCode, templatePath, sourceName, templateVersionId? }</code>.</p>
+<h4 id="backendserverjs-lines-140252">backend/server.js (lines 140–252)</h4>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>descriptionCatalogKey(type)</code></td><td>179</td><td>Maps a request type to its settings key: <code>CPR</code> → <code>general_descriptions_cpr</code>, <code>PPIR</code> → <code>_ppir</code>, <code>TR</code> → <code>_tr</code>, anything else (including blank) → <code>general_descriptions</code>.</td></tr><tr><td><code>currentChecklistConfiguration(templates)</code></td><td>242</td><td>Reads <code>word_checklists</code> from settings and passes it through <code>checklistConfiguration</code> with the given templates.</td></tr></tbody></table>
+<h3 id="descriptioncatalogbasebydepartment-floors" class="fn"><code>descriptionCatalog(baseByDepartment, floors)</code></h3>
+<p><code>backend/server.js:145</code> · function · internal</p>
+<p>Builds a default description catalog. For each department → base-descriptions pair it creates <code>{ base, floors, levels }</code>. <code>floors</code> defaults to <code>DEFAULT_FLOORS</code> (SOG … Elevation) and is copied per department. <code>levels</code> is <code>[&quot;FFL&quot;, &quot;SSL&quot;, &quot;TOS&quot;, &quot;TOC&quot;]</code> for <code>Survey</code> and <code>[]</code> otherwise. It is used only to build <code>DEFAULT_DESCRIPTION_CATALOGS</code> (lines 152–177).</p>
+<h3 id="ensuredefaultdescriptioncatalogs" class="fn"><code>ensureDefaultDescriptionCatalogs()</code></h3>
+<p><code>backend/server.js:187</code> · function · internal · runs once at module load (line 194)</p>
+<p>For each key of <code>DEFAULT_DESCRIPTION_CATALOGS</code>, writes the default catalog only when the <code>settings</code> row does not exist yet. Administrator edits, including deliberately emptied catalogs, are never overwritten on restart.</p>
+<p><strong>Side effects:</strong> inserts rows into <code>settings</code>.</p>
+<h3 id="configuredlocationsproject" class="fn"><code>configuredLocations(project)</code></h3>
+<p><code>backend/server.js:227</code> · function · internal · reads <code>location_rules</code></p>
+<p>Expands a project's location rules into <code>{ [location]: type }</code>. Rules with a blank pattern are skipped. A rule with floors produces <code>&quot;&lt;pattern&gt; - &lt;floor&gt;&quot;</code> per floor; without floors it produces the bare pattern. A later rule overwrites the type of a duplicate string.</p>
+<p><strong>Returns:</strong> object map. <strong>Called by:</strong> <code>locationTypeFor</code>, <code>GET /locations</code>, and <code>createWorkItem</code> (TR and checklist checks).</p>
+<h3 id="locationtypeforitem-cache" class="fn"><code>locationTypeFor(item, cache)</code></h3>
+<p><code>backend/server.js:246</code> · function · internal</p>
+<p>Returns the configured location type of a record's <code>location</code>, or <code>&quot;&quot;</code>. When a <code>Map</code> cache is passed, each project's map is computed once per request. This matters in list endpoints that decorate hundreds of records.</p>
+<p><strong>Called by:</strong> <code>allDocuments</code>, the `<code> </code>/${collection}<code> </code>` list routes and the copy routes (<em>54</em>).</p>
+<h4 id="backendserverjs-lines-575629">backend/server.js (lines 575–629)</h4>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>projectExists(name)</code></td><td>583</td><td>True when a <code>projects</code> row has this trimmed name (case-insensitive through the column collation).</td></tr></tbody></table>
+<h3 id="cleancatalogtextvalue-label-maxlength" class="fn"><code>cleanCatalogText(value, label, { maxLength })</code></h3>
+<p><code>backend/server.js:575</code> · function · internal</p>
+<p>The common text validator for catalog and project values. It trims the value and throws a plain <code>Error</code> when the result is blank, longer than <code>maxLength</code> (default 200), or contains ASCII control characters. The message starts with <code>label</code>, so the 400 response says which field failed.</p>
+<p><strong>Returns:</strong> the trimmed string. <strong>Called by:</strong> every write route in this section, <code>normalizeProjectPayload</code>, <code>normalizeCatalogObject</code>, <code>normalizeStringCatalog</code>.</p>
+<h3 id="normalizeprojectpayloadbody" class="fn"><code>normalizeProjectPayload(body)</code></h3>
+<p><code>backend/server.js:587</code> · function · internal · used by <code>POST /projects</code></p>
+<p>Validates a project form. The name is checked by <code>cleanCatalogText</code> (max 100) and must be at least 3 characters. The description is optional, up to 2,000 characters, and may contain tabs and new lines but no other control characters. Each <code>counters</code> entry must have a key matching <code>^[A-Za-z0-9_]{1,40}$</code> (for example <code>ARCH</code>, <code>CPR</code>, <code>TR_Civil</code>, <code>SD_Civil</code>) and a whole-number value from 0 to 1,000,000. A non-object <code>counters</code> becomes <code>{}</code>.</p>
+<p><strong>Returns:</strong> <code>{ name, description, counters }</code>. Throws <code>Error</code> (→ 400).</p>
+<h3 id="normalizecatalogobjectvalue-label-fields" class="fn"><code>normalizeCatalogObject(value, label, fields)</code></h3>
+<p><code>backend/server.js:608</code> · function · internal</p>
+<p>Validates an object of string lists, for example <code>{ base, floors, levels }</code>. Each listed field defaults to <code>[]</code>, must hold at most 200 values, and each value goes through <code>cleanCatalogText</code>. Duplicates are removed. Fields not listed in <code>fields</code> are dropped.</p>
+<p><strong>Returns:</strong> a new object with exactly <code>fields</code>. <strong>Called by:</strong> <code>POST /admin/general-descriptions</code>, <code>POST /admin/general-descriptions-sd</code>.</p>
+<h3 id="normalizestringcatalogvalue-label-objectentries" class="fn"><code>normalizeStringCatalog(value, label, { objectEntries })</code></h3>
+<p><code>backend/server.js:619</code> · function · internal</p>
+<p>Validates a list of at most 200 entries. In plain mode it returns de-duplicated cleaned strings (subject titles). With <code>objectEntries</code> it returns <code>{ title, abbr }</code> objects (sheet titles). The abbreviation defaults to <code>getInitials(title)</code>, at most 20 characters. Duplicates are not removed in object mode.</p>
+<p><strong>Called by:</strong> `<code> POST </code>/admin/${route}<code> </code>`.</p>
+<h4 id="backendserverjs-routes-lines-858988-and-12831392">backend/server.js routes (lines 858–988 and 1283–1392)</h4>
+<h3 id="get-projects" class="fn"><code>GET /projects</code></h3>
+<p><code>backend/server.js:858</code> · route · any signed-in user</p>
+<p>Returns <code>{ projects }</code> from <code>listProjects()</code>: an object keyed by stored name, including each project's <code>counters</code>.</p>
+<h3 id="post-projects" class="fn"><code>POST /projects</code></h3>
+<p><code>backend/server.js:860</code> · route · admin</p>
+<p>Creates or (with <code>allowUpdate: true</code>) updates a project through <code>normalizeProjectPayload</code> and <code>saveProject</code>. Returns <code>{ project }</code>. 409 for an existing name without <code>allowUpdate</code>; 400 on validation errors.</p>
+<h3 id="delete-projectsname" class="fn"><code>DELETE /projects/:name</code></h3>
+<p><code>backend/server.js:872</code> · route · admin</p>
+<p>Counts records in all three collections whose <code>project</code> equals the name exactly. If there are any, it returns 409. Otherwise it deletes the row (404 if none) and removes <code>location_rules[name]</code>.</p>
+<blockquote class="warning"><p><strong>Warning:</strong> The linked-record count compares names case-sensitively, while the <code>DELETE</code> matches case-insensitively. Deleting <code>badya</code> when records say <code>Badya</code> would succeed and leave those records orphaned. The rules cleanup uses the exact key too.</p></blockquote>
+<h3 id="get-location-rules-and-post-location-rules" class="fn"><code>GET /location-rules</code> and <code>POST /location-rules</code></h3>
+<p><code>backend/server.js:887</code>, <code>889</code> · routes · read: any signed-in user; write: admin</p>
+<p><code>POST</code> replaces one project's rules. Each rule has a <code>pattern</code> (max 200), a <code>type</code> (max 50) and <code>floors</code> (each max 100, de-duplicated). Patterns must be unique per project, case-insensitively. It returns the full updated setting.</p>
+<h3 id="get-locations" class="fn"><code>GET /locations</code></h3>
+<p><code>backend/server.js:913</code> · route · any signed-in user</p>
+<p>Returns <code>{ locations, types_map }</code> for <code>?project=</code>. Unless <code>?requestType=TR</code>, it appends the locations already used by any <code>irs</code> record of the project and de-duplicates them. TR is excluded because a TR must use a configured location.</p>
+<h3 id="get-checklistsoptions" class="fn"><code>GET /checklists/options</code></h3>
+<p><code>backend/server.js:927</code> · route · feature <code>checklist</code></p>
+<p>Engineers are forced to their own <code>department</code>; other roles pass <code>?department=</code>. A missing <code>?project=</code> means &quot;do not narrow by project&quot;. The response is <code>{ options, department }</code>, where <code>department</code> is the canonical checklist department.</p>
+<h3 id="get-adminchecklists" class="fn"><code>GET /admin/checklists</code></h3>
+<p><code>backend/server.js:944</code> · route · admin, feature <code>checklist</code></p>
+<p>Builds the admin screen's data. It counts how many records use each <code>checklistId</code> (through <code>templateRecords()</code>), then returns the current entries, the public templates with <code>records</code> counts, the fixed mapping, invalid files, project names and <code>CHECKLIST_DEPARTMENTS</code>.</p>
+<h3 id="put-adminchecklists" class="fn"><code>PUT /admin/checklists</code></h3>
+<p><code>backend/server.js:964</code> · route · admin, feature <code>checklist</code></p>
+<p>Validates the body with <code>validateChecklistConfiguration</code> and stores it under <code>word_checklists</code>. It then writes an audit entry <code>checklist.configure</code> with the previous and new entries. Returns <code>{ success, entries }</code>.</p>
+<h3 id="get-sd-types" class="fn"><code>GET /sd-types</code></h3>
+<p><code>backend/server.js:1283</code> · route · any signed-in user</p>
+<p>Returns the distinct, non-empty <code>type</code> values of a project's location rules as <code>{ types }</code>.</p>
+<h3 id="get-admingeneral-descriptions" class="fn"><code>GET /admin/general-descriptions</code></h3>
+<p><code>backend/server.js:1288</code> · route · admin</p>
+<p>Returns the five description catalogs under their settings keys.</p>
+<h3 id="post-admingeneral-descriptions-and-delete-admingeneral-descriptionsdepartment" class="fn"><code>POST /admin/general-descriptions</code> and <code>DELETE /admin/general-descriptions/:department</code></h3>
+<p><code>backend/server.js:1296</code>, <code>1309</code> · routes · admin</p>
+<p><code>POST</code> picks the catalog with <code>descriptionCatalogKey(body.type)</code>, validates <code>descriptions</code> as <code>{ base, floors, levels }</code> and sets it for <code>body.department</code>. <code>DELETE</code> picks the catalog from <code>?type=</code> and removes the department key.</p>
+<h3 id="post-admingeneral-descriptions-sd-and-delete-admingeneral-descriptions-sddepartm" class="fn"><code>POST /admin/general-descriptions-sd</code> and <code>DELETE /admin/general-descriptions-sd/:department</code></h3>
+<p><code>backend/server.js:1317</code>, <code>1329</code> · routes · admin</p>
+<p>The same operations for <code>general_descriptions_sd</code>, whose departments hold <code>{ base, elements }</code>.</p>
+<h3 id="get-general-descriptions" class="fn"><code>GET /general-descriptions</code></h3>
+<p><code>backend/server.js:1336</code> · route · any signed-in user</p>
+<p>Returns <code>{ base, floors, levels, department, requestType }</code> for <code>?requestType=</code>, <code>?dept=</code> and <code>?project=</code>.</p>
+<div class="codeblock"><div class="caption">backend/server.js:1339-1348</div><pre><code><span class="tok-k">const</span> departmentMap = { ARCH: <span class="tok-s">&quot;Architectural&quot;</span>, CIVIL: <span class="tok-s">&quot;Civil&quot;</span>, ELECT: <span class="tok-s">&quot;Electrical&quot;</span>, MECH: <span class="tok-s">&quot;Mechanical&quot;</span>, SURV: <span class="tok-s">&quot;Survey&quot;</span> };
+<span class="tok-k">const</span> rawDepartment = canonicalDepartment(req.query.dept);
+<span class="tok-k">const</span> department = departmentMap[rawDepartment.toUpperCase()] || rawDepartment;
+<span class="tok-k">const</span> selected = values[department] || (requestType === <span class="tok-s">&quot;CPR&quot;</span> ? values.Civil : <span class="tok-k">null</span>) || { base: [], floors: [], levels: [] };
+...
+  base: [...<span class="tok-k">new</span> Set((requestType === <span class="tok-s">&quot;TR&quot;</span> &amp;&amp; department === <span class="tok-s">&quot;Civil&quot;</span> ? [<span class="tok-s">&quot;SOG&quot;</span>, ...base] : base).filter(Boolean))],
+  floors: [...<span class="tok-k">new</span> Set([...(Array.isArray(selected.floors) ? selected.floors : []), ...projectFloors].filter(Boolean))],</code></pre></div>
+<p><code>canonicalDepartment</code> turns <code>ST</code>/<code>Structural</code> into <code>Civil</code> first, so every structural alias lands on the Civil catalog. The catalog floors are merged with all floors from the project's location rules.</p>
+<h3 id="get-adminroute-and-get-adminroutedepartment" class="fn">`<code> GET </code>/admin/${route}<code> </code><code> and </code><code> GET </code>/admin/${route}/:department<code> </code>`</h3>
+<p><code>backend/server.js:1359</code>, <code>1360</code> · generated routes · admin</p>
+<p>Generated for <code>route</code> = <code>sheet-titles</code> (key <code>sheet_titles</code>, list name <code>sheets</code>) and <code>subject-titles</code> (key <code>subject_titles</code>, list name <code>subjects</code>). They return the whole catalog or one department's list (<code>[]</code> when missing).</p>
+<h3 id="post-adminroute-and-delete-adminroutedepartment" class="fn">`<code> POST </code>/admin/${route}<code> </code><code> and </code><code> DELETE </code>/admin/${route}/:department<code> </code>`</h3>
+<p><code>backend/server.js:1363</code>, <code>1374</code> · generated routes · admin</p>
+<p><code>POST</code> reads <code>body.department</code> and <code>body[singular]</code>, validates them with <code>normalizeStringCatalog</code> (object mode for sheets), and stores the list. <code>DELETE</code> removes one department.</p>
+<h3 id="get-routedepartment" class="fn">`<code> GET </code>/${route}/:department<code> </code>`</h3>
+<p><code>backend/server.js:1387</code> · generated routes · any signed-in user</p>
+<p>Read-only access to the same two catalogs, so the engineer's shop-drawing form can load sheet and subject titles without admin rights.</p>
+<h2 id="notes-and-gotchas">Notes and gotchas</h2>
+<ul><li><strong>Settings are read-modify-write without a transaction.</strong> Each catalog route reads the whole setting, changes one key and writes it back. <code>node:sqlite</code> is synchronous and the server runs in one process, so two requests cannot interleave inside a handler. Running two server processes on one database file could lose an edit.</li><li><strong>Project names are case-insensitive</strong> in the <code>projects</code> table, but several places compare <code>item.project</code> exactly (project delete, <code>location_rules</code> keys, <code>GET /locations</code>). Keep project names consistent in casing.</li><li><strong><code>/locations</code> reads every IR record</strong> on each call to collect legacy locations. This is fine at current sizes, but it grows with the database.</li><li><strong>The checklist feature switch</strong> (<code>FEATURE_CHECKLIST</code>, Admin → Settings) turns the three checklist routes into 404 <code>FEATURE_DISABLED</code>. Request creation then ignores a submitted <code>checklistId</code> rather than rejecting it.</li><li><strong>Checklist numbers and departments are fixed in code</strong> (<code>CHECKLIST_DEPARTMENT_TEMPLATE_MAP</code>). Adding a new checklist number means a code change, not just a new file. A file whose number is not in the map is listed as invalid.</li><li><strong>Department vocabularies differ.</strong> Records use <code>ARCH</code>, <code>Civil</code>, <code>ELECT</code>, <code>MECH</code>, <code>SURV</code>. Checklists use <code>ARCH</code>, <code>ST</code>, <code>MEP</code>, <code>ELEC</code>. Description catalogs use long names (<code>Architectural</code>, …). Each boundary converts explicitly; Survey has no checklist department.</li></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          pre.replaceWith(holder.firstElementChild || holder);
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "53-backend-projects-catalogs:1796489810586", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>

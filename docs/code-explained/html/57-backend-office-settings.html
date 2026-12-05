@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Office Settings</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-backend">
+  <p class="eyebrow">Backend</p>
+  <h1>Office Settings</h1>
+  <p class="summary">How the office's name, prefixes, logo, feature switches and document types are seeded from the environment file on the first start, stored in SQLite, applied as overrides, and edited from Admin → Settings.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 2 files</span></div>
+</header>
+<main>
+<h2 id="at-a-glance">At a glance</h2>
+<table><thead><tr><th>Responsibility</th><th>Main file(s)</th><th>Lines</th><th>Depends on</th><th>Used by</th></tr></thead><tbody><tr><td>Office identity, logo, feature and document-type switches</td><td><code>backend/office-settings.js</code></td><td>1–409</td><td><code>audit.js</code>, <code>features.js</code>, <code>instance.js</code>, the <code>settings</code> table</td><td><code>server.js</code> start-up, document creation guards, <code>/api/config</code></td></tr><tr><td>Admin HTTP routes for the settings</td><td><code>backend/server.js</code></td><td>989–1047</td><td><code>office-settings.js</code>, <code>instance.js</code>, <code>audit.js</code>, <code>http-app.js</code> (<code>rawBodyMiddleware</code>)</td><td><code>src/components/admin/OfficeSettingsTab.jsx</code></td></tr></tbody></table>
+<p>One code base runs as several office instances. Each office has its own server and its own SQLite database, so this module holds <strong>exactly one</strong> set of settings per database.</p>
+<h2 id="responsibilities">Responsibilities</h2>
+<p>This module owns the values that make a server &quot;one office's site&quot;:</p>
+<ul><li>the office name (<code>instanceName</code>), shown in the header and on the login page;</li><li>the document number prefix (<code>docPrefix</code>), the first part of every cover name, for example <code>BADYA-CON-…</code>;</li><li>the drawing (shop drawing) reference prefix (<code>sdReferencePrefix</code>), and a hidden history of the earlier ones;</li><li>the office logo (PNG, JPEG or WebP, at most 512 KB);</li><li>the feature switches from <code>FEATURE_DEFINITIONS</code> in <code>backend/features.js</code> (today only <code>checklist</code>, &quot;Word checklists&quot;);</li><li>the document-type switches for <code>IR</code>, <code>CPR</code> and <code>TR</code> (<code>OFFICE_DOCUMENT_TYPES</code>).</li></ul>
+<p>It explicitly does <strong>not</strong> own deployment values: port, session cookie name, database file and data folders stay in the environment file because they belong to the server, not to the office. The admin page shows them read-only (<code>deploymentValues()</code> in <code>server.js</code>).</p>
+<h2 id="diagrams">Diagrams</h2>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+start[&quot;Server start: configureOfficeSettings(db)&quot;] --&gt; read{&quot;settings row office_settings exists?&quot;}
+read -- no --&gt; logo[&quot;logoFromEnvironment() reads BRAND_LOGO_PATH&quot;]
+logo --&gt; seed[&quot;settingsFromEnvironment() copies INSTANCE_NAME, DOC_PREFIX, SD_REF_PREFIX, FEATURE_*&quot;]
+seed --&gt; write[&quot;writeSetting office_settings and office_logo&quot;]
+write --&gt; audit[&quot;writeAudit office.seed&quot;]
+read -- yes --&gt; warn[&quot;log: these env variables are now ignored&quot;]
+audit --&gt; complete[&quot;complete(stored) fills missing keys&quot;]
+warn --&gt; complete
+complete --&gt; apply[&quot;apply(): setIdentityOverride + setFeatureOverrides&quot;]
+apply --&gt; mem[&quot;instanceConfig() and isFeatureEnabled() now return database values&quot;]</pre><figcaption>Seeding on the first start, then overrides on every start</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+participant UI as OfficeSettingsTab
+participant API as server.js route
+participant OS as office-settings.js
+participant DB as SQLite settings
+participant INST as instance.js and features.js
+UI-&gt;&gt;API: PUT /api/admin/office-settings with changed fields only
+API-&gt;&gt;OS: updateOfficeSettings(body, username)
+OS-&gt;&gt;OS: validate fields, build next, compute changes
+alt no change
+OS--&gt;&gt;API: settings and empty changes
+else changed
+OS-&gt;&gt;DB: writeSetting office_settings
+OS-&gt;&gt;DB: writeAudit office.update
+OS-&gt;&gt;INST: apply(complete(saved))
+OS--&gt;&gt;API: settings and changes
+end
+API--&gt;&gt;UI: settings, config, deployment, history, changes</pre><figcaption>Saving a change from Admin, Settings</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">erDiagram
+settings {
+  string key PK
+  json data
+  string updated_at
+}
+audit_log {
+  int id PK
+  string actor
+  string action
+  string target_type
+  string target_id
+  string summary
+  json details
+}
+settings ||--o{ audit_log : &quot;every change is audited&quot;</pre><figcaption>Rows this module reads and writes</figcaption></figure>
+<p>The <code>settings</code> table is a generic key/value store (it also holds description catalogs). This module uses two keys: <code>office_settings</code> (the JSON settings) and <code>office_logo</code> (file name, content type, base64 data). The audit table's exact column names live in <code>backend/audit.js</code>; the diagram shows the fields this module passes to <code>writeAudit</code>.</p>
+<h2 id="endpoints">Endpoints</h2>
+<p>All routes are mounted under <code>/api</code> and run after the global <code>requireAuth</code> (<code>server.js:801</code>).</p>
+<table><thead><tr><th>Method</th><th>Path</th><th>Roles allowed</th><th>What it does</th><th>Main validation / errors</th></tr></thead><tbody><tr><td>GET</td><td><code>/admin/office-settings</code></td><td>admin</td><td>Returns <code>{ settings, config, deployment, history }</code></td><td>403 for non-admins</td></tr><tr><td>PUT</td><td><code>/admin/office-settings</code></td><td>admin</td><td>Saves the changed fields and returns the same shape plus <code>changes</code></td><td>400 <code>INVALID_SETTING</code> (unknown key, bad prefix, bad name), 400 <code>LAST_DOCUMENT_TYPE</code></td></tr><tr><td>PUT</td><td><code>/admin/office-settings/logo</code></td><td>admin</td><td>Stores the raw image body as the logo</td><td>415 <code>LOGO_BODY</code> when the body is not <code>application/octet-stream</code>, 413 <code>LOGO_TOO_LARGE</code>, 400 <code>LOGO_TYPE</code></td></tr><tr><td>DELETE</td><td><code>/admin/office-settings/logo</code></td><td>admin</td><td>Removes the uploaded logo; the site falls back to the built-in mark</td><td>none (a missing logo is a no-op)</td></tr></tbody></table>
+<p>The public side of these values is served elsewhere: <code>GET /api/config</code> and <code>GET /api/config/logo</code> (<code>server.js:764-780</code>, explained in the server foundation PDF) read <code>publicInstanceConfig()</code> and <code>officeLogo()</code>.</p>
+<h2 id="how-it-works">How it works</h2>
+<ol><li><strong>First start (seeding).</strong> <code>server.js:202</code> calls <code>configureOfficeSettings(db)</code> right after the audit log is configured. When the <code>office_settings</code> key is missing, the module reads the logo file first (<code>logoFromEnvironment</code>), so a <code>BRAND_LOGO_PATH</code> that does not exist throws <strong>before</strong> anything is written, and the next start seeds again. It then writes the environment values with <code>updatedBy: &quot;system&quot;</code> and an <code>office.seed</code> audit entry.</li><li><strong>Every later start.</strong> The stored value wins. The module only logs which of <code>INSTANCE_NAME</code>, <code>DOC_PREFIX</code>, <code>SD_REF_PREFIX</code>, <code>BRAND_LOGO_PATH</code> and <code>FEATURE_*</code> are still set in the environment file, to tell the operator they are ignored now.</li><li><strong>Completing old rows.</strong> <code>complete()</code> fills in any feature added after the office was set up (from the environment default) and any missing document type (<code>true</code>). This is how a new <code>FEATURE_*</code> flag reaches existing offices without a migration.</li><li><strong>Applying.</strong> <code>apply()</code> pushes the identity values into <code>instance.js</code> (<code>setIdentityOverride</code>) and the switches into <code>features.js</code> (<code>setFeatureOverrides</code>). Every other module keeps calling <code>instanceConfig()</code> or <code>isFeatureEnabled()</code> and gets the database values, without knowing where they came from. <code>setIdentityOverride</code> also calls <code>setCoverPrefix</code>, so cover names change immediately.</li><li><strong>Editing.</strong> <code>updateOfficeSettings</code> accepts only the keys in <code>EDITABLE_FIELDS</code>, validates each one, refuses to switch off the last document type, builds a list of <code>{ field, label, before, after }</code> changes, and returns early when nothing changed. When the effective drawing-reference prefix changes, the old one is pushed onto <code>previousSdReferencePrefixes</code> (at most 20), so references stored with the old prefix are still recognised during Word export (<code>knownSdReferencePrefixes()</code> in <code>instance.js</code>, used by <code>refSdText</code> in <code>word.js</code>).</li><li><strong>Document-type switches.</strong> <code>assertDocumentTypeEnabled(type)</code> throws a 403 <code>DOCUMENT_TYPE_DISABLED</code> error; record-creation routes call it. A switched-off type keeps its existing records listed and exportable. <code>SD</code> and <code>PPIR</code> are never managed here: <code>isDocumentTypeEnabled</code> returns <code>true</code> for them.</li><li><strong>Logo.</strong> Uploads are sniffed from their first bytes (<code>sniffLogoType</code>); the declared file name is only a label. The logo lives base64-encoded in <code>settings</code> and is cached in memory (<code>currentLogo</code>). An SVG can only arrive by seeding from <code>BRAND_LOGO_PATH</code>; <code>GET /api/config/logo</code> serves it with a sandboxing Content-Security-Policy.</li></ol>
+<h2 id="functions-reference" class="page-break">Functions reference</h2>
+<h4 id="backendoffice-settingsjs">backend/office-settings.js</h4>
+<p>Module constants: <code>OFFICE_SETTINGS_KEY</code> (<code>&quot;office_settings&quot;</code>), <code>OFFICE_LOGO_KEY</code> (<code>&quot;office_logo&quot;</code>), <code>OFFICE_AUDIT_TARGET</code>, <code>OFFICE_DOCUMENT_TYPES</code> (<code>IR</code>, <code>CPR</code>, <code>TR</code>), <code>MAX_LOGO_BYTES</code> (512 KB), <code>FIELD_LABELS</code>, <code>LOGO_EXTENSION_TYPES</code>, <code>MAX_PREFIX_HISTORY</code> (20) and <code>EDITABLE_FIELDS</code>. Module state: <code>database</code>, <code>current</code> (the applied settings) and <code>currentLogo</code>.</p>
+<p><strong>Small helpers</strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>settingsError(message, code)</code></td><td>48</td><td>Builds an <code>Error</code> with <code>statusCode: 400</code> and a code (default <code>INVALID_SETTING</code>).</td></tr><tr><td><code>readSetting(key)</code></td><td>52</td><td>Reads one <code>settings</code> row and parses its JSON; returns <code>null</code> when missing or unparsable.</td></tr><tr><td><code>writeSetting(key, value)</code></td><td>58</td><td>Upserts a <code>settings</code> row (<code>INSERT … ON CONFLICT DO UPDATE</code>) with the current timestamp.</td></tr><tr><td><code>deleteSetting(key)</code></td><td>64</td><td>Deletes one <code>settings</code> row.</td></tr><tr><td><code>cleanPrefixHistory(value)</code></td><td>83</td><td>Upper-cases, validates against <code>DOC_PREFIX_PATTERN</code>, de-duplicates and keeps at most 20 earlier prefixes.</td></tr><tr><td><code>effectiveSdReferencePrefix(settings)</code></td><td>89</td><td>The stored drawing prefix, or the one derived from <code>docPrefix</code> when it is empty.</td></tr><tr><td><code>logoMeta(logo)</code></td><td>146</td><td>The logo without its bytes: file name, type, size, who and when.</td></tr><tr><td><code>loadLogo()</code></td><td>157</td><td>Reads <code>office_logo</code> and decodes the base64 data into a <code>Buffer</code>.</td></tr><tr><td><code>officeSettings()</code></td><td>219</td><td>The applied settings, or <code>complete(null)</code> (environment values) before the database is opened, as in unit tests.</td></tr><tr><td><code>enabledDocumentTypes()</code></td><td>229</td><td>A copy of the <code>{ IR, CPR, TR }</code> switches.</td></tr><tr><td><code>assertDocumentTypeEnabled(type)</code></td><td>243</td><td>Throws <code>documentTypeDisabledError(type)</code> when the type is off.</td></tr><tr><td><code>officeLogo()</code></td><td>247</td><td>The cached logo (with data) or <code>null</code>.</td></tr></tbody></table>
+<h3 id="settingsfromenvironment" class="fn"><code>settingsFromEnvironment()</code></h3>
+<p><code>backend/office-settings.js:69</code> · function · exported · reads <code>environmentInstanceConfig()</code> and <code>environmentFeatureFlags()</code></p>
+<p>Returns what the first start copies into the database: <code>instanceName</code>, <code>docPrefix</code>, <code>sdReferencePrefix</code>, <code>features</code> and <code>documentTypes</code> (all three on). The drawing prefix is stored empty unless <code>SD_REF_PREFIX</code> is set explicitly, which means &quot;derive it from the document prefix&quot;. That keeps the derivation alive if the administrator later changes <code>docPrefix</code>.</p>
+<p><strong>Returns:</strong> a plain settings object. <strong>Called by:</strong> <code>complete</code>, <code>configureOfficeSettings</code>.</p>
+<h3 id="completestored" class="fn"><code>complete(stored)</code></h3>
+<p><code>backend/office-settings.js:94</code> · function · internal</p>
+<p>Normalises a stored settings object so the rest of the code can rely on every key. Features take the stored boolean, else the environment default; document types take the stored boolean, else <code>true</code>. Prefixes are upper-cased and the prefix history is cleaned.</p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>stored</code></td><td>object or null</td><td>the parsed <code>office_settings</code> row</td></tr></tbody></table>
+<p><strong>Returns:</strong> a complete settings object, including <code>updatedAt</code> and <code>updatedBy</code>.</p>
+<h3 id="applysettings" class="fn"><code>apply(settings)</code></h3>
+<p><code>backend/office-settings.js:116</code> · function · internal · calls <code>setIdentityOverride</code>, <code>setFeatureOverrides</code></p>
+<p>Makes <code>settings</code> the active values: stores them in <code>current</code>, then overrides the instance identity (name, document prefix, drawing prefix, prefix history) and the feature flags. This is the single bridge between the database and the in-memory configuration in <code>instance.js</code> and <code>features.js</code>.</p>
+<h3 id="snifflogotypebuffer" class="fn"><code>sniffLogoType(buffer)</code></h3>
+<p><code>backend/office-settings.js:138</code> · function · exported</p>
+<p>Detects the image type from magic bytes: PNG signature, JPEG <code>FF D8 FF</code>, or a <code>RIFF…WEBP</code> header. Anything else, or a buffer shorter than 12 bytes, returns <code>&quot;&quot;</code>. SVG is deliberately not recognised, so it cannot be uploaded.</p>
+<p><strong>Returns:</strong> <code>&quot;image/png&quot;</code>, <code>&quot;image/jpeg&quot;</code>, <code>&quot;image/webp&quot;</code> or <code>&quot;&quot;</code>.</p>
+<h3 id="logofromenvironment" class="fn"><code>logoFromEnvironment()</code></h3>
+<p><code>backend/office-settings.js:165</code> · function · internal · reads the file at <code>BRAND_LOGO_PATH</code></p>
+<p>Reads the logo configured in the environment file, for the first start only. <code>brandLogo()</code> throws when the path is set but missing. The content type comes from the extension table, which includes <code>.svg</code>.</p>
+<p><strong>Returns:</strong> <code>{ fileName, contentType, data (base64), updatedAt, updatedBy: &quot;system&quot; }</code> or <code>null</code>.</p>
+<h3 id="configureofficesettingsdb-log" class="fn"><code>configureOfficeSettings(db, { log })</code></h3>
+<p><code>backend/office-settings.js:184</code> · function · exported · writes <code>settings</code>, <code>audit_log</code></p>
+<p>Start-up entry point, called once from <code>server.js:202</code>. It seeds on the first start, or logs ignored environment variables on later starts, then applies the completed settings and loads the logo.</p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>db</code></td><td><code>DatabaseSync</code></td><td>the open SQLite database</td></tr><tr><td><code>log</code></td><td>function</td><td>logger, <code>console.log</code> by default (tests pass their own)</td></tr></tbody></table>
+<p><strong>Returns:</strong> the applied settings (<code>current</code>).
+<strong>Side effects:</strong> may write two <code>settings</code> rows and one audit entry; changes <code>instanceConfig()</code> and <code>featureFlags()</code> for the whole process.</p>
+<div class="codeblock"><div class="caption">backend/office-settings.js:186-193</div><pre><code><span class="tok-k">const</span> stored = readSetting(OFFICE_SETTINGS_KEY);
+<span class="tok-k">if</span> (!stored) {
+  <span class="tok-c">// Read the logo first: a BRAND_LOGO_PATH that does not exist stops the first</span>
+  <span class="tok-c">// start before anything is saved, so the next start seeds again.</span>
+  <span class="tok-k">const</span> logo = logoFromEnvironment();
+  <span class="tok-k">const</span> seeded = { ...settingsFromEnvironment(), updatedAt: <span class="tok-k">new</span> Date().toISOString(), updatedBy: <span class="tok-s">&quot;system&quot;</span> };
+  writeSetting(OFFICE_SETTINGS_KEY, seeded);
+  <span class="tok-k">if</span> (logo &amp;&amp; !readSetting(OFFICE_LOGO_KEY)) writeSetting(OFFICE_LOGO_KEY, logo);</code></pre></div>
+<p>The order matters: a failure while reading the logo leaves the database untouched, so fixing the path and restarting seeds cleanly.</p>
+<h3 id="isdocumenttypeenabledtype" class="fn"><code>isDocumentTypeEnabled(type)</code></h3>
+<p><code>backend/office-settings.js:223</code> · function · exported</p>
+<p>Returns <code>false</code> only for <code>IR</code>, <code>CPR</code> or <code>TR</code> when that switch is off. Every other type, including <code>SD</code>, <code>PPIR</code> and unknown values, is treated as enabled.</p>
+<h3 id="documenttypedisablederrortype" class="fn"><code>documentTypeDisabledError(type)</code></h3>
+<p><code>backend/office-settings.js:234</code> · function · exported</p>
+<p>Builds the refusal for creating a document of a switched-off type: status 403, code <code>DOCUMENT_TYPE_DISABLED</code>, <code>documentType</code> set, and a message telling the user an administrator can turn it on in Admin → Settings.</p>
+<h3 id="publicofficesettings" class="fn"><code>publicOfficeSettings()</code></h3>
+<p><code>backend/office-settings.js:252</code> · function · exported</p>
+<p>Everything the Admin Settings page shows: name, both prefixes plus the effective drawing prefix, feature values with their labels, document-type switches and their list, logo metadata (no bytes), <code>maxLogoBytes</code>, and who changed the settings last. The prefix history is not exposed.</p>
+<h3 id="cleannamevalue" class="fn"><code>cleanName(value)</code></h3>
+<p><code>backend/office-settings.js:273</code> · function · internal</p>
+<p>Trims the office name and requires 1–40 printable characters (no control characters).</p>
+<h3 id="cleanprefixvalue-label-optional" class="fn"><code>cleanPrefix(value, label, { optional })</code></h3>
+<p><code>backend/office-settings.js:281</code> · function · internal</p>
+<p>Upper-cases a prefix and checks it against <code>DOC_PREFIX_PATTERN</code> (letters and digits in groups separated by single dashes), at most 40 characters. With <code>optional: true</code> an empty value is allowed and means &quot;derive&quot;.</p>
+<h3 id="cleanswitchesvalue-names-label" class="fn"><code>cleanSwitches(value, names, label)</code></h3>
+<p><code>backend/office-settings.js:291</code> · function · internal</p>
+<p>Validates a switch object such as <code>{ checklist: false }</code>: it must be a plain object, each key must be in <code>names</code>, and each value must be a real boolean. Partial objects are allowed; the caller merges them into the current values.</p>
+<h3 id="updateofficesettingsinput-actor" class="fn"><code>updateOfficeSettings(input, actor)</code></h3>
+<p><code>backend/office-settings.js:308</code> · function · exported · writes <code>settings</code>, <code>audit_log</code></p>
+<p>Validates and saves a partial change from the Admin page.</p>
+<table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>input</code></td><td>object</td><td>only the fields being changed (<code>instanceName</code>, <code>docPrefix</code>, <code>sdReferencePrefix</code>, <code>features</code>, <code>documentTypes</code>)</td></tr><tr><td><code>actor</code></td><td>string</td><td>username recorded as <code>updatedBy</code> and in the audit log</td></tr></tbody></table>
+<p><strong>Returns:</strong> <code>{ settings: publicOfficeSettings(), changes }</code>.
+<strong>Errors:</strong> 500 when the database is not configured; 400 for an unknown key or invalid value; 400 <code>LAST_DOCUMENT_TYPE</code> when every document type would be off.
+<strong>Side effects:</strong> writes <code>office_settings</code>, writes an <code>office.update</code> audit entry, re-applies the overrides.</p>
+<div class="codeblock"><div class="caption">backend/office-settings.js:343-348</div><pre><code><span class="tok-k">const</span> oldSdPrefix = effectiveSdReferencePrefix(before);
+<span class="tok-k">const</span> newSdPrefix = effectiveSdReferencePrefix(next);
+<span class="tok-k">if</span> (oldSdPrefix !== newSdPrefix) {
+  next.previousSdReferencePrefixes = cleanPrefixHistory([oldSdPrefix, ...before.previousSdReferencePrefixes])
+    .filter((prefix) =&gt; prefix !== newSdPrefix);
+}</code></pre></div>
+<p>This runs when either <code>docPrefix</code> or <code>sdReferencePrefix</code> changes the <em>effective</em> drawing prefix. Without the history, a reference stored as <code>OLD-PROJ-ARCH-001</code> would be exported with a second prefix in front of it.</p>
+<h3 id="setofficelogobuffer-filename-actor" class="fn"><code>setOfficeLogo(buffer, fileName, actor)</code></h3>
+<p><code>backend/office-settings.js:365</code> · function · exported · writes <code>settings</code>, <code>audit_log</code></p>
+<p>Validates and stores an uploaded logo. The size limit is checked again here (413 <code>LOGO_TOO_LARGE</code>) even though the route's body reader already enforces it. The type is sniffed (400 <code>LOGO_TYPE</code>). The file name is reduced to its base name and safe characters (at most 120). The audit summary says whether the logo was uploaded or replaced.</p>
+<p><strong>Returns:</strong> <code>publicOfficeSettings()</code>.</p>
+<h3 id="removeofficelogoactor" class="fn"><code>removeOfficeLogo(actor)</code></h3>
+<p><code>backend/office-settings.js:394</code> · function · exported · writes <code>settings</code>, <code>audit_log</code></p>
+<p>Deletes the <code>office_logo</code> row and clears the cache. It does nothing (and writes no audit entry) when there is no logo. Note that a logo seeded from <code>BRAND_LOGO_PATH</code> is not re-seeded after removal, because seeding only happens when <code>office_settings</code> is missing.</p>
+<h4 id="backendserverjs-lines-9891047">backend/server.js (lines 989–1047)</h4>
+<h3 id="deploymentvalues" class="fn"><code>deploymentValues()</code></h3>
+<p><code>backend/server.js:989</code> · function · internal</p>
+<p>The server-owned values that stay in the environment file, shown read-only on the Settings page: environment file path, session cookie name, database file, strict-path mode, Word template folders, managed template folder, checklist folder and Excel folders. These are absolute server paths, which is why only <code>/admin/office-settings</code> (admin only) returns them.</p>
+<h3 id="sendsettingserrorres-error" class="fn"><code>sendSettingsError(res, error)</code></h3>
+<p><code>backend/server.js:1003</code> · function · internal</p>
+<p>Error responder for the settings routes. A status below 500 sends the error message and code; a 500 is logged and answered with the generic &quot;Office settings could not be saved&quot;.</p>
+<h3 id="officesettingsresponseextra" class="fn"><code>officeSettingsResponse(extra)</code></h3>
+<p><code>backend/server.js:1009</code> · function · internal · calls <code>publicOfficeSettings</code>, <code>publicInstanceConfig</code>, <code>deploymentValues</code>, <code>listAudit</code></p>
+<p>Builds the single response shape every settings route returns: <code>settings</code>, <code>config</code> (what <code>/api/config</code> would return now, so the frontend can refresh its instance context without a second call), <code>deployment</code>, and <code>history</code> (the last 50 audit entries with target <code>office_settings</code>), plus any <code>extra</code> such as <code>changes</code>.</p>
+<h3 id="get-adminoffice-settings" class="fn"><code>GET /admin/office-settings</code></h3>
+<p><code>backend/server.js:1019</code> · route · <code>requireAdmin</code></p>
+<p>Returns <code>officeSettingsResponse()</code>.</p>
+<h3 id="put-adminoffice-settings" class="fn"><code>PUT /admin/office-settings</code></h3>
+<p><code>backend/server.js:1021</code> · route · <code>requireAdmin</code> · calls <code>updateOfficeSettings</code></p>
+<p>Saves the JSON body and returns the response with <code>changes</code>. Errors go through <code>sendSettingsError</code>.</p>
+<h3 id="put-adminoffice-settingslogo" class="fn"><code>PUT /admin/office-settings/logo</code></h3>
+<p><code>backend/server.js:1034</code> · route · <code>requireAdmin</code>, <code>logoBody</code> · calls <code>setOfficeLogo</code></p>
+<p><code>logoBody</code> (<code>server.js:1028</code>) is a <code>rawBodyMiddleware</code> limited to <code>MAX_LOGO_BYTES</code>; it answers 413 <code>LOGO_TOO_LARGE</code> itself. It runs after <code>requireAdmin</code>, so an anonymous or non-admin upload is never read. The route requires <code>req.rawBody</code> (the image sent as <code>application/octet-stream</code>, else 415 <code>LOGO_BODY</code>) and takes the original file name from the <code>X-File-Name</code> header through <code>uploadFileName(req)</code> (explained in the Word export PDF).</p>
+<h3 id="delete-adminoffice-settingslogo" class="fn"><code>DELETE /admin/office-settings/logo</code></h3>
+<p><code>backend/server.js:1042</code> · route · <code>requireAdmin</code> · calls <code>removeOfficeLogo</code></p>
+<p>Removes the logo and returns the full settings response.</p>
+<h2 id="notes-and-gotchas">Notes and gotchas</h2>
+<ul><li><strong>The environment file only seeds.</strong> After the first start, editing <code>INSTANCE_NAME</code>, <code>DOC_PREFIX</code>, <code>SD_REF_PREFIX</code>, <code>BRAND_LOGO_PATH</code> or <code>FEATURE_*</code> has no effect; the server says so in its start-up log. Tests that need other values must call <code>PUT /api/admin/office-settings</code>.</li><li><strong>Changing <code>docPrefix</code> relabels existing records.</strong> Cover names are computed when needed (<code>coverName</code> with the active prefix), not stored, so every later export and every list shows the new prefix for old records too. Only the drawing-reference prefix keeps a history.</li><li><strong>Single process state.</strong> The settings are cached in module variables. Two server processes on the same database would not see each other's changes until restart; the deployment model is one process per office.</li><li><strong>Writes are not in one transaction.</strong> <code>writeSetting</code> and <code>writeAudit</code> are separate statements; a failure between them would save a change without its audit entry.</li><li><strong>No document type can be left on its own.</strong> At least one of IR, CPR, TR must stay on (<code>LAST_DOCUMENT_TYPE</code>).</li></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          pre.replaceWith(holder.firstElementChild || holder);
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "57-backend-office-settings:1796489819762", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>

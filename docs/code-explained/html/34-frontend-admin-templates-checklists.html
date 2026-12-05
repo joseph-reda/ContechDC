@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<title>ContechDC — Admin: Word Templates and Checklists</title>
+<style>/* explane-code PDF stylesheet. Neutral, print-first, A4. */
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm 18mm;
+}
+@page wide { size: A4 landscape; margin: 12mm 14mm 16mm; }
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d9dee5;
+  --accent: #1f4e79;
+  --accent-soft: #e8f0f8;
+  --warm: #b26b00;
+  --warm-soft: #fff4e0;
+  --good: #2f7d4f;
+  --good-soft: #e7f5ec;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --code-bg: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover block */
+.cover { border-radius: 3mm; background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; margin-bottom: 8mm; }
+.cover .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: 8.5pt; font-weight: 700; color: #cfe0f1; margin: 0 0 2mm; }
+.cover h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 3mm; color: #fff; border: 0; padding: 0; }
+.cover .summary { font-size: 11pt; color: #e6eef7; margin: 0 0 5mm; max-width: 160mm; }
+.cover .meta { font-size: 8.5pt; color: #cfe0f1; border-top: 1px solid rgba(255,255,255,.25); padding-top: 3mm; display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
+.cover.kind-frontend { background: #1f4e79; }
+.cover.kind-backend { background: #26453a; }
+.cover.kind-libraries { background: #4a3b6b; }
+.cover.kind-overview { background: #2c3e50; }
+.cover.kind-improvements { background: #7a4b12; }
+
+/* Headings */
+h1 { font-size: 20pt; margin: 8mm 0 3mm; color: var(--accent); }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; color: var(--accent); padding-bottom: 1.5mm; border-bottom: 1.5px solid var(--line); }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: var(--ink); }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: var(--muted); }
+h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+h2.page-break, .page-break { break-before: page; }
+
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > ul, li > ol { margin: 1mm 0 0; }
+a { color: var(--accent); text-decoration: none; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 6mm 0; }
+
+/* Inline code */
+code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; font-size: 8.8pt; background: var(--code-bg); border: 1px solid #e6e9ee; padding: 0 1mm; border-radius: 1mm; }
+h3 code, h4 code { font-size: 10pt; background: var(--accent-soft); border-color: #cfdcea; color: var(--accent); }
+
+/* Code blocks */
+.codeblock { margin: 1.5mm 0 3.5mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.codeblock .caption { background: #eef1f5; color: var(--muted); font-size: 8pt; padding: 1.2mm 3mm; font-family: Consolas, monospace; border-bottom: 1px solid var(--line); }
+pre { margin: 0; padding: 2.5mm 3.5mm; background: var(--code-bg); font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: 8.3pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.tok-c { color: #6a737d; font-style: italic; }
+.tok-s { color: #0a6b3d; }
+.tok-k { color: #8a2be2; font-weight: 600; }
+.tok-n { color: #b35900; }
+.tok-t { color: #1f4e79; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.5mm 2.2mm; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+tr { break-inside: avoid; }
+td code { font-size: 8.3pt; }
+
+/* Blockquotes and callouts */
+blockquote { margin: 2mm 0 3.5mm; padding: 2.5mm 4mm; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+blockquote.note { border-color: var(--accent); background: var(--accent-soft); }
+blockquote.tip { border-color: var(--good); background: var(--good-soft); }
+blockquote.warning { border-color: var(--warm); background: var(--warm-soft); }
+blockquote.danger { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Diagrams */
+figure.diagram { margin: 3mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2mm; text-align: center; break-inside: avoid; }
+figure.diagram svg { max-width: 100%; height: auto; max-height: 215mm; }
+figure.diagram figcaption { color: var(--muted); font-size: 8.5pt; margin-top: 2mm; font-style: italic; }
+figure.diagram pre.mermaid { text-align: left; }
+figure.diagram.error { border-color: var(--bad); background: var(--bad-soft); }
+figure.diagram.error .err { color: var(--bad); font-size: 8.5pt; text-align: left; margin-bottom: 2mm; }
+
+/* Function cards: an h3 whose text starts with code becomes a card header */
+h3.fn { margin-top: 7mm; padding: 1.6mm 2.5mm; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 1.5mm 1.5mm 0; }
+h3.fn code { background: none; border: 0; padding: 0; font-size: 10.5pt; }
+h3.fn + p { color: var(--muted); font-size: 8.8pt; }
+
+/* Priority badges usable in tables: write `[P1]`, `[P2]`, `[P3]` */
+.badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: .2mm 1.6mm; border-radius: 3mm; letter-spacing: .03em; }
+.badge.p1 { background: var(--bad-soft); color: var(--bad); }
+.badge.p2 { background: var(--warm-soft); color: var(--warm); }
+.badge.p3 { background: var(--good-soft); color: var(--good); }
+</style>
+</head><body>
+<header class="cover kind-frontend">
+  <p class="eyebrow">Frontend</p>
+  <h1>Admin: Word Templates and Checklists</h1>
+  <p class="summary">How the admin manages the Word files that exports are built from (covers and checklists), with upload checks, versions, archive and restore, and how checklists are offered per department and project.</p>
+  <div class="meta"><span>Project: ContechDC</span><span>Generated: 2026-12-05</span><span>Covers 4 files</span></div>
+</header>
+<main>
+<h2 id="at-a-glance">At a glance</h2>
+<table><thead><tr><th>Screen</th><th>Route</th><th>Who uses it</th><th>Main file</th><th>Lines</th><th>API endpoints called</th></tr></thead><tbody><tr><td>Word templates</td><td><code>/admin</code> → Data Setup → &quot;Word templates&quot;</td><td><code>admin</code></td><td><code>src/components/admin/WordTemplatesSection.jsx</code></td><td>219</td><td><code>GET /api/admin/word-templates</code>, <code>POST /api/admin/word-templates/:id/restore</code> (plus the dialogs)</td></tr><tr><td>Word checklists</td><td><code>/admin</code> → Data Setup → &quot;Word checklists&quot; (only when the <code>checklist</code> feature is on)</td><td><code>admin</code></td><td><code>src/components/admin/ChecklistManagementSection.jsx</code></td><td>301</td><td><code>GET /api/admin/checklists</code>, <code>PUT /api/admin/checklists</code>, <code>GET /api/admin/word-templates</code>, <code>POST /api/admin/word-templates/:id/restore</code> (plus the dialogs)</td></tr><tr><td>Shared dialogs</td><td>opened from both sections (and <code>Dialog</code> from the Settings tab)</td><td><code>admin</code></td><td><code>src/components/admin/TemplateDialogs.jsx</code></td><td>376</td><td><code>POST .../inspect</code>, <code>POST /api/admin/word-templates</code>, <code>POST .../:id/replace</code>, <code>GET .../:id/impact</code>, <code>DELETE .../:id</code>, <code>GET .../:id/history</code>, <code>GET .../versions/:versionId/download</code>, <code>POST .../versions/:versionId/sample</code></td></tr><tr><td>Request helpers</td><td>imported by all of the above and <code>OfficeSettingsTab.jsx</code></td><td>—</td><td><code>src/components/admin/templateApi.js</code></td><td>92</td><td>the <code>fetch</code> wrappers used by every call above</td></tr></tbody></table>
+<p>Both sections are rendered by <code>DataManagementTab</code> (<code>src/components/admin/DataManagementTab.jsx:865-866</code>), which passes its own <code>showToast(message, type)</code> as the only prop. The checklists section exists only when <code>useFeature(&quot;checklist&quot;)</code> is true (<code>DataManagementTab.jsx:44-45</code>); the backend also guards the checklist routes with <code>requireFeature(&quot;checklist&quot;)</code>. Every route used here requires the <code>admin</code> role (<code>backend/server.js:944-1250</code>).</p>
+<p>Two words used throughout:</p>
+<ul><li>A <strong>template</strong> is a registered Word file plus its versions. Its <code>part</code> is either <code>cover</code> (a cover page for a document type, department and project) or <code>checklist</code> (a checklist file with a number and a label).</li><li>A <strong>checklist entry</strong> is an assignment: which departments and projects may choose a checklist, under which name, and in which order. Entries are saved as one setting, separately from the files.</li></ul>
+<h2 id="what-the-user-sees-and-does">What the user sees and does</h2>
+<p><strong>Word templates.</strong> A header explains the fallback order the export uses (<code>Type + department + project</code> → <code>Type + department (all projects)</code> → <code>Type, general template + project</code> → <code>Type, general template (all projects)</code>, from <code>TEMPLATE_FALLBACK_ORDER</code>, <code>backend/server.js:1097-1102</code>) and shows where uploaded files are stored. Below are two filters (type, department), a count of active and archived templates, the active table, and a collapsible archive table. Each row shows the type and scope badge, department and project, the file in use with its version and storage (template folder or uploaded), how many records use it, and the last change. Row actions: <strong>Replace</strong> (or <strong>Restore</strong> when archived), <strong>Download</strong>, <strong>Versions</strong>, <strong>Delete</strong> (moves to the archive).</p>
+<p><strong>Word checklists.</strong> A header with <strong>New checklist</strong> and <strong>Save checklists</strong> (enabled only when there are unsaved changes, which also shows &quot;Unsaved changes&quot;). Department tabs <code>ARCH</code>, <code>ST (Civil)</code>, <code>MEP (Mechanical)</code>, <code>ELEC (Electrical)</code> (the checklist department keys, not the user departments). For the selected department, the screen lists:</p>
+<ul><li>&quot;Offered to …&quot;: the assigned checklists, in order, each with ↑/↓ buttons, an editable name, a project picker (all projects or a chosen subset), and <strong>Assigned</strong> / <strong>Replace file</strong> / <strong>Versions</strong> / <strong>Delete</strong>;</li><li>&quot;Available for …, not offered&quot;: eligible checklists not assigned here, with <strong>Assign</strong>;</li><li>a warning block listing checklist files that could not be read (<code>invalidTemplates</code>);</li><li>a collapsible list of archived checklists with <strong>Restore</strong> and <strong>Versions</strong>.</li></ul>
+<p><strong>Dialogs.</strong></p>
+<ul><li><em>Upload / Replace / New checklist</em> (<code>TemplateUploadDialog</code>): choose the slot (cover: document type, department, project; checklist: number, name, departments), pick a <code>.docx</code>, and the server checks it at once. The dialog lists every <code>{{placeholder}}</code> found, warns about required placeholders missing, placeholders the export does not fill, and placeholders the current file has that the new one lacks. Save is enabled only after a clean check.</li><li><em>Delete</em> (<code>TemplateArchiveDialog</code>): first loads the impact (records using it, which template they fall back to, whether archiving is blocked) and only then enables <strong>Move to archive</strong>.</li><li><em>Versions</em> (<code>TemplateVersionsDialog</code>): every version with Download and <strong>Test export</strong> (a sample document built with this version), plus the audit trail.</li></ul>
+<h2 id="diagrams">Diagrams</h2>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  data[&quot;DataManagementTab (Data Setup)&quot;] --&gt; wts[&quot;WordTemplatesSection&quot;]
+  data --&gt; cms[&quot;ChecklistManagementSection&quot;]
+  wts --&gt; table[&quot;TemplateTable&quot;]
+  table --&gt; row[&quot;TemplateRow&quot;]
+  cms --&gt; picker[&quot;ProjectPicker&quot;]
+  wts --&gt; upload[&quot;TemplateUploadDialog&quot;]
+  wts --&gt; archive[&quot;TemplateArchiveDialog&quot;]
+  wts --&gt; versions[&quot;TemplateVersionsDialog&quot;]
+  cms --&gt; upload
+  cms --&gt; archive
+  cms --&gt; versions
+  upload --&gt; report[&quot;PlaceholderReport&quot;]
+  upload --&gt; dialog[&quot;Dialog&quot;]
+  archive --&gt; dialog
+  versions --&gt; dialog
+  api[&quot;templateApi.js&quot;] -.-&gt; wts
+  api -.-&gt; cms
+  api -.-&gt; upload</pre><figcaption>Component tree</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+  actor Admin
+  participant Dlg as TemplateUploadDialog
+  participant API as &quot;/api/admin/word-templates&quot;
+  participant Sec as &quot;Section (templates or checklists)&quot;
+  Admin-&gt;&gt;Dlg: picks a .docx file
+  Dlg-&gt;&gt;Dlg: local check of extension and size
+  Dlg-&gt;&gt;API: POST /inspect?slot query (raw file body)
+  API--&gt;&gt;Dlg: placeholders, unknown, missingRequired, missingFromCurrent
+  Dlg-&gt;&gt;Dlg: show PlaceholderReport, enable Save
+  Admin-&gt;&gt;Dlg: clicks Upload or Replace
+  Dlg-&gt;&gt;API: POST ?slot query, or POST /:id/replace
+  API--&gt;&gt;Dlg: saved template
+  Dlg-&gt;&gt;Sec: onSaved(template)
+  Sec-&gt;&gt;API: reload the list</pre><figcaption>Uploading a template: check first, then save</figcaption></figure>
+<figure class="diagram"><pre class="mermaid">stateDiagram-v2
+  [*] --&gt; Loaded
+  Loaded --&gt; Dirty: assign, rename, reorder or pick projects
+  Dirty --&gt; Dirty: more edits
+  Dirty --&gt; Saving: Save checklists
+  Saving --&gt; Loaded: PUT ok, reload
+  Saving --&gt; Dirty: error toast
+  Dirty --&gt; Dirty: file replaced or restored (reload keeps entries)
+  Loaded --&gt; Loaded: file replaced or restored (reload replaces entries)</pre><figcaption>Checklist assignment editing</figcaption></figure>
+<h2 id="how-it-works">How it works</h2>
+<h3 id="word-templates-section">Word templates section</h3>
+<ol><li><strong>Loading.</strong> An effect fetches <code>GET /api/admin/word-templates</code> whenever <code>reloadKey</code> changes (<code>WordTemplatesSection.jsx:96-102</code>); <code>load()</code> just increments the key. A <code>cancelled</code> flag stops a late answer from overwriting state after unmount or a newer reload. The response carries <code>templates</code>, <code>docTypes</code>, <code>departments</code>, <code>checklistDepartments</code>, <code>projects</code>, <code>knownPlaceholders</code>, <code>maxBytes</code>, <code>storageDirectory</code>, <code>fallbackOrder</code> and <code>checklistEnabled</code>; the whole object is also passed to the upload dialog as <code>meta</code>.</li><li><strong>Filtering.</strong> <code>typeOptions</code> (<code>:123-127</code>) lists the document types from the server, hides <code>PPIR</code> unless a PPIR template exists, and adds <code>CHECKLIST</code> when checklists are enabled. <code>matches</code> (<code>:129-134</code>) applies the type filter and the department filter; &quot;General (fallback)&quot; means <code>department === &quot;&quot;</code>, and checklists never match a department filter.</li><li><strong>Actions.</strong> <code>onAction(action, template)</code> (<code>:109-121</code>) opens the dialog for <code>replace</code>, <code>versions</code> and <code>archive</code>; <code>restore</code> is done in place with <code>POST /api/admin/word-templates/:id/restore</code>. Every dialog calls <code>afterChange</code>, which closes it and reloads.</li><li><strong>Errors.</strong> A failed first load shows the message and a <strong>Try again</strong> button; a later failed reload keeps the old data.</li></ol>
+<h3 id="word-checklists-section">Word checklists section</h3>
+<ol><li><strong>Loading.</strong> <code>fetchAll</code> (<code>ChecklistManagementSection.jsx:65</code>) loads <code>GET /api/admin/checklists</code> and <code>GET /api/admin/word-templates</code> in parallel. The first gives the checklist catalogue (<code>templates</code>, each with <code>id</code>, <code>number</code>, <code>defaultName</code>, <code>sourceName</code>, <code>allowedDepartments</code>, <code>archived</code>, <code>records</code> and <code>templateId</code>), the saved <code>entries</code>, <code>projects</code> and <code>invalidTemplates</code>; the second gives the template records the dialogs need (<code>templateMeta</code>).</li><li><strong>Applying.</strong> <code>apply</code> (<code>:49-63</code>) normalizes each entry's departments with <code>normalizeChecklistDepartmentList</code> (<code>src/utils/checklistDepartments.js</code>), which maps aliases such as <code>Civil</code> or <code>MECH</code> to <code>ST</code> and <code>MEP</code>. With <code>{ keepEntries: true }</code> it refreshes files and metadata but keeps the admin's unsaved assignments.</li><li><strong>Rows.</strong> <code>rows</code> (<code>:85-91</code>) takes the active checklists allowed for the selected department, then splits them into <code>assigned</code> (in the order of <code>entries</code>) and <code>unassigned</code>.</li><li><strong>Editing.</strong> All edits go through <code>edit</code>, which sets <code>dirty</code>. <code>updateEntry</code> creates an entry on first change (name defaults to the file's <code>defaultName</code>), <code>toggleAssignment</code> adds or removes the selected department, and <code>move</code> swaps the entry with its visible neighbour in the global <code>entries</code> array, so the order is shared by all departments.</li><li><strong>Saving.</strong> <code>save</code> (<code>:126-143</code>) sends <code>{ entries }</code> with canonical departments to <code>PUT /api/admin/checklists</code>; the server validates against the catalogue and writes an audit entry (<code>backend/server.js:964-984</code>). Then the section reloads.</li><li><strong>File actions.</strong> <code>openTemplateDialog</code> maps a checklist row to its template record (<code>templateRecord</code> matches <code>templateId</code>) and opens the shared dialog. After a replace, archive or restore the section reloads with <code>keepEntries: dirty</code>, so unsaved assignments survive.</li></ol>
+<h3 id="dialogs">Dialogs</h3>
+<ol><li><strong><code>Dialog</code></strong> focuses the first button, input or select when it opens, closes on Escape or a click on the backdrop (unless <code>busy</code>), and gives focus back to the previously focused element when it closes.</li><li><strong><code>TemplateUploadDialog</code></strong> keeps the chosen slot in state, rejects non-<code>.docx</code> files, macro-enabled files and files over <code>meta.maxBytes</code> locally, and builds a <code>checkKey</code> from file name, size, modification time and the slot query. An effect posts the file to <code>/inspect</code> whenever the key changes; the answer is stored with the key it belongs to, so an old answer never shows for a new file. For a new checklist the inspect query is just <code>part=checklist</code>, so typing the label does not re-upload the file.</li><li><strong><code>TemplateArchiveDialog</code></strong> loads the impact on open. When the server refuses the delete, it shows the error and, if the error carries a fresh <code>impact</code>, displays it.</li><li><strong><code>TemplateVersionsDialog</code></strong> loads <code>GET .../:id/history</code> (versions and audit entries). <strong>Test export</strong> calls <code>downloadSampleExport</code>, which posts to <code>.../versions/:versionId/sample</code> and saves the returned <code>.docx</code> through a temporary object URL.</li></ol>
+<h2 id="api-calls">API calls</h2>
+<table><thead><tr><th>Method + path</th><th>Called from</th><th>Purpose</th><th>Request body</th><th>Response used for</th></tr></thead><tbody><tr><td><code>GET /api/admin/word-templates</code></td><td><code>WordTemplatesSection</code> effect, <code>fetchAll</code></td><td>List templates and upload metadata</td><td>none</td><td>table rows, filters, dialog <code>meta</code></td></tr><tr><td><code>GET /api/admin/checklists</code></td><td><code>fetchAll</code></td><td>Checklist catalogue and saved assignments</td><td>none</td><td><code>entries</code>, <code>templates</code>, <code>projects</code>, <code>invalidTemplates</code></td></tr><tr><td><code>PUT /api/admin/checklists</code></td><td><code>save</code></td><td>Save assignments, names, projects and order</td><td><code>{ entries: [{ id, name, departments, projects }] }</code></td><td>success only; then reload</td></tr><tr><td><code>POST /api/admin/word-templates/inspect?…</code></td><td><code>TemplateUploadDialog</code> effect</td><td>Check a file without storing it</td><td>raw <code>.docx</code> bytes, <code>X-File-Name</code> header</td><td><code>PlaceholderReport</code></td></tr><tr><td><code>POST /api/admin/word-templates?…</code></td><td><code>TemplateUploadDialog.save</code> (create)</td><td>Register a new cover or checklist template</td><td>raw <code>.docx</code> bytes; slot in the query string</td><td><code>data.template</code> for the toast and <code>onSaved</code></td></tr><tr><td><code>POST /api/admin/word-templates/:id/replace</code></td><td><code>TemplateUploadDialog.save</code> (replace)</td><td>Add a new active version</td><td>raw <code>.docx</code> bytes</td><td><code>data.template</code></td></tr><tr><td><code>GET /api/admin/word-templates/:id/impact</code></td><td><code>TemplateArchiveDialog</code> effect</td><td>What archiving would change</td><td>none</td><td><code>impact</code> (records, fallbacks, ownFallback, blocked, assignments)</td></tr><tr><td><code>DELETE /api/admin/word-templates/:id</code></td><td><code>TemplateArchiveDialog.archive</code></td><td>Move to the archive</td><td>none</td><td>success; on error <code>data.impact</code></td></tr><tr><td><code>POST /api/admin/word-templates/:id/restore</code></td><td><code>onAction</code>, <code>restore</code></td><td>Bring an archived template back</td><td>none</td><td>success only</td></tr><tr><td><code>GET /api/admin/word-templates/:id/history</code></td><td><code>TemplateVersionsDialog</code> effect</td><td>Versions and audit trail</td><td>none</td><td><code>versions</code>, <code>audit</code></td></tr><tr><td><code>GET /api/admin/word-templates/versions/:versionId/download</code></td><td><code>&lt;a href&gt;</code> from <code>versionDownloadUrl</code></td><td>Download one version</td><td>none</td><td>the file (browser download)</td></tr><tr><td><code>POST /api/admin/word-templates/versions/:versionId/sample</code></td><td><code>downloadSampleExport</code></td><td>Build a test export with sample data</td><td>none</td><td><code>.docx</code> blob saved to disk</td></tr></tbody></table>
+<p>Files are sent as the raw request body (<code>Content-Type: application/octet-stream</code>) with the original name URL-encoded in <code>X-File-Name</code> (<code>templateApi.js:24-31</code>); there is no multipart parsing on either side.</p>
+<h2 id="files">Files</h2>
+<table><thead><tr><th>File</th><th>Lines</th><th>Role</th></tr></thead><tbody><tr><td><code>src/components/admin/WordTemplatesSection.jsx</code></td><td>219</td><td>Table of every Word template with filters, archive and row actions</td></tr><tr><td><code>src/components/admin/ChecklistManagementSection.jsx</code></td><td>301</td><td>Checklist assignment editor per department and project</td></tr><tr><td><code>src/components/admin/TemplateDialogs.jsx</code></td><td>376</td><td>Shared modal, upload/replace, archive and versions dialogs</td></tr><tr><td><code>src/components/admin/templateApi.js</code></td><td>92</td><td><code>fetch</code> wrappers, download helpers, labels and formatters</td></tr></tbody></table>
+<p>Styles come from <code>src/components/admin/word-templates.css</code> (classes <code>wtm-*</code> and <code>ckm-*</code>).</p>
+<h2 id="functions-reference" class="page-break">Functions reference</h2>
+<h4 id="srccomponentsadminwordtemplatessectionjsx">src/components/admin/WordTemplatesSection.jsx</h4>
+<p><code>SCOPE_LABELS</code> (<code>:10-14</code>) maps a template's <code>scope</code> (<code>specific</code>, <code>general</code>, <code>checklist</code>) to the badge text.</p>
+<h3 id="typeoftemplate" class="fn"><code>typeOf(template)</code></h3>
+<p><code>src/components/admin/WordTemplatesSection.jsx:16</code> · function · not exported</p>
+<p>Returns <code>&quot;CHECKLIST&quot;</code> for checklist templates and the document type (<code>IR</code>, <code>CPR</code>, <code>TR</code>, …) otherwise. Used by the type filter and <code>typeOptions</code>.</p>
+<h3 id="templaterow-template-onaction" class="fn"><code>TemplateRow({ template, onAction })</code></h3>
+<p><code>src/components/admin/WordTemplatesSection.jsx:20</code> · React component · not exported</p>
+<p>One table row. Shows type and scope badge; departments (all allowed departments for a checklist) and project or label; the active file with &quot;v{n} of {count}&quot; and its storage; a red &quot;File missing&quot; note when the active version's file is not on disk (exports then fall back to the next template); the record count; the last change date and author. The action buttons call <code>onAction(action, template)</code>; <strong>Download</strong> is a plain link to <code>versionDownloadUrl(file.id)</code> and appears only when the file is available.</p>
+<table><thead><tr><th>Prop</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>template</code></td><td>object</td><td>one entry of <code>templates</code> from <code>GET /api/admin/word-templates</code></td></tr><tr><td><code>onAction</code></td><td>function</td><td><code>(action, template)</code> with action <code>replace</code>, <code>restore</code>, <code>versions</code> or <code>archive</code></td></tr></tbody></table>
+<h3 id="templatetable-templates-onaction-caption" class="fn"><code>TemplateTable({ templates, onAction, caption })</code></h3>
+<p><code>src/components/admin/WordTemplatesSection.jsx:65</code> · React component · not exported</p>
+<p>Renders the table header and one <code>TemplateRow</code> per template. <code>caption</code> is screen-reader only (<code>wtm-sr</code>). Used twice: active templates and archive.</p>
+<h3 id="wordtemplatessection-showtoast" class="fn"><code>WordTemplatesSection({ showToast })</code></h3>
+<p><code>src/components/admin/WordTemplatesSection.jsx:88</code> · React component · default export · calls <code>GET /api/admin/word-templates</code>, <code>POST /api/admin/word-templates/:id/restore</code></p>
+<p>The Word templates screen. State: <code>data</code> (the full server response), <code>loadError</code>, <code>typeFilter</code>, <code>departmentFilter</code>, <code>dialog</code> (<code>{ kind, template }</code> or <code>null</code>) and <code>reloadKey</code>.</p>
+<p><strong>Returns:</strong> an error panel with <strong>Try again</strong> when the first load failed, a loading line while <code>data</code> is <code>null</code>, otherwise the screen. <strong>Side effects:</strong> network calls, toasts.</p>
+<div class="codeblock"><div class="caption">src/components/admin/WordTemplatesSection.jsx:129-134</div><pre><code><span class="tok-k">const</span> matches = useCallback((template) =&gt; {
+  <span class="tok-k">if</span> (typeFilter !== <span class="tok-s">&quot;all&quot;</span> &amp;&amp; typeOf(template) !== typeFilter) <span class="tok-k">return</span> <span class="tok-k">false</span>;
+  <span class="tok-k">if</span> (departmentFilter === <span class="tok-s">&quot;all&quot;</span>) <span class="tok-k">return</span> <span class="tok-k">true</span>;
+  <span class="tok-k">if</span> (template.part === <span class="tok-s">&quot;checklist&quot;</span>) <span class="tok-k">return</span> <span class="tok-k">false</span>;
+  <span class="tok-k">return</span> template.department === (departmentFilter === <span class="tok-s">&quot;general&quot;</span> ? <span class="tok-s">&quot;&quot;</span> : departmentFilter);
+}, [typeFilter, departmentFilter]);</code></pre></div>
+<p>General templates are stored with an empty department, so the &quot;General (fallback)&quot; option is translated to <code>&quot;&quot;</code> before comparing.</p>
+<p><strong>Inner functions of <code>WordTemplatesSection</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>load</code></td><td>104</td><td>Increments <code>reloadKey</code>, which re-runs the loading effect.</td></tr><tr><td><code>closeDialog</code></td><td>106</td><td>Clears <code>dialog</code>.</td></tr><tr><td><code>afterChange</code></td><td>107</td><td>Closes the dialog and reloads; passed as <code>onSaved</code> / <code>onArchived</code>.</td></tr><tr><td><code>onAction</code></td><td>109</td><td>Opens the dialog for an action, or restores an archived template directly and reloads.</td></tr><tr><td><code>matches</code></td><td>129</td><td>Applies the type and department filters to one template (excerpt above).</td></tr></tbody></table>
+<h4 id="srccomponentsadminchecklistmanagementsectionjsx">src/components/admin/ChecklistManagementSection.jsx</h4>
+<p><code>DEPARTMENTS</code> (<code>:12-17</code>) lists the four checklist department tabs: <code>ARCH</code>, <code>ST</code>, <code>MEP</code>, <code>ELEC</code>.</p>
+<h3 id="projectpicker-checklistid-projects-selected-onchange" class="fn"><code>ProjectPicker({ checklistId, projects, selected, onChange })</code></h3>
+<p><code>src/components/admin/ChecklistManagementSection.jsx:19</code> · React component · not exported</p>
+<p>A <code>&lt;details&gt;</code> drop-down of checkboxes. The summary reads &quot;All projects&quot; (empty selection), the single project's name, or &quot;N projects&quot;. Checking &quot;All projects&quot; clears the selection; an empty list means the checklist is offered in every project.</p>
+<table><thead><tr><th>Prop</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>checklistId</code></td><td>string</td><td>used in the summary's accessible label</td></tr><tr><td><code>projects</code></td><td>string[]</td><td>every project name from the server</td></tr><tr><td><code>selected</code></td><td>string[]</td><td>projects currently chosen for this checklist</td></tr><tr><td><code>onChange</code></td><td>function</td><td>receives the new list</td></tr></tbody></table>
+<p><strong>Inner functions of <code>ProjectPicker</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>toggle</code></td><td>21</td><td>Adds or removes one project from <code>selected</code> and calls <code>onChange</code>.</td></tr></tbody></table>
+<h3 id="checklistmanagementsection-showtoast" class="fn"><code>ChecklistManagementSection({ showToast })</code></h3>
+<p><code>src/components/admin/ChecklistManagementSection.jsx:36</code> · React component · default export · calls <code>GET/PUT /api/admin/checklists</code>, <code>GET /api/admin/word-templates</code>, <code>POST /api/admin/word-templates/:id/restore</code></p>
+<p>The checklist assignment editor. State: <code>loading</code>, <code>saving</code>, <code>dirty</code>, <code>selectedDepartment</code> (default <code>ST</code>), <code>entries</code>, <code>templates</code> (checklist catalogue), <code>projects</code>, <code>invalidTemplates</code>, <code>templateMeta</code> (the word-templates response) and <code>dialog</code>. Derived: <code>activeTemplates</code>, <code>archivedTemplates</code> and <code>rows</code>.</p>
+<p><strong>Returns:</strong> a loading line, then the screen. <strong>Side effects:</strong> network calls, toasts.</p>
+<div class="codeblock"><div class="caption">src/components/admin/ChecklistManagementSection.jsx:114-124</div><pre><code><span class="tok-k">const</span> move = (templateId, direction) =&gt; edit((current) =&gt; {
+  <span class="tok-k">const</span> visible = rows.assigned.map((template) =&gt; template.id);
+  <span class="tok-k">const</span> position = visible.indexOf(templateId);
+  <span class="tok-k">const</span> neighbour = visible[position + direction];
+  <span class="tok-k">if</span> (position &lt; <span class="tok-n">0</span> || !neighbour) <span class="tok-k">return</span> current;
+  <span class="tok-k">const</span> next = [...current];
+  <span class="tok-k">const</span> <span class="tok-k">from</span> = next.findIndex((entry) =&gt; entry.id === templateId);
+  <span class="tok-k">const</span> to = next.findIndex((entry) =&gt; entry.id === neighbour);
+  [next[<span class="tok-k">from</span>], next[to]] = [next[to], next[<span class="tok-k">from</span>]];
+  <span class="tok-k">return</span> next;
+});</code></pre></div>
+<p>The order lives in the single <code>entries</code> array, but the neighbour is chosen among the checklists visible for the current department. Swapping two entries therefore also changes their relative order in any other department where both are assigned.</p>
+<p><strong>Inner functions of <code>ChecklistManagementSection</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>apply</code></td><td>49</td><td>Stores loaded data; replaces <code>entries</code> (normalized) and clears <code>dirty</code> unless <code>keepEntries</code> is set.</td></tr><tr><td><code>fetchAll</code></td><td>65</td><td>Loads <code>GET /api/admin/checklists</code> and <code>GET /api/admin/word-templates</code> in parallel.</td></tr><tr><td><code>load</code></td><td>67</td><td><code>fetchAll</code> then <code>apply</code>, with an error toast. Used after save and after file changes.</td></tr><tr><td><code>templateRecord</code></td><td>79</td><td>Finds the word-template record for a checklist through its <code>templateId</code>.</td></tr><tr><td><code>edit</code></td><td>93</td><td>Applies an updater to <code>entries</code> and marks the screen dirty.</td></tr><tr><td><code>updateEntry</code></td><td>98</td><td>Updates one checklist's entry, creating it (default name, no departments, no projects) if missing.</td></tr><tr><td><code>toggleAssignment</code></td><td>106</td><td>Adds or removes the selected department on a checklist's entry.</td></tr><tr><td><code>move</code></td><td>114</td><td>Swaps a checklist with its visible neighbour (excerpt above).</td></tr><tr><td><code>save</code></td><td>126</td><td>Sends canonical entries with <code>PUT /api/admin/checklists</code>, toasts and reloads.</td></tr><tr><td><code>restore</code></td><td>145</td><td>Restores an archived checklist file, then reloads keeping unsaved entries.</td></tr><tr><td><code>openTemplateDialog</code></td><td>155</td><td>Opens the replace, versions or archive dialog for a checklist; errors when its template record is missing.</td></tr><tr><td><code>closeDialog</code></td><td>164</td><td>Clears <code>dialog</code>.</td></tr><tr><td><code>afterTemplateChange</code></td><td>165</td><td>Closes the dialog and reloads, keeping entries when there are unsaved edits.</td></tr><tr><td><code>renderRow</code></td><td>172</td><td>Renders one checklist row; <code>assignedIndex</code> present means it is assigned (order buttons and project picker shown).</td></tr></tbody></table>
+<h4 id="srccomponentsadmintemplatedialogsjsx">src/components/admin/TemplateDialogs.jsx</h4>
+<h3 id="dialog-title-labelid-onclose-busy-children-wide-role" class="fn"><code>Dialog({ title, labelId, onClose, busy, children, wide, role })</code></h3>
+<p><code>src/components/admin/TemplateDialogs.jsx:19</code> · React component · exported · also used by <code>OfficeSettingsTab.jsx</code></p>
+<p>A modal panel in the admin style: backdrop, <code>aria-modal</code>, a heading tied to <code>aria-labelledby</code>. <code>role</code> defaults to <code>&quot;dialog&quot;</code> (the archive dialog uses <code>&quot;alertdialog&quot;</code>), <code>wide</code> widens the panel. While <code>busy</code> is true, Escape and backdrop clicks are ignored.</p>
+<p><strong>Side effects:</strong> moves focus into the panel on open and back on close; adds a <code>keydown</code> listener on <code>document</code>.</p>
+<p><strong>Inner functions of <code>Dialog</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>onKey</code></td><td>24</td><td>Calls <code>onClose</code> on Escape when not busy.</td></tr></tbody></table>
+<h3 id="placeholderreport-report" class="fn"><code>PlaceholderReport({ report })</code></h3>
+<p><code>src/components/admin/TemplateDialogs.jsx:41</code> · React component · not exported</p>
+<p>Renders the server's inspect result: the number of placeholders found, the file name and size, one chip per placeholder (amber when the export does not know it), and either a list of warnings (required missing, unknown, missing compared with the current file) or a green &quot;every placeholder is filled&quot; line. Returns <code>null</code> without a report.</p>
+<h3 id="templateuploaddialog-mode-template-meta-preset-onclose-onsaved-showtoast" class="fn"><code>TemplateUploadDialog({ mode, template, meta, preset, onClose, onSaved, showToast })</code></h3>
+<p><code>src/components/admin/TemplateDialogs.jsx:72</code> · React component · exported · calls <code>POST /api/admin/word-templates/inspect</code>, <code>POST /api/admin/word-templates</code>, <code>POST /api/admin/word-templates/:id/replace</code></p>
+<p>Uploads a new template (<code>mode=&quot;create&quot;</code>) or a new version of one (<code>mode=&quot;replace&quot;</code>). In replace mode it explains which exports are affected and that the current file stays as an older version.</p>
+<table><thead><tr><th>Prop</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>mode</code></td><td><code>&quot;create&quot;</code> or <code>&quot;replace&quot;</code></td><td>what the dialog does</td></tr><tr><td><code>template</code></td><td>object</td><td>the template being replaced (replace mode)</td></tr><tr><td><code>meta</code></td><td>object</td><td><code>GET /api/admin/word-templates</code> response: <code>docTypes</code>, <code>departments</code>, <code>projects</code>, <code>checklistDepartments</code>, <code>maxBytes</code>, <code>checklistEnabled</code></td></tr><tr><td><code>preset</code></td><td>object</td><td>initial slot values; <code>{ part: &quot;checklist&quot;, departments: [...] }</code> from the checklists section hides the Part choice</td></tr><tr><td><code>onClose</code> / <code>onSaved</code></td><td>functions</td><td>close, or close-and-reload after a save</td></tr><tr><td><code>showToast</code></td><td>function</td><td>the parent's toast</td></tr></tbody></table>
+<div class="codeblock"><div class="caption">src/components/admin/TemplateDialogs.jsx:103-119</div><pre><code><span class="tok-k">const</span> inspectQuery = replacing || part === <span class="tok-s">&quot;cover&quot;</span> ? slotQuery() : <span class="tok-s">&quot;part=checklist&quot;</span>;
+<span class="tok-k">const</span> localError = !file ? <span class="tok-s">&quot;&quot;</span>
+  : !/\.docx$/i.test(file.name) ? (/\.(docm|dotm)$/i.test(file.name) ? <span class="tok-s">&quot;Macro-enabled Word files are not accepted.&quot;</span> : <span class="tok-s">&quot;Only Word documents (.docx) are accepted.&quot;</span>)
+    : file.size &gt; meta.maxBytes ? <span class="tok-s">`The file is larger than ${Math.round(meta.maxBytes / (1024 * 1024))} MB.`</span> : <span class="tok-s">&quot;&quot;</span>;
+<span class="tok-k">const</span> checkKey = file &amp;&amp; !localError ? <span class="tok-s">`${file.name}|${file.size}|${file.lastModified}|${inspectQuery}`</span> : <span class="tok-s">&quot;&quot;</span>;
+useEffect(() =&gt; {
+  <span class="tok-k">if</span> (!checkKey) <span class="tok-k">return</span> <span class="tok-k">undefined</span>;
+  <span class="tok-k">let</span> cancelled = <span class="tok-k">false</span>;
+  sendFile(<span class="tok-s">`/admin/word-templates/inspect?${inspectQuery}`</span>, file)
+    .then((data) =&gt; { <span class="tok-k">if</span> (!cancelled) setCheck({ key: checkKey, report: data, error: <span class="tok-s">&quot;&quot;</span> }); })
+    .<span class="tok-k">catch</span>((caught) =&gt; { <span class="tok-k">if</span> (!cancelled) setCheck({ key: checkKey, report: <span class="tok-k">null</span>, error: caught.message }); });
+  <span class="tok-k">return</span> () =&gt; { cancelled = <span class="tok-k">true</span>; };
+}, [checkKey, file, inspectQuery]);
+<span class="tok-k">const</span> current = check.key === checkKey;</code></pre></div>
+<p>The check result is tagged with the key it answers; <code>checking</code> is simply &quot;there is a key and the stored answer is for another key&quot;. This avoids a separate loading flag and never shows a stale report. <code>canSave</code> requires a file, a report, no error, no running check, not saving, and (for a new checklist) a number, a label and at least one department.</p>
+<p><strong>Inner functions of <code>TemplateUploadDialog</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>slotQuery</code></td><td>87</td><td>Builds the query string of the target slot: <code>templateId</code> when replacing; <code>part</code>, <code>docType</code>, <code>department</code>, <code>project</code> for a cover; <code>part</code>, <code>checklistNumber</code>, <code>label</code>, <code>departments</code> for a checklist.</td></tr><tr><td><code>save</code></td><td>125</td><td>Posts the file to <code>/:id/replace</code> or to <code>/admin/word-templates?{slot}</code>, toasts and calls <code>onSaved</code>; shows the error inside the dialog.</td></tr><tr><td><code>toggleChecklistDepartment</code></td><td>140</td><td>Adds or removes a department from the new checklist's allowed departments.</td></tr></tbody></table>
+<h3 id="templatearchivedialog-template-onclose-onarchived-showtoast" class="fn"><code>TemplateArchiveDialog({ template, onClose, onArchived, showToast })</code></h3>
+<p><code>src/components/admin/TemplateDialogs.jsx:228</code> · React component · exported · calls <code>GET /api/admin/word-templates/:id/impact</code>, <code>DELETE /api/admin/word-templates/:id</code></p>
+<p>Shows exactly what archiving changes before it happens. For a checklist: how many records use it (they keep their file) and in which departments and projects engineers lose it. For a cover: records using it today, which fallback template each group of records will use, which template new exports of the same slot will use, and the server's <code>blockedReason</code> when archiving is not allowed. <strong>Move to archive</strong> stays disabled until the impact is loaded and not blocked.</p>
+<p><strong>Inner functions of <code>TemplateArchiveDialog</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>archive</code></td><td>240</td><td>Sends the <code>DELETE</code>, toasts and calls <code>onArchived</code>; on failure shows the error and any <code>impact</code> in the error data.</td></tr></tbody></table>
+<h3 id="templateversionsdialog-template-onclose-showtoast" class="fn"><code>TemplateVersionsDialog({ template, onClose, showToast })</code></h3>
+<p><code>src/components/admin/TemplateDialogs.jsx:306</code> · React component · exported · calls <code>GET /api/admin/word-templates/:id/history</code>, <code>POST /api/admin/word-templates/versions/:versionId/sample</code></p>
+<p>A wide dialog with a versions table (number, &quot;In use&quot; badge, file, storage, size, upload date and author, Download, Test export) and the audit history, labelled with <code>AUDIT_LABELS</code> (<code>:297-303</code>: register, upload, replace, archive, restore).</p>
+<p><strong>Inner functions of <code>TemplateVersionsDialog</code></strong></p>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>testExport</code></td><td>317</td><td>Marks the version busy, calls <code>downloadSampleExport</code> and toasts the downloaded file name.</td></tr></tbody></table>
+<h4 id="srccomponentsadmintemplateapijs">src/components/admin/templateApi.js</h4>
+<h3 id="readjsonresponse" class="fn"><code>readJson(response)</code></h3>
+<p><code>src/components/admin/templateApi.js:4</code> · async function · not exported</p>
+<p>Parses the JSON body (an empty object when there is none) and throws when <code>!response.ok</code>. The thrown <code>Error</code> carries the server's <code>error</code> text (or &quot;Request failed (status)&quot;) plus <code>data</code> and <code>status</code>, which the archive dialog uses to read <code>caught.data.impact</code>.</p>
+<h3 id="getjsonpath" class="fn"><code>getJson(path)</code></h3>
+<p><code>src/components/admin/templateApi.js:10</code> · async function · exported</p>
+<p><code>GET {API_URL}{path}</code> with <code>credentials: &quot;include&quot;</code>, through <code>readJson</code>.</p>
+<h3 id="sendjsonpath-method-body" class="fn"><code>sendJson(path, method, body)</code></h3>
+<p><code>src/components/admin/templateApi.js:14</code> · async function · exported</p>
+<p>Sends a request (default <code>POST</code>) with a JSON body when <code>body</code> is given, otherwise with no body and no content type.</p>
+<h3 id="sendfilepath-file-method" class="fn"><code>sendFile(path, file, method)</code></h3>
+<p><code>src/components/admin/templateApi.js:24</code> · async function · exported</p>
+<p>Sends a <code>File</code> as the raw body (<code>application/octet-stream</code>) with <code>X-File-Name: encodeURIComponent(file.name)</code>, default <code>POST</code>.</p>
+<h3 id="versiondownloadurlversionid" class="fn"><code>versionDownloadUrl(versionId)</code></h3>
+<p><code>src/components/admin/templateApi.js:33</code> · function · exported</p>
+<p>Returns <code>{API_URL}/admin/word-templates/versions/{id}/download</code>, used as a link <code>href</code> (the session cookie authenticates it).</p>
+<h3 id="downloadsampleexportversionid" class="fn"><code>downloadSampleExport(versionId)</code></h3>
+<p><code>src/components/admin/templateApi.js:38</code> · async function · exported · calls <code>POST /api/admin/word-templates/versions/:versionId/sample</code></p>
+<p>Requests a test export, reads the file name from <code>Content-Disposition</code> (<code>filename=&quot;…&quot;</code>, else <code>template-test.docx</code>), saves the blob through a temporary <code>&lt;a download&gt;</code> and revokes the object URL after one second. Returns the file name.</p>
+<h3 id="describetemplatetemplate" class="fn"><code>describeTemplate(template)</code></h3>
+<p><code>src/components/admin/templateApi.js:69</code> · function · exported</p>
+<p>A human label: <code>Checklist {n} · {label}</code> for checklists, otherwise <code>docType · department label (or &quot;general&quot;) · project (or &quot;all projects&quot;)</code>. Used in titles, aria-labels and toasts.</p>
+<h3 id="formatdatevalue-and-formatsizebytes" class="fn"><code>formatDate(value)</code> and <code>formatSize(bytes)</code></h3>
+<table><thead><tr><th>Function</th><th>Line</th><th>What it does</th></tr></thead><tbody><tr><td><code>formatDate(value)</code></td><td>79</td><td>Formats a date with the browser locale (short month, day, hour, minute); &quot;—&quot; for empty or invalid values.</td></tr><tr><td><code>formatSize(bytes)</code></td><td>86</td><td>Formats a size as B, KB (no decimals) or MB (one decimal).</td></tr></tbody></table>
+<p><code>DEPARTMENT_LABELS</code> (<code>:58-67</code>) maps department values to display labels, including <code>&quot;&quot;</code> → &quot;General (all departments)&quot; and the checklist keys <code>MEP</code> and <code>ELEC</code>.</p>
+<h2 id="notes-and-gotchas">Notes and gotchas</h2>
+<ul><li><strong>Two department vocabularies.</strong> Cover templates use <code>ARCH</code>, <code>ST</code>, <code>ELECT</code>, <code>MECH</code>, <code>SURV</code> (from the server's <code>departments</code>); checklists use <code>ARCH</code>, <code>ST</code>, <code>MEP</code>, <code>ELEC</code>. <code>normalizeChecklistDepartmentList</code> translates aliases on load and save.</li><li><strong>Unsaved checklist edits are only in memory.</strong> File actions keep them (<code>keepEntries: dirty</code>), but leaving the Data Setup section or reloading the page discards them without a warning.</li><li><strong>Order is global.</strong> Reordering in one department tab changes the shared <code>entries</code> order (see <code>move</code>).</li><li><strong>Archive, not delete.</strong> &quot;Delete&quot; always archives; the file is kept and can be restored. The server may block archiving (<code>impact.blocked</code>), for example when no fallback would remain.</li><li><strong>Records keep their checklist file.</strong> Replacing or archiving a checklist affects new requests only; existing records export with the version they were created with.</li><li><strong>Dialog focus.</strong> <code>Dialog</code> moves focus in and out but does not trap Tab inside the panel. Its effect depends on <code>busy</code>, so the cleanup (focus back to the opener) and re-focus run each time <code>busy</code> changes.</li><li><strong>No multipart.</strong> Uploads are raw bodies; the server reads the name from <code>X-File-Name</code>.</li></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async () => {
+  const errors = [];
+  const blocks = Array.from(document.querySelectorAll('pre.mermaid'));
+  if (blocks.length) {
+    if (typeof mermaid === 'undefined') {
+      errors.push({ index: -1, message: 'Mermaid library could not be loaded (offline?). Diagrams are shown as source.' });
+    } else {
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: 'Segoe UI, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true }, sequence: { useMaxWidth: true, mirrorActors: false }, er: { useMaxWidth: true },
+        themeVariables: { primaryColor: '#e8f0f8', primaryBorderColor: '#1f4e79', primaryTextColor: '#1b2430', lineColor: '#5b6675', secondaryColor: '#fff4e0', tertiaryColor: '#e7f5ec', fontSize: '15px', noteBkgColor: '#fff4e0', noteBorderColor: '#b26b00', actorBkg: '#e8f0f8', actorBorder: '#1f4e79' } });
+      for (let i = 0; i < blocks.length; i++) {
+        const pre = blocks[i];
+        const src = pre.textContent;
+        try {
+          const { svg } = await mermaid.render('mmd' + i, src);
+          const holder = document.createElement('div');
+          holder.innerHTML = svg;
+          pre.replaceWith(holder.firstElementChild || holder);
+        } catch (e) {
+          const msg = String((e && (e.message || e.str)) || e).split('\n').slice(0, 3).join(' ');
+          errors.push({ index: i + 1, message: msg, source: src.split('\n')[0] });
+          const fig = pre.closest('figure');
+          if (fig) { fig.classList.add('error'); const d = document.createElement('div'); d.className = 'err'; d.textContent = 'Diagram error: ' + msg; fig.insertBefore(d, pre); }
+          document.querySelectorAll('#dmmd' + i + ', #mmd' + i).forEach((n) => n.remove());
+        }
+      }
+    }
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // Legibility: how much each diagram is shrunk to fit the page. Mermaid draws text
+  // at 15px; below ~55% it prints smaller than about 8px and becomes hard to read.
+  const small = [];
+  document.querySelectorAll('figure.diagram svg').forEach((svg, k) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = svg.getBoundingClientRect().width;
+    if (vb && vb.width && w) { const scale = w / vb.width; if (scale < 0.55) small.push({ index: k + 1, scale: Math.round(scale * 100) }); }
+  });
+  window.__ready = { token: "34-frontend-admin-templates-checklists:1796489800778", errors, small, diagrams: blocks.length };
+})();
+</script>
+</body></html>
